@@ -23,4 +23,9 @@ Item {
         id: quickPickWindow
         objectName: "quickPickWindow"
     }
+
+    UpdateWindow {
+        id: updateWindow
+        objectName: "updateWindow"
+    }
 }

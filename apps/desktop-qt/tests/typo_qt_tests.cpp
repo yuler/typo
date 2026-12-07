@@ -2,6 +2,7 @@
 
 #include "cli.h"
 #include "slashprompts.h"
+#include "updater.h"
 
 class TypoQtTests : public QObject {
     Q_OBJECT
@@ -11,6 +12,8 @@ private slots:
     void cliHelpAndVersionAreEarly();
     void slashPromptResolvesLeadingCommand();
     void slashPromptFallsBackToDefault();
+    void updaterComparesVersions();
+    void updaterPlatformKeyIsQtNamespaced();
 };
 
 void TypoQtTests::cliParsesSelectionAndQuickPick() {
@@ -34,6 +37,18 @@ void TypoQtTests::slashPromptResolvesLeadingCommand() {
     QCOMPARE(resolved.command, QStringLiteral("/p"));
     QCOMPARE(resolved.prompt, QStringLiteral("Polish this"));
     QCOMPARE(resolved.text, QStringLiteral("Hello world"));
+}
+
+void TypoQtTests::updaterComparesVersions() {
+    QVERIFY(Updater::compareVersions(QStringLiteral("1.2.0"), QStringLiteral("1.1.9")) > 0);
+    QVERIFY(Updater::compareVersions(QStringLiteral("v0.1.0"), QStringLiteral("0.1.0")) == 0);
+    QVERIFY(Updater::compareVersions(QStringLiteral("0.1.0"), QStringLiteral("0.2.0")) < 0);
+}
+
+void TypoQtTests::updaterPlatformKeyIsQtNamespaced() {
+    const QString key = Updater::platformKey();
+    QVERIFY(key.startsWith(QStringLiteral("linux-")));
+    QVERIFY(key.endsWith(QStringLiteral("-qt")));
 }
 
 void TypoQtTests::slashPromptFallsBackToDefault() {

@@ -4,6 +4,7 @@
         <file>qml/Indicator.qml</file>
         <file>qml/QuickPick.qml</file>
         <file>qml/SettingsWindow.qml</file>
+        <file>qml/UpdateWindow.qml</file>
         <file>i18n/zh-CN.json</file>
         <file>logo.png</file>
     </qresource>

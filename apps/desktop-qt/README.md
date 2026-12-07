@@ -97,3 +97,27 @@ Port of the Tauri Linux strategy (logic only):
 
 Repo workflow: `.github/workflows/desktop-qt-ci.yml` (Arch container, path-filtered to
 `apps/desktop-qt/**`). Existing `desktop-ci.yml` / `desktop-release.yml` are unchanged.
+
+
+## In-app updater (sideload)
+
+Sideload/direct-download builds check the shared Tauri feed:
+
+`https://github.com/yuler/typo/releases/latest/download/latest.json`
+
+looking for `linux-x86_64-qt` / `linux-aarch64-qt`. The archive is
+**minisign**-verified with the same public key as the Tauri desktop, then
+extracted under `~/.local/share/typo/sideload/` and relaunched.
+
+Requirements for applying an update: `minisign`, `tar`.
+
+Managed installs (`/usr/...`, pacman, omarchy-pkgs) skip the in-app updater.
+
+Package a release tarball:
+
+```sh
+./bin/package
+minisign -S -s /path/to/typo.key -m build/typo-qt_*_linux_*.tar.gz
+```
+
+See `docs/updater-feed.md` for feed keys and release wiring.

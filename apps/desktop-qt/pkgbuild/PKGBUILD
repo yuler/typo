@@ -28,6 +28,7 @@ makedepends=(
 )
 optdepends=(
   'copyq: optional paste helper on Wayland'
+  'minisign: only needed for sideload in-app updates (not pacman)'
 )
 # When published from a release tag:
 # source=("$pkgname-$pkgver.tar.gz::https://github.com/yuler/typo/archive/refs/tags/desktop-qt-v$pkgver.tar.gz")

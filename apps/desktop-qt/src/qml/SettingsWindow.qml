@@ -118,6 +118,10 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true }
             Button {
+                text: qsTr("Check for updates")
+                onClicked: updater.check()
+            }
+            Button {
                 text: qsTr("Save")
                 highlighted: true
                 onClicked: {
@@ -125,6 +129,15 @@ ApplicationWindow {
                     app.saveSettings()
                 }
             }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            text: updater.managedInstall
+                  ? qsTr("Managed install: use pacman / omarchy-pkgs to update.")
+                  : qsTr("Sideload builds can update from GitHub Releases (minisign-verified).")
         }
     }
 }

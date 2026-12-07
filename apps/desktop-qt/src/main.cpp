@@ -15,6 +15,7 @@
 #include "singleinstance.h"
 #include "systemtheme.h"
 #include "translator.h"
+#include "updater.h"
 
 int main(int argc, char *argv[]) {
     if (const std::optional<int> code = Cli::handleEarly(argc, argv))
@@ -50,6 +51,7 @@ int main(int argc, char *argv[]) {
     AuthManager auth(&api, &settings);
     GlobalShortcuts shortcuts;
     SystemTheme theme;
+    Updater updater;
 
     AppController controller(&settings, &api, &auth, &shortcuts, &theme, &translator);
     QObject::connect(&instance, &SingleInstance::messageReceived, &controller,
@@ -63,6 +65,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty(QStringLiteral("shortcuts"), &shortcuts);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
+    engine.rootContext()->setContextProperty(QStringLiteral("updater"), &updater);
 
     controller.setEngine(&engine);
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
@@ -74,6 +77,10 @@ int main(int argc, char *argv[]) {
     controller.rebindShortcuts();
     if (settings.loggedIn())
         auth.syncPromptsFromServer();
+
+    // Match Tauri: delayed silent update check for sideload builds.
+    QTimer::singleShot(60 * 1000, &updater, &Updater::check);
+    QObject::connect(&updater, &Updater::finishedRelaunch, &app, &QCoreApplication::quit);
 
     QTimer::singleShot(0, &controller, [&controller, args]() {
         controller.handleCli(args);

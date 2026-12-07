@@ -26,5 +26,14 @@
   "Launch Typo in the background, then bind:": "先让 Typo 在后台运行，然后绑定：",
   "Signed in as %1": "已登录为 %1",
   "Authorizing…": "授权中…",
-  "Close": "关闭"
+  "Close": "关闭",
+  "Typo Updater": "Typo 更新助手",
+  "Version %1 is available (you have %2).": "新版本 %1 可用（当前为 %2）。",
+  "Later": "稍后",
+  "Ignore this version": "忽略此版本",
+  "Update": "更新",
+  "Check for updates": "检查更新",
+  "This install is managed by the system package manager. Update with pacman / omarchy-pkgs instead of the in-app updater.": "当前为系统包管理器安装。请使用 pacman / omarchy-pkgs 更新，而不是应用内更新。",
+  "Managed install: use pacman / omarchy-pkgs to update.": "系统安装：请使用 pacman / omarchy-pkgs 更新。",
+  "Sideload builds can update from GitHub Releases (minisign-verified).": "旁加载构建可通过 GitHub Releases 更新（minisign 验签）。"
 }

@@ -95,3 +95,98 @@ jobs:
           prerelease: false
           # includeDebug: true
           args: ${{ matrix.args }}
+
+  # Qt Linux sideload artifact + latest.json platform keys (linux-*-qt).
+  # Runs after Tauri so the release and base latest.json already exist.
+  desktop-release-qt:
+    name: desktop-release-qt
+    needs: desktop-release-tauri
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform_key: linux-x86_64-qt
+            arch_key: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ ninja-build \
+            qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
+            minisign curl jq
+
+      - name: Sync CMake version
+        run: |
+          sed -i -E "s/project\\(typo VERSION [0-9.]+/project(typo VERSION ${{ steps.ver.outputs.version }}/" \
+            apps/desktop-qt/CMakeLists.txt
+
+      - name: Build and package
+        working-directory: apps/desktop-qt
+        run: ./bin/package
+
+      - name: Sign artifact (minisign / Tauri key)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ART="apps/desktop-qt/build/typo-qt_${{ steps.ver.outputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
+          test -f "$ART"
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign Qt sideload artifacts" >&2
+            exit 1
+          fi
+          KEY="$RUNNER_TEMP/typo.minisign.key"
+          printf '%s\n' "$TAURI_SIGNING_PRIVATE_KEY" > "$KEY"
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
+            minisign -S -s "$KEY" -m "$ART" -t "typo-qt ${{ steps.ver.outputs.version }}" <<< "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || \
+              minisign -S -s "$KEY" -m "$ART"
+          else
+            minisign -S -s "$KEY" -m "$ART"
+          fi
+          test -f "${ART}.sig"
+          echo "ART_PATH=$ART" >> "$GITHUB_ENV"
+          echo "SIG_PATH=${ART}.sig" >> "$GITHUB_ENV"
+
+      - name: Upload artifact to release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ steps.ver.outputs.tag }}" \
+            "$ART_PATH" "$SIG_PATH" --clobber
+
+      - name: Merge platform into latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
+          VER="${{ steps.ver.outputs.version }}"
+          NAME="$(basename "$ART_PATH")"
+          URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${NAME}"
+          gh release download "$TAG" --pattern latest.json --dir "$RUNNER_TEMP" || echo '{"platforms":{}}' > "$RUNNER_TEMP/latest.json"
+          node scripts/merge-desktop-latest-json.mjs \
+            --latest "$RUNNER_TEMP/latest.json" \
+            --platform "${{ matrix.platform_key }}" \
+            --url "$URL" \
+            --signature-file "$SIG_PATH" \
+            --version "$VER" \
+            --out "$RUNNER_TEMP/latest.json"
+          gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber
