@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths: &desktop_qt_paths
-      - 'apps/desktop-qt/**'
-      - '.github/workflows/desktop-qt-ci.yml'
+      - apps/desktop-qt/**
+      - .github/workflows/desktop-qt-ci.yml
   pull_request:
     branches: [main]
     paths: *desktop_qt_paths
