@@ -21,13 +21,14 @@ int main(int argc, char *argv[]) {
     if (const std::optional<int> code = Cli::handleEarly(argc, argv))
         return *code;
 
+    QCoreApplication::setApplicationName(QStringLiteral("typo"));
+    QCoreApplication::setOrganizationName(QStringLiteral("yuler"));
+    QCoreApplication::setOrganizationDomain(QStringLiteral("yuler.cc"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(TYPO_VERSION));
+    QGuiApplication::setApplicationDisplayName(QStringLiteral("Typo"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("typo"));
+
     QApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("typo"));
-    app.setApplicationDisplayName(QStringLiteral("Typo"));
-    app.setOrganizationName(QStringLiteral("yuler"));
-    app.setOrganizationDomain(QStringLiteral("yuler.cc"));
-    app.setDesktopFileName(QStringLiteral("typo"));
-    app.setApplicationVersion(QStringLiteral(TYPO_VERSION));
     app.setWindowIcon(QIcon(QStringLiteral(":/logo.png")));
     app.setQuitOnLastWindowClosed(false);
 

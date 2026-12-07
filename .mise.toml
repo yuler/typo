@@ -30,6 +30,28 @@ run = "pnpm desktop:preview"
 description = "Run tauri CLI commands"
 run = "pnpm desktop:tauri"
 
+[tasks."desktop-qt:build"]
+description = "Build the Qt desktop app"
+run = "./apps/desktop-qt/bin/build"
+
+[tasks."desktop-qt:dev"]
+description = "Build and run the Qt desktop app"
+depends = ["desktop-qt:build"]
+env = { QT_LOGGING_RULES = "qt.qpa.services.warning=false" }
+run = "./apps/desktop-qt/build/typo --settings"
+
+[tasks."desktop-qt:test"]
+description = "Run Qt desktop app tests"
+run = "./apps/desktop-qt/bin/test"
+
+[tasks."desktop-qt:package"]
+description = "Package a sideload tarball for the Qt desktop app"
+run = "./apps/desktop-qt/bin/package"
+
+[tasks."desktop-qt:clean"]
+description = "Clean Qt desktop app build artifacts"
+run = "rm -rf apps/desktop-qt/build"
+
 [tasks."www:dev"]
 description = "Run the marketing site in dev mode"
 run = "pnpm www:dev"
