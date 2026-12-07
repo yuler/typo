@@ -14,7 +14,7 @@ jobs:
         run: |
           # PR title must match: <emoji> [<scope>]: <content>
           # e.g. ✨ [desktop,core]: Implement auth heartbeat
-          pattern='^[^ ]+ \[[a-zA-Z,]+\]: .+'
+          pattern='^[^ ]+ \[[a-zA-Z,-]+\]: .+'
           if [[ ! "$PR_TITLE" =~ $pattern ]]; then
             echo "::error::PR title does not follow the required format."
             echo ""
