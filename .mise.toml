@@ -36,7 +36,7 @@ run = "./apps/desktop-qt/bin/build"
 
 [tasks."desktop-qt:dev"]
 description = "Build and run the Qt desktop app"
-depends = ["desktop-qt:build"]
+depends = [ "desktop-qt:build" ]
 env = { QT_LOGGING_RULES = "qt.qpa.services.warning=false" }
 run = "./apps/desktop-qt/build/typo --settings"
 
