@@ -1,0 +1,31 @@
+name: desktop-swift-ci
+
+on:
+  push:
+    branches: [main]
+    paths: &swift_paths
+      - 'apps/desktop-swift/**'
+      - '.github/workflows/desktop-swift-ci.yml'
+  pull_request:
+    branches: [main]
+    paths: *swift_paths
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Build Typo (unsigned Debug)
+        working-directory: apps/desktop-swift
+        run: |
+          xcodebuild -project Typo.xcodeproj -scheme Typo -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=NO build

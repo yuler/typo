@@ -95,3 +95,91 @@ jobs:
           prerelease: false
           # includeDebug: true
           args: ${{ matrix.args }}
+
+
+  # Swift Mac sideload artifact + latest.json platform keys (darwin-*-swift).
+  # Independent of the Qt job; both merge into the same Tauri latest.json feed.
+  desktop-release-swift:
+    name: desktop-release-swift
+    needs: desktop-release-tauri
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform_key: darwin-aarch64-swift
+            arch_key: aarch64
+            xcode_arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
+      - name: Sync Info.plist version
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.ver.outputs.version }}" \
+            apps/desktop-swift/Resources/Info.plist
+
+      - name: Install minisign
+        run: brew install minisign
+
+      - name: Package
+        working-directory: apps/desktop-swift
+        run: ./scripts/package-macos.sh
+
+      - name: Sign artifact (minisign / Tauri key)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ART="apps/desktop-swift/build/typo-swift_${{ steps.ver.outputs.version }}_${{ matrix.arch_key }}.zip"
+          test -f "$ART"
+          KEY="$RUNNER_TEMP/typo.minisign.key"
+          printf '%s\n' "$TAURI_SIGNING_PRIVATE_KEY" > "$KEY"
+          minisign -S -s "$KEY" -m "$ART" || true
+          # If password-protected key, retry with password on stdin when first attempt fails.
+          if [ ! -f "${ART}.sig" ] && [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
+            printf '%s\n' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" | minisign -S -s "$KEY" -m "$ART"
+          fi
+          test -f "${ART}.sig"
+          echo "ART_PATH=$ART" >> "$GITHUB_ENV"
+          echo "SIG_PATH=${ART}.sig" >> "$GITHUB_ENV"
+
+      - name: Upload artifact to release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ steps.ver.outputs.tag }}" \
+            "$ART_PATH" "$SIG_PATH" --clobber
+
+      - name: Merge platform into latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
+          VER="${{ steps.ver.outputs.version }}"
+          NAME="$(basename "$ART_PATH")"
+          URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${NAME}"
+          gh release download "$TAG" --pattern latest.json --dir "$RUNNER_TEMP" || echo '{"platforms":{}}' > "$RUNNER_TEMP/latest.json"
+          node scripts/merge-desktop-latest-json.mjs \
+            --latest "$RUNNER_TEMP/latest.json" \
+            --platform "${{ matrix.platform_key }}" \
+            --url "$URL" \
+            --signature-file "$SIG_PATH" \
+            --version "$VER" \
+            --out "$RUNNER_TEMP/latest.json"
+          gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber

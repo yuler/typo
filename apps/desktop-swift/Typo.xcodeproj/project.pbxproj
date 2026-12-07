@@ -1,0 +1,255 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		8FFCE7388DEA4EBE9FBD084D /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10D1AEA1EA74BCC912DB720 /* APIClient.swift */; };
+		5EF57AB21B3B47489252BF82 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9314A869B6654944B415A219 /* AppState.swift */; };
+		5903427B83664515857C8DC9 /* AuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEBD2312219F431A961460D5 /* AuthManager.swift */; };
+		F2C0566659CF4277BB4CF143 /* IndicatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1EABEEFB6740E3B1D48272 /* IndicatorView.swift */; };
+		611C3DE7024D447A94ACE34A /* PasteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63131A07D0A74842BB7B03DB /* PasteService.swift */; };
+		FA4A78902D824DDB8C39BD25 /* QuickPickView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF2B2603577F4109BC08A0FC /* QuickPickView.swift */; };
+		C0FF1D1BA25E4BBF82645D68 /* SelectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAB1E24CA79E468BA6B66BD7 /* SelectionService.swift */; };
+		5C0FE7D959914E32B190E2FD /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4330D99BAB54E498334E378 /* SettingsStore.swift */; };
+		324A507094144A55B67F6ACA /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8411E814CAFB4C0283A1AFA4 /* SettingsView.swift */; };
+		6FE6DF332BBA4334BAD56C37 /* ShortcutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD5BBCFE70144B9BFCF5775 /* ShortcutManager.swift */; };
+		8A238480749F44E086217C89 /* SlashPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB68DA90141D43A9AB36F126 /* SlashPrompt.swift */; };
+		F61E89D57FE24AEBA39D393E /* TypoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47CDFC84871407F8E857E3D /* TypoApp.swift */; };
+		DF1125030FBD459FAB016F09 /* UpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82451B1042CC45B2BB059F58 /* UpdateView.swift */; };
+		49D52671E6F444E08A295716 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D6FDD5B8A794BBD8C867E2E /* Updater.swift */; };
+		D297258AC661468BB085635F /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 7EFD271FB8F74E9F89D1993D /* Info.plist */; };
+		49D6967F185142E68A677D69 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = CE3DBF13729D488296CD7C08 /* Localizable.strings */; };
+		B6F237EE7308426FB7260B7F /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5221B9660C0943BE88D4D7FC /* Localizable.strings */; };
+		28BFE09CC532451FBFDA5137 /* Typo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Typo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10D1AEA1EA74BCC912DB720 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		9314A869B6654944B415A219 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		DEBD2312219F431A961460D5 /* AuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthManager.swift; sourceTree = "<group>"; };
+		6F1EABEEFB6740E3B1D48272 /* IndicatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorView.swift; sourceTree = "<group>"; };
+		63131A07D0A74842BB7B03DB /* PasteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteService.swift; sourceTree = "<group>"; };
+		CF2B2603577F4109BC08A0FC /* QuickPickView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPickView.swift; sourceTree = "<group>"; };
+		BAB1E24CA79E468BA6B66BD7 /* SelectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionService.swift; sourceTree = "<group>"; };
+		B4330D99BAB54E498334E378 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		8411E814CAFB4C0283A1AFA4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		3CD5BBCFE70144B9BFCF5775 /* ShortcutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutManager.swift; sourceTree = "<group>"; };
+		CB68DA90141D43A9AB36F126 /* SlashPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlashPrompt.swift; sourceTree = "<group>"; };
+		F47CDFC84871407F8E857E3D /* TypoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypoApp.swift; sourceTree = "<group>"; };
+		82451B1042CC45B2BB059F58 /* UpdateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateView.swift; sourceTree = "<group>"; };
+		8D6FDD5B8A794BBD8C867E2E /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
+		7EFD271FB8F74E9F89D1993D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CE3DBF13729D488296CD7C08 /* en.lproj */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en.lproj; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5221B9660C0943BE88D4D7FC /* zh-Hans.lproj */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hans.lproj; path = zh-Hans.lproj/Localizable.strings; sourceTree = "<group>"; };
+		1FD86F10B1914D2581B8BBBD /* Main */ = {
+			isa = PBXGroup;
+			children = (
+				EB5D3CD011CF462581D3B5A8 /* Sources */,
+				A44DA9674A184B7B899214EC /* Resources */,
+				7E845261E0934485B56224FA /* Products */,
+			);
+			name = Main;
+			sourceTree = "<group>";
+		};
+		7E845261E0934485B56224FA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				28BFE09CC532451FBFDA5137 /* Typo.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EB5D3CD011CF462581D3B5A8 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				AFE1960B087E4BE899CEFC06 /* Typo */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		AFE1960B087E4BE899CEFC06 /* Typo */ = {
+			isa = PBXGroup;
+			children = (
+				F10D1AEA1EA74BCC912DB720 /* APIClient.swift */,
+				9314A869B6654944B415A219 /* AppState.swift */,
+				DEBD2312219F431A961460D5 /* AuthManager.swift */,
+				6F1EABEEFB6740E3B1D48272 /* IndicatorView.swift */,
+				63131A07D0A74842BB7B03DB /* PasteService.swift */,
+				CF2B2603577F4109BC08A0FC /* QuickPickView.swift */,
+				BAB1E24CA79E468BA6B66BD7 /* SelectionService.swift */,
+				B4330D99BAB54E498334E378 /* SettingsStore.swift */,
+				8411E814CAFB4C0283A1AFA4 /* SettingsView.swift */,
+				3CD5BBCFE70144B9BFCF5775 /* ShortcutManager.swift */,
+				CB68DA90141D43A9AB36F126 /* SlashPrompt.swift */,
+				F47CDFC84871407F8E857E3D /* TypoApp.swift */,
+				82451B1042CC45B2BB059F58 /* UpdateView.swift */,
+				8D6FDD5B8A794BBD8C867E2E /* Updater.swift */,
+			);
+			path = Typo;
+			sourceTree = "<group>";
+		};
+		A44DA9674A184B7B899214EC /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7EFD271FB8F74E9F89D1993D /* Info.plist */,
+				CE3DBF13729D488296CD7C08 /* Localizable.strings */,
+				5221B9660C0943BE88D4D7FC /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		356E3BE9AC3A4884B4D82835 /* PBXSourcesBuildPhase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8FFCE7388DEA4EBE9FBD084D /* APIClient.swift in Sources */,
+				5EF57AB21B3B47489252BF82 /* AppState.swift in Sources */,
+				5903427B83664515857C8DC9 /* AuthManager.swift in Sources */,
+				F2C0566659CF4277BB4CF143 /* IndicatorView.swift in Sources */,
+				611C3DE7024D447A94ACE34A /* PasteService.swift in Sources */,
+				FA4A78902D824DDB8C39BD25 /* QuickPickView.swift in Sources */,
+				C0FF1D1BA25E4BBF82645D68 /* SelectionService.swift in Sources */,
+				5C0FE7D959914E32B190E2FD /* SettingsStore.swift in Sources */,
+				324A507094144A55B67F6ACA /* SettingsView.swift in Sources */,
+				6FE6DF332BBA4334BAD56C37 /* ShortcutManager.swift in Sources */,
+				8A238480749F44E086217C89 /* SlashPrompt.swift in Sources */,
+				F61E89D57FE24AEBA39D393E /* TypoApp.swift in Sources */,
+				DF1125030FBD459FAB016F09 /* UpdateView.swift in Sources */,
+				49D52671E6F444E08A295716 /* Updater.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6FB432D2E30C4D5788122181 /* PBXResourcesBuildPhase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D297258AC661468BB085635F /* Info.plist in Resources */,
+				49D6967F185142E68A677D69 /* Localizable.strings in Resources */,
+				B6F237EE7308426FB7260B7F /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD7DFA019C684B4FAAC99911 /* PBXFrameworksBuildPhase */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		868BE20C350F4BA6B31CB8F8 /* Typo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 421B4CC9572C42B4BB0E2F13 /* Build configuration list for PBXNativeTarget "Typo" */;
+			buildPhases = (
+				356E3BE9AC3A4884B4D82835 /* Sources */,
+				DD7DFA019C684B4FAAC99911 /* Frameworks */,
+				6FB432D2E30C4D5788122181 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Typo;
+			productName = Typo;
+			productReference = 28BFE09CC532451FBFDA5137 /* Typo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EC2341104628461AB4A4AB29 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1500; LastUpgradeCheck = 1500; };
+			buildConfigurationList = 5F789F4A4F174D97AB44F75E /* Build configuration list for PBXProject "Typo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, Base, "zh-Hans", );
+			mainGroup = 1FD86F10B1914D2581B8BBBD;
+			productRefGroup = 7E845261E0934485B56224FA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( 868BE20C350F4BA6B31CB8F8 /* Typo */, );
+		};
+		A1E11C78202849579DB5B3E6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AF72C4CC4516495B853DBC5B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		3D79546A18C44A21812A2164 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = cc.yuler.typo.swift;
+				PRODUCT_NAME = Typo;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Resources/Typo.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				ENABLE_HARDENED_RUNTIME = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks");
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		255423D9CEBF4A1E99FCF928 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = cc.yuler.typo.swift;
+				PRODUCT_NAME = Typo;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Resources/Typo.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				ENABLE_HARDENED_RUNTIME = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks");
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		5F789F4A4F174D97AB44F75E /* Build configuration list for PBXProject "Typo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A1E11C78202849579DB5B3E6 /* Debug */, AF72C4CC4516495B853DBC5B /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		421B4CC9572C42B4BB0E2F13 /* Build configuration list for PBXNativeTarget "Typo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 3D79546A18C44A21812A2164 /* Debug */, 255423D9CEBF4A1E99FCF928 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = EC2341104628461AB4A4AB29 /* Project object */;
+}
