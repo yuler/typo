@@ -19,7 +19,8 @@ import process from 'node:process'
 
 function arg(name, fallback = undefined) {
   const idx = process.argv.indexOf(`--${name}`)
-  if (idx === -1) return fallback
+  if (idx === -1)
+    return fallback
   return process.argv[idx + 1]
 }
 
@@ -47,7 +48,8 @@ if (fs.existsSync(latestPath)) {
 
 // Only bump top-level version when the incoming version is newer or equal marker for this release.
 doc.version = version.replace(/^v/, '')
-if (notes) doc.notes = notes
+if (notes)
+  doc.notes = notes
 doc.pub_date = new Date().toISOString()
 doc.platforms[platform] = { url, signature: signatureB64 }
 

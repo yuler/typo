@@ -98,7 +98,6 @@ Port of the Tauri Linux strategy (logic only):
 Repo workflow: `.github/workflows/desktop-qt-ci.yml` (Arch container, path-filtered to
 `apps/desktop-qt/**`). Existing `desktop-ci.yml` / `desktop-release.yml` are unchanged.
 
-
 ## In-app updater (sideload)
 
 Sideload/direct-download builds check the shared Tauri feed:

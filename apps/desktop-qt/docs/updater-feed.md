@@ -16,12 +16,12 @@ Existing Tauri keys (do not rename):
 
 Additional keys for native clients:
 
-| Key | Client | Artifact |
-|-----|--------|----------|
-| `linux-x86_64-qt` | Qt Linux sideload | `typo-qt_<ver>_linux_x86_64.tar.gz` |
-| `linux-aarch64-qt` | Qt Linux sideload | `typo-qt_<ver>_linux_aarch64.tar.gz` |
-| `darwin-aarch64-swift` | Swift Mac | `typo-swift_<ver>_aarch64.zip` |
-| `darwin-x86_64-swift` | Swift Mac | `typo-swift_<ver>_x64.zip` |
+| Key                    | Client            | Artifact                             |
+| ---------------------- | ----------------- | ------------------------------------ |
+| `linux-x86_64-qt`      | Qt Linux sideload | `typo-qt_<ver>_linux_x86_64.tar.gz`  |
+| `linux-aarch64-qt`     | Qt Linux sideload | `typo-qt_<ver>_linux_aarch64.tar.gz` |
+| `darwin-aarch64-swift` | Swift Mac         | `typo-swift_<ver>_aarch64.zip`       |
+| `darwin-x86_64-swift`  | Swift Mac         | `typo-swift_<ver>_x64.zip`           |
 
 Each platform value is `{ "url": "...", "signature": "<base64 of minisign .sig file>" }`.
 
