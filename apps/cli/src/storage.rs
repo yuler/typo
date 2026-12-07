@@ -65,6 +65,9 @@ pub struct Settings {
     pub hide_indicator: bool,
     pub ai_provider: AiProvider,
     pub default_prompt: String,
+    /// Legacy field kept only so older settings.json files can be migrated into auth.json.
+    /// Never written back to settings.json.
+    #[serde(default, skip_serializing)]
     pub deepseek_api_key: String,
     pub ollama_model: String,
     pub slash_prompts: Vec<SlashPrompt>,
@@ -104,7 +107,6 @@ impl Settings {
             "hide_indicator" => Value::Bool(self.hide_indicator),
             "ai_provider" => Value::String(self.ai_provider.as_str().to_string()),
             "default_prompt" => Value::String(self.default_prompt.clone()),
-            "deepseek_api_key" => Value::String(self.deepseek_api_key.clone()),
             "ollama_model" => Value::String(self.ollama_model.clone()),
             "slash_prompts" => serde_json::to_value(&self.slash_prompts)?,
             "global_shortcut" => Value::String(self.global_shortcut.clone()),
@@ -142,9 +144,6 @@ impl Settings {
             }
             "default_prompt" => {
                 self.default_prompt = raw_value.to_string();
-            }
-            "deepseek_api_key" => {
-                self.deepseek_api_key = raw_value.to_string();
             }
             "ollama_model" => {
                 self.ollama_model = raw_value.to_string();
@@ -189,6 +188,9 @@ fn parse_bool(key: &str, raw: &str) -> Result<bool> {
 pub struct AuthData {
     pub access_token: String,
     pub email: String,
+    /// Provider secrets live here so they inherit auth.json private (0600) permissions.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub deepseek_api_key: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_info: Option<Value>,
 }
@@ -205,6 +207,13 @@ impl AuthData {
         } else {
             Some(token)
         }
+    }
+
+    /// Clear session credentials while preserving provider secrets.
+    pub fn clear_session(&mut self) {
+        self.access_token.clear();
+        self.email.clear();
+        self.user_info = None;
     }
 
     fn migrate_legacy_user_info(&mut self) -> bool {
@@ -279,14 +288,17 @@ impl Storage {
 
     pub fn load_settings(&self) -> Result<Settings> {
         let path = self.settings_path();
-        if !path.exists() {
-            return Ok(Settings::default());
-        }
-        let content = fs::read_to_string(&path)?;
-        if content.trim().is_empty() {
-            return Ok(Settings::default());
-        }
-        let settings: Settings = serde_json::from_str(&content)?;
+        let mut settings = if !path.exists() {
+            Settings::default()
+        } else {
+            let content = fs::read_to_string(&path)?;
+            if content.trim().is_empty() {
+                Settings::default()
+            } else {
+                serde_json::from_str(&content)?
+            }
+        };
+        self.migrate_provider_secrets(&mut settings)?;
         Ok(settings)
     }
 
@@ -303,11 +315,15 @@ impl Storage {
         }
         let content = fs::read_to_string(&path)?;
         if content.trim().is_empty() {
+            set_private_permissions(&path);
             return Ok(AuthData::default());
         }
         let mut auth: AuthData = serde_json::from_str(&content)?;
         if auth.migrate_legacy_user_info() {
             let _ = self.save_auth(&auth);
+        } else {
+            // Tighten permissions even when the file content did not need rewriting.
+            set_private_permissions(&path);
         }
         Ok(auth)
     }
@@ -317,6 +333,87 @@ impl Storage {
         let content = serde_json::to_string_pretty(auth)?;
         write_atomic(&self.auth_path(), content.as_bytes(), true)
     }
+
+    /// Move provider secrets out of settings.json into the private auth store.
+    fn migrate_provider_secrets(&self, settings: &mut Settings) -> Result<()> {
+        let mut migrated_key = settings.deepseek_api_key.trim().to_string();
+        if migrated_key.is_empty() {
+            match settings.extra.remove("deepseek_api_key") {
+                Some(Value::String(value)) => migrated_key = value.trim().to_string(),
+                Some(_) => {}
+                None => return Ok(()),
+            }
+        } else {
+            settings.extra.remove("deepseek_api_key");
+        }
+
+        if migrated_key.is_empty() {
+            if !settings.deepseek_api_key.is_empty() {
+                settings.deepseek_api_key.clear();
+                self.save_settings(settings)?;
+            }
+            return Ok(());
+        }
+
+        let mut auth = self.load_auth()?;
+        if auth.deepseek_api_key.trim().is_empty() {
+            auth.deepseek_api_key = migrated_key;
+            self.save_auth(&auth)?;
+        }
+        settings.deepseek_api_key.clear();
+        self.save_settings(settings)?;
+        Ok(())
+    }
+
+    pub fn get_deepseek_api_key(&self) -> Result<String> {
+        // Ensure any legacy settings.json secret has been migrated first.
+        let _ = self.load_settings()?;
+        Ok(self.load_auth()?.deepseek_api_key)
+    }
+
+    pub fn set_deepseek_api_key(&self, value: &str) -> Result<()> {
+        let mut settings = self.load_settings()?;
+        let mut dirty_settings = false;
+        if !settings.deepseek_api_key.is_empty() {
+            settings.deepseek_api_key.clear();
+            dirty_settings = true;
+        }
+        if settings.extra.remove("deepseek_api_key").is_some() {
+            dirty_settings = true;
+        }
+        if dirty_settings {
+            self.save_settings(&settings)?;
+        }
+
+        let mut auth = self.load_auth()?;
+        auth.deepseek_api_key = value.to_string();
+        self.save_auth(&auth)
+    }
+}
+
+/// Redact a secret for config list/get output. Empty values stay empty.
+pub fn redact_secret_value(value: &str) -> String {
+    if value.trim().is_empty() {
+        String::new()
+    } else {
+        "***".to_string()
+    }
+}
+
+pub fn is_secret_config_key(key: &str) -> bool {
+    key == "deepseek_api_key"
+}
+
+/// Build the public config object with secrets redacted by default.
+pub fn config_list_value(settings: &Settings, auth: &AuthData) -> Result<Value> {
+    let mut value = serde_json::to_value(settings)?;
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert(
+            "deepseek_api_key".to_string(),
+            Value::String(redact_secret_value(&auth.deepseek_api_key)),
+        );
+    }
+    Ok(value)
 }
 
 pub fn resolve_config_dir() -> Result<PathBuf> {
@@ -411,5 +508,85 @@ mod tests {
         assert_eq!(auth.access_token, "tok_123");
         assert_eq!(auth.email, "a@b.com");
         assert!(auth.user_info.is_none());
+    }
+
+    #[test]
+    fn migrates_deepseek_api_key_out_of_settings() {
+        let dir = tempdir().unwrap();
+        let storage = Storage::from_dir(dir.path().to_path_buf());
+        fs::write(
+            storage.settings_path(),
+            r#"{"ai_provider":"deepseek","deepseek_api_key":"sk-secret","custom_flag":1}"#,
+        )
+        .unwrap();
+
+        let settings = storage.load_settings().unwrap();
+        assert!(settings.deepseek_api_key.is_empty());
+        assert_eq!(settings.extra.get("custom_flag"), Some(&Value::from(1)));
+
+        let auth = storage.load_auth().unwrap();
+        assert_eq!(auth.deepseek_api_key, "sk-secret");
+
+        let settings_raw = fs::read_to_string(storage.settings_path()).unwrap();
+        assert!(!settings_raw.contains("sk-secret"));
+        assert!(!settings_raw.contains("deepseek_api_key"));
+
+        let auth_raw = fs::read_to_string(storage.auth_path()).unwrap();
+        assert!(auth_raw.contains("sk-secret"));
+    }
+
+    #[test]
+    fn config_list_redacts_deepseek_api_key() {
+        let settings = Settings::default();
+        let auth = AuthData {
+            deepseek_api_key: "sk-secret".into(),
+            ..AuthData::default()
+        };
+        let value = config_list_value(&settings, &auth).unwrap();
+        assert_eq!(
+            value.get("deepseek_api_key"),
+            Some(&Value::String("***".into()))
+        );
+        assert_eq!(redact_secret_value("sk-secret"), "***");
+        assert_eq!(redact_secret_value(""), "");
+        assert!(is_secret_config_key("deepseek_api_key"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_auth_tightens_world_readable_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempdir().unwrap();
+        let storage = Storage::from_dir(dir.path().to_path_buf());
+        fs::write(
+            storage.auth_path(),
+            r#"{"access_token":"tok_123","email":"a@b.com"}"#,
+        )
+        .unwrap();
+        fs::set_permissions(storage.auth_path(), fs::Permissions::from_mode(0o644)).unwrap();
+
+        let auth = storage.load_auth().unwrap();
+        assert_eq!(auth.access_token, "tok_123");
+
+        let mode = fs::metadata(storage.auth_path()).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_auth_uses_private_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempdir().unwrap();
+        let storage = Storage::from_dir(dir.path().to_path_buf());
+        let auth = AuthData {
+            access_token: "tok".into(),
+            deepseek_api_key: "sk".into(),
+            ..AuthData::default()
+        };
+        storage.save_auth(&auth).unwrap();
+        let mode = fs::metadata(storage.auth_path()).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
     }
 }

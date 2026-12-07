@@ -58,6 +58,8 @@ mise run setup
 
 For the Tauri desktop app, also install [Rust](https://rustup.rs) and the [platform prerequisites](https://tauri.app/start/prerequisites/).
 
+The standalone Rust CLI (`apps/cli`) requires **Rust 1.88+** (MSRV).
+
 ### Run the desktop app
 
 ```bash

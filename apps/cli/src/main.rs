@@ -19,7 +19,9 @@ use crate::cli::{
 };
 use crate::error::Result;
 use crate::output::{emit_error, emit_json};
-use crate::storage::Storage;
+use crate::storage::{
+    config_list_value, is_secret_config_key, redact_secret_value, Storage,
+};
 
 #[tokio::main]
 async fn main() {
@@ -89,10 +91,12 @@ async fn handle_config(
     match command {
         ConfigCommands::List => {
             let settings = storage.load_settings()?;
+            let auth = storage.load_auth()?;
+            let value = config_list_value(&settings, &auth)?;
             if json {
-                emit_json(&settings);
+                emit_json(&value);
             } else {
-                println!("{}", serde_json::to_string_pretty(&settings)?);
+                println!("{}", serde_json::to_string_pretty(&value)?);
             }
         }
         ConfigCommands::Path => {
@@ -108,8 +112,13 @@ async fn handle_config(
             }
         }
         ConfigCommands::Get { key } => {
-            let settings = storage.load_settings()?;
-            let value = settings.get_key(&key)?;
+            let value = if is_secret_config_key(&key) {
+                let secret = storage.get_deepseek_api_key()?;
+                serde_json::Value::String(redact_secret_value(&secret))
+            } else {
+                let settings = storage.load_settings()?;
+                settings.get_key(&key)?
+            };
             if json {
                 emit_json(&serde_json::json!({ "key": key, "value": value }));
             } else if let Some(s) = value.as_str() {
@@ -119,6 +128,17 @@ async fn handle_config(
             }
         }
         ConfigCommands::Set { key, value } => {
+            if is_secret_config_key(&key) {
+                storage.set_deepseek_api_key(&value)?;
+                let displayed = redact_secret_value(&value);
+                if json {
+                    emit_json(&serde_json::json!({ "key": key, "value": displayed }));
+                } else {
+                    println!("{key} = {displayed}");
+                }
+                return Ok(());
+            }
+
             let mut settings = storage.load_settings()?;
             let updated = settings.set_key(&key, &value)?;
 

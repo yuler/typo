@@ -108,9 +108,11 @@ pub async fn login(storage: &Storage, api: &ApiClient, no_open: bool, json: bool
             .await
         {
             Ok(token_resp) => {
+                let existing = storage.load_auth()?;
                 let auth = AuthData {
                     access_token: token_resp.access_token,
                     email: token_resp.identity.email.clone(),
+                    deepseek_api_key: existing.deepseek_api_key,
                     user_info: None,
                 };
                 storage.save_auth(&auth)?;
@@ -200,8 +202,9 @@ pub async fn status(storage: &Storage, api: &ApiClient, verify: bool, json: bool
                 avatar_url = identity.avatar_url;
             }
             Err(TypoError::Unauthorized) => {
-                // Token is expired/revoked; clear local session
-                storage.save_auth(&AuthData::default())?;
+                // Token is expired/revoked; clear local session, keep provider secrets
+                auth.clear_session();
+                storage.save_auth(&auth)?;
                 if json {
                     emit_json(&AuthStatusOutput {
                         logged_in: false,
@@ -241,12 +244,13 @@ pub async fn status(storage: &Storage, api: &ApiClient, verify: bool, json: bool
 }
 
 pub async fn logout(storage: &Storage, api: &ApiClient, json: bool) -> Result<()> {
-    let auth = storage.load_auth()?;
+    let mut auth = storage.load_auth()?;
     if let Some(token) = auth.token() {
         let _ = api.delete("/api/v1/session", Some(token)).await;
     }
 
-    storage.save_auth(&AuthData::default())?;
+    auth.clear_session();
+    storage.save_auth(&auth)?;
 
     if json {
         emit_json(&serde_json::json!({ "logged_out": true }));

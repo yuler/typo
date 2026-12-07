@@ -68,7 +68,7 @@ pub async fn refine_text(
 ) -> Result<String> {
     match provider {
         AiProvider::Typo => typo_process(api, auth, text, prompt, command).await,
-        AiProvider::Deepseek => deepseek_process(api, settings, text, prompt).await,
+        AiProvider::Deepseek => deepseek_process(api, auth, text, prompt).await,
         AiProvider::Ollama => ollama_process(api, settings, text, prompt).await,
     }
 }
@@ -96,11 +96,11 @@ async fn typo_process(
 
 async fn deepseek_process(
     api: &ApiClient,
-    settings: &Settings,
+    auth: &AuthData,
     text: &str,
     prompt: &str,
 ) -> Result<String> {
-    let api_key = settings.deepseek_api_key.trim();
+    let api_key = auth.deepseek_api_key.trim();
     if api_key.is_empty() {
         return Err(TypoError::Config(
             "deepseek_api_key is not configured. Run `typo config set deepseek_api_key <key>`."
