@@ -5,7 +5,7 @@ import Combine
 
 @MainActor
 final class AppState: ObservableObject {
-    let settings: SettingsStore
+    var settings: SettingsStore
     let api: APIClient
     let auth: AuthManager
     let updater: Updater
