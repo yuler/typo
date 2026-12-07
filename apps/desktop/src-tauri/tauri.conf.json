@@ -4,7 +4,7 @@
   "identifier": "cc.yuler.typo",
   "build": {
     "beforeDevCommand": "pnpm dev:frontend",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://127.0.0.1:1420",
     "beforeBuildCommand": "pnpm build:frontend",
     "frontendDist": "../dist"
   },
