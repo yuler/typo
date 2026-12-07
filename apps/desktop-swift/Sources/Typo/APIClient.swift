@@ -40,8 +40,9 @@ final class APIClient {
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        if auth, !settings.accessToken.isEmpty {
-            req.setValue("Bearer \(settings.accessToken)", forHTTPHeaderField: "Authorization")
+        let token = auth ? await settings.accessToken : ""
+        if !token.isEmpty {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         if let body {
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
