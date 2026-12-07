@@ -30,6 +30,27 @@ run = "pnpm desktop:preview"
 description = "Run tauri CLI commands"
 run = "pnpm desktop:tauri"
 
+[tasks."desktop-swift:build"]
+description = "Build the Swift desktop app (Debug)"
+dir = "apps/desktop-swift"
+run = "xcodebuild -project Typo.xcodeproj -scheme Typo -configuration Debug -derivedDataPath build/DerivedData build"
+
+[tasks."desktop-swift:dev"]
+description = "Build and launch the Swift desktop app"
+dir = "apps/desktop-swift"
+depends = ["desktop-swift:build"]
+run = "open build/DerivedData/Build/Products/Debug/Typo.app"
+
+[tasks."desktop-swift:test"]
+description = "Run Swift desktop app tests"
+dir = "apps/desktop-swift"
+run = "xcodebuild -project Typo.xcodeproj -scheme Typo -destination 'platform=macOS' -derivedDataPath build/DerivedData test"
+
+[tasks."desktop-swift:package"]
+description = "Package a Release zip of the Swift desktop app"
+dir = "apps/desktop-swift"
+run = "./scripts/package-macos.sh"
+
 [tasks."www:dev"]
 description = "Run the marketing site in dev mode"
 run = "pnpm www:dev"
