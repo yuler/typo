@@ -10,16 +10,30 @@ path = "src/main.rs"
 
 [dependencies]
 arboard = "3"
-clap = { version = "4", features = ["derive", "env"] }
+clap = { version = "4", features = [
+  "derive",
+  "env"
+] }
 dirs = "6"
-enigo = { version = "0.6.1", features = ["wayland", "xdo"] }
+enigo = { version = "0.6.1", features = [
+  "wayland",
+  "xdo"
+] }
 get-selected-text = "0.1.6"
 hostname = "0.4"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-serde = { version = "1", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = [
+  "json",
+  "rustls-tls"
+] }
+serde = { version = "1", features = [ "derive" ] }
 serde_json = "1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "io-util"] }
+tokio = { version = "1", features = [
+  "macros",
+  "rt-multi-thread",
+  "time",
+  "io-util"
+] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = "0.13"
