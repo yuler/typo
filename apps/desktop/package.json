@@ -4,7 +4,7 @@
   "version": "1.7.2",
   "private": true,
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "([ -x src-tauri/target/debug/typo ] && src-tauri/target/debug/typo --quit || true); tauri dev",
     "dev:x11": "GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1 tauri dev",
     "dev:frontend": "vite",
     "build:frontend": "vue-tsc --noEmit && vite build",

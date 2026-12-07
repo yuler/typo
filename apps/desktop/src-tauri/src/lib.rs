@@ -303,6 +303,7 @@ pub fn run() {
     let startup_quick_pick = cli::has_quick_pick_flag(std::env::args());
     let startup_show = std::env::args().any(|a| a == "--show" || a == "-s");
     let startup_settings = std::env::args().any(|a| a == "--settings");
+    let startup_quit = cli::has_quit_flag(std::env::args());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
@@ -325,6 +326,13 @@ pub fn run() {
             );
         }))
         .setup(move |app| {
+            // `--quit` with no running instance becomes the primary process. Exit
+            // immediately so it does not steal the single-instance lock from `tauri dev`.
+            if startup_quit {
+                app.handle().exit(0);
+                return Ok(());
+            }
+
             if startup_quick_pick {
                 quick_pick::store_pending_cli_quick_pick();
             }

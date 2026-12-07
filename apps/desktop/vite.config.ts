@@ -23,7 +23,10 @@ export default defineConfig(async () => ({
   server: {
     port: 1420,
     strictPort: true,
-    host: host || false,
+    // `localhost` resolves to ::1 first here, so Vite would listen on IPv6 only.
+    // WebKit connects to 127.0.0.1 and fails with "Error receiving data: Connection reset by peer"
+    // / "Could not connect to localhost".
+    host: host || '127.0.0.1',
     hmr: host
       ? {
           protocol: 'ws',

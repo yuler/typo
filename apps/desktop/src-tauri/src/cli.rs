@@ -29,6 +29,14 @@ where
     args.into_iter().any(|arg| arg.as_ref() == QUICK_PICK_FLAG)
 }
 
+pub fn has_quit_flag<I, S>(args: I) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    args.into_iter().any(|arg| arg.as_ref() == QUIT_FLAG)
+}
+
 pub fn handle_single_instance_event(
     app: &tauri::AppHandle,
     argv: &[String],
@@ -61,7 +69,7 @@ pub fn handle_single_instance_event(
         return;
     }
 
-    if argv.iter().any(|arg| arg == QUIT_FLAG) {
+    if has_quit_flag(argv.iter().map(|arg| arg.as_str())) {
         app.exit(0);
         return;
     }
