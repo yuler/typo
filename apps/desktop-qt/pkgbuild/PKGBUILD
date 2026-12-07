@@ -1,0 +1,47 @@
+# Maintainer: Cozilla <322977083+Cozilla41@users.noreply.github.com>
+# Submission-ready package for omarchy-pkgs. Source URL/sha256 are placeholders
+# until a tagged release exists; local `makepkg` from a checkout can use the tree.
+
+pkgname=typo
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Selected-text AI helper (Qt 6) for Omarchy / Hyprland'
+arch=('x86_64' 'aarch64')
+url='https://github.com/yuler/typo'
+license=('MIT')
+options=('!debug')
+depends=(
+  'hicolor-icon-theme'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-wayland'
+  'xdg-desktop-portal'
+  'wl-clipboard'
+  'ydotool'
+)
+makedepends=(
+  'cmake'
+  'gcc'
+  'make'
+  'qt6-base'
+  'qt6-declarative'
+)
+optdepends=(
+  'copyq: optional paste helper on Wayland'
+)
+# When published from a release tag:
+# source=("$pkgname-$pkgver.tar.gz::https://github.com/yuler/typo/archive/refs/tags/desktop-qt-v$pkgver.tar.gz")
+# sha256sums=('SKIP')
+
+build() {
+  # Built from apps/desktop-qt inside the typo monorepo.
+  cd "$startdir/.."
+  ./bin/build
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 build/typo "$pkgdir/usr/bin/typo"
+  install -Dm644 pkgbuild/typo.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/typo.svg"
+  install -Dm644 pkgbuild/typo.desktop "$pkgdir/usr/share/applications/typo.desktop"
+}

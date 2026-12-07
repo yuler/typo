@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Typo
+GenericName=Selected-text AI helper
+GenericName[zh_CN]=选中文本 AI 助手
+Comment=Rewrite selected text with Typo Cloud
+Comment[zh_CN]=用 Typo Cloud 改写选中的文本
+Exec=typo
+Icon=typo
+Terminal=false
+Categories=Utility;Office;TextEditor;
+Keywords=ai;writing;typo;rewrite;omarchy;
+StartupWMClass=typo
+X-GNOME-Autostart-enabled=true
