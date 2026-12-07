@@ -13,7 +13,9 @@
  *     --notes "" \
  *     --out path/to/latest.json
  */
+import { Buffer } from 'node:buffer'
 import fs from 'node:fs'
+import process from 'node:process'
 
 function arg(name, fallback = undefined) {
   const idx = process.argv.indexOf(`--${name}`)
