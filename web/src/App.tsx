@@ -9,7 +9,7 @@ export function App() {
   async function handleCopy() {
     await navigator.clipboard.writeText(INSTALL_CMD)
     setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
+    window.setTimeout(setCopied, 2000, false)
   }
 
   return (
