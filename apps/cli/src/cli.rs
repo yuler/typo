@@ -1,0 +1,218 @@
+use clap::{Args, Parser, Subcommand};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "typo",
+    version,
+    about = "AI-powered text refinement CLI engine for typo",
+    propagate_version = true
+)]
+pub struct Cli {
+    /// Output machine-readable JSON (or NDJSON event stream for long-running commands)
+    #[arg(long, global = true)]
+    pub json: bool,
+
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Commands {
+    /// Refine text from argument, stdin, or current OS selection
+    Refine(RefineArgs),
+
+    /// Manage authentication with typo server (device flow)
+    Auth {
+        #[command(subcommand)]
+        command: AuthCommands,
+    },
+
+    /// Read or update local typo configuration (~/.config/typo/settings.json)
+    Config {
+        #[command(subcommand)]
+        command: ConfigCommands,
+    },
+
+    /// Manage slash prompts and default prompt (with optional server sync)
+    Prompts {
+        #[command(subcommand)]
+        command: PromptsCommands,
+    },
+
+    /// View or delete server-side completion history
+    History {
+        #[command(subcommand)]
+        command: HistoryCommands,
+    },
+
+    /// Inspect local Ollama server availability and models
+    Ollama {
+        #[command(subcommand)]
+        command: OllamaCommands,
+    },
+}
+
+#[derive(Debug, Args)]
+pub struct RefineArgs {
+    /// Text to refine (if omitted and --selection is not set, reads from stdin)
+    pub text: Option<String>,
+
+    /// Explicit text input (alternative to positional argument)
+    #[arg(long)]
+    pub input: Option<String>,
+
+    /// Capture currently selected text from the focused window
+    #[arg(long, short = 's')]
+    pub selection: bool,
+
+    /// If selection is empty, trigger Ctrl/Cmd+A and retry selection capture
+    #[arg(long)]
+    pub autoselect: bool,
+
+    /// Paste the refined result back into the focused window
+    #[arg(long, short = 'p')]
+    pub paste: bool,
+
+    /// Copy the refined result to the clipboard
+    #[arg(long, short = 'c')]
+    pub copy: bool,
+
+    /// Explicit slash prompt key (e.g. /fix) or raw system prompt text
+    #[arg(long)]
+    pub prompt: Option<String>,
+
+    /// Override configured AI provider (typo | deepseek | ollama)
+    #[arg(long)]
+    pub provider: Option<String>,
+
+    /// Disable omarchy-shell status notifications
+    #[arg(long)]
+    pub no_notify: bool,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum AuthCommands {
+    /// Sign in using device authorization flow
+    Login {
+        /// Do not automatically open the verification URL in a browser
+        #[arg(long)]
+        no_open: bool,
+    },
+
+    /// Show current authentication status (and optionally verify session with server)
+    Status {
+        /// Verify token against GET /api/v1/session
+        #[arg(long)]
+        verify: bool,
+    },
+
+    /// Sign out and clear local auth credentials
+    Logout,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ConfigCommands {
+    /// Print all configuration settings
+    List,
+
+    /// Print the path to the active configuration directory
+    Path,
+
+    /// Get a single configuration value by key
+    Get {
+        /// Setting key (e.g. ai_provider, default_prompt, autoselect, copy_result, deepseek_api_key, ollama_model, locale)
+        key: String,
+    },
+
+    /// Set a configuration value by key
+    Set {
+        /// Setting key
+        key: String,
+
+        /// Setting value
+        value: String,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum PromptsCommands {
+    /// List configured slash prompts
+    List {
+        /// Output one prompt per line as "<key>\t<aliases>\t<value>" for dmenu/walker integration
+        #[arg(long)]
+        plain: bool,
+    },
+
+    /// Add a new slash prompt (and sync to server when signed in)
+    Add {
+        /// Command key starting with / (e.g. /fix)
+        #[arg(long)]
+        key: String,
+
+        /// System prompt instruction
+        #[arg(long)]
+        value: String,
+
+        /// Optional aliases starting with / (repeatable)
+        #[arg(long = "alias")]
+        aliases: Vec<String>,
+    },
+
+    /// Update an existing slash prompt by id or key
+    Update {
+        /// Existing prompt id or key (e.g. /fix)
+        target: String,
+
+        /// New key
+        #[arg(long)]
+        key: Option<String>,
+
+        /// New value
+        #[arg(long)]
+        value: Option<String>,
+
+        /// Replace aliases (repeatable)
+        #[arg(long = "alias")]
+        aliases: Option<Vec<String>>,
+    },
+
+    /// Delete a slash prompt by id or key
+    Delete {
+        /// Existing prompt id or key (e.g. /fix)
+        target: String,
+    },
+
+    /// Sync slash prompts and default prompt from server
+    Sync,
+
+    /// Get or set the default prompt
+    Default {
+        /// New default prompt value (omit to print current default prompt)
+        value: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum HistoryCommands {
+    /// List server-side completion history
+    List {
+        /// Page number (1-based)
+        #[arg(long)]
+        page: Option<u32>,
+    },
+
+    /// Delete a completion record by ID
+    Delete {
+        /// Completion ID
+        id: String,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum OllamaCommands {
+    /// Check whether the local Ollama server is reachable
+    Status,
+
+    /// List available local Ollama models
+    Models,
+}
