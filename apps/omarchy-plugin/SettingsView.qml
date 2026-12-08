@@ -1,0 +1,657 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.Commons
+import qs.Ui as Ui
+
+Flickable {
+  id: root
+
+  required property var backend
+  property color fg: Color.menu.text
+  property color accent: Color.accent
+  property string fontFamily: Style.font.menuFamily || Style.font.family
+
+  clip: true
+  contentWidth: width
+  contentHeight: contentCol.implicitHeight + Style.space(12)
+  boundsBehavior: Flickable.StopAtBounds
+
+  property string feedbackMsg: ""
+  property bool copiedBindings: false
+  property bool copiedCode: false
+
+  readonly property string hyprlandSnippet:
+    "bindd = CTRL SHIFT, X, Typo refine selection, exec, omarchy-shell -q typo refine\n"
+    + "bindd = CTRL SHIFT, SPACE, Typo quick pick, exec, omarchy-shell -q typo quickpick"
+
+  readonly property string currentProvider: String((backend && backend.config && backend.config.ai_provider) || "typo")
+
+  Timer {
+    id: feedbackTimer
+    interval: 2200
+    repeat: false
+    onTriggered: root.feedbackMsg = ""
+  }
+
+  Timer {
+    id: copySnippetTimer
+    interval: 1500
+    repeat: false
+    onTriggered: root.copiedBindings = false
+  }
+
+  Timer {
+    id: copyCodeTimer
+    interval: 1500
+    repeat: false
+    onTriggered: root.copiedCode = false
+  }
+
+  function flash(msg) {
+    root.feedbackMsg = msg
+    feedbackTimer.restart()
+  }
+
+  ColumnLayout {
+    id: contentCol
+    width: root.width
+    spacing: Style.space(14)
+
+    // --- CLI Engine status ---
+    Rectangle {
+      Layout.fillWidth: true
+      implicitHeight: cliRow.implicitHeight + Style.space(14)
+      radius: Math.max(2, Style.cornerRadius)
+      color: root.backend.cliAvailable
+        ? Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.05)
+        : Qt.rgba(0.94, 0.27, 0.27, 0.14)
+      border.width: 1
+      border.color: root.backend.cliAvailable
+        ? Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
+        : Qt.rgba(0.94, 0.27, 0.27, 0.45)
+
+      RowLayout {
+        id: cliRow
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.margins: Style.space(8)
+        spacing: Style.space(8)
+
+        Rectangle {
+          width: Style.space(8)
+          height: Style.space(8)
+          radius: width / 2
+          color: root.backend.cliAvailable ? "#22c55e" : "#ef4444"
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(2)
+
+          Text {
+            text: root.backend.cliAvailable ? "Typo CLI Ready" : "Typo CLI Missing"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            font.bold: true
+          }
+
+          Text {
+            Layout.fillWidth: true
+            text: root.backend.cliAvailable ? root.backend.cliPath : (root.backend.cliError || "Install typo CLI to PATH")
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.65)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            elide: Text.ElideMiddle
+          }
+        }
+
+        Ui.Button {
+          text: "Recheck"
+          bordered: true
+          foreground: root.fg
+          accent: root.accent
+          fontFamily: root.fontFamily
+          fontSize: Style.font.bodySmall
+          onClicked: root.backend.checkCli()
+        }
+      }
+    }
+
+    // Feedback banner
+    Text {
+      visible: root.feedbackMsg.length > 0
+      text: root.feedbackMsg
+      color: root.accent
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.bodySmall
+    }
+
+    // --- Typo Account ---
+    ColumnLayout {
+      Layout.fillWidth: true
+      spacing: Style.space(6)
+
+      Text {
+        text: "Typo Account"
+        color: root.fg
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        font.bold: true
+      }
+
+      Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: authCol.implicitHeight + Style.space(16)
+        radius: Math.max(2, Style.cornerRadius)
+        color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.05)
+        border.width: 1
+        border.color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
+
+        ColumnLayout {
+          id: authCol
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.margins: Style.space(8)
+          spacing: Style.space(8)
+
+          // Logged in view
+          RowLayout {
+            visible: root.backend.authStatus.logged_in && !root.backend.authLoginActive
+            Layout.fillWidth: true
+            spacing: Style.space(8)
+
+            ColumnLayout {
+              Layout.fillWidth: true
+              spacing: Style.space(2)
+
+              Text {
+                text: root.backend.authStatus.name || root.backend.authStatus.email || "Signed in"
+                color: root.fg
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+
+              Text {
+                visible: root.backend.authStatus.email.length > 0
+                text: root.backend.authStatus.email
+                color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.65)
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+            }
+
+            Ui.Button {
+              text: "Verify"
+              bordered: true
+              foreground: root.fg
+              accent: root.accent
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              onClicked: root.backend.loadAuthStatus(true, function(err) {
+                root.flash(err ? (err.message || "Verify failed") : "Session verified")
+              })
+            }
+
+            Ui.Button {
+              text: "Sign Out"
+              bordered: true
+              foreground: "#fca5a5"
+              accent: "#ef4444"
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              onClicked: root.backend.logout(function() { root.flash("Signed out") })
+            }
+          }
+
+          // Logged out view
+          RowLayout {
+            visible: !root.backend.authStatus.logged_in && !root.backend.authLoginActive
+            Layout.fillWidth: true
+            spacing: Style.space(8)
+
+            Text {
+              text: "Not signed in. Sign in to use Typo cloud AI, prompt sync, and history."
+              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.72)
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              wrapMode: Text.Wrap
+              Layout.fillWidth: true
+            }
+
+            Ui.Button {
+              text: "Sign In"
+              bordered: true
+              selected: true
+              foreground: root.fg
+              accent: root.accent
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              enabled: root.backend.cliAvailable
+              onClicked: root.backend.startLogin()
+            }
+          }
+
+          // Active Device Flow view
+          ColumnLayout {
+            visible: root.backend.authLoginActive
+            Layout.fillWidth: true
+            spacing: Style.space(6)
+
+            Text {
+              text: root.backend.authUserCode.length > 0
+                ? "Enter this verification code in your browser:"
+                : "Requesting device authorization code..."
+              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.8)
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            RowLayout {
+              visible: root.backend.authUserCode.length > 0
+              Layout.fillWidth: true
+              spacing: Style.space(8)
+
+              Text {
+                text: root.backend.authUserCode
+                color: root.accent
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body + 6
+                font.bold: true
+                Layout.fillWidth: true
+              }
+
+              Ui.Button {
+                text: root.copiedCode ? "Copied!" : "Copy Code"
+                bordered: true
+                foreground: root.fg
+                accent: root.accent
+                fontFamily: root.fontFamily
+                fontSize: Style.font.bodySmall
+                onClicked: {
+                  root.backend.copyText(root.backend.authUserCode)
+                  root.copiedCode = true
+                  copyCodeTimer.restart()
+                }
+              }
+
+              Ui.Button {
+                visible: root.backend.authVerificationUri.length > 0
+                text: "Open Browser"
+                bordered: true
+                foreground: root.fg
+                accent: root.accent
+                fontFamily: root.fontFamily
+                fontSize: Style.font.bodySmall
+                onClicked: root.backend.openUrl(root.backend.authVerificationUri)
+              }
+            }
+
+            RowLayout {
+              Layout.fillWidth: true
+              spacing: Style.space(8)
+
+              Text {
+                text: "Waiting for browser authorization..."
+                color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.55)
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                Layout.fillWidth: true
+              }
+
+              Ui.Button {
+                text: "Cancel"
+                bordered: true
+                foreground: "#fca5a5"
+                accent: "#ef4444"
+                fontFamily: root.fontFamily
+                fontSize: Style.font.bodySmall
+                onClicked: root.backend.cancelLogin()
+              }
+            }
+          }
+
+          Text {
+            visible: root.backend.authError.length > 0
+            text: root.backend.authError
+            color: "#fca5a5"
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+          }
+        }
+      }
+    }
+
+    // --- AI Provider ---
+    ColumnLayout {
+      Layout.fillWidth: true
+      spacing: Style.space(8)
+
+      Text {
+        text: "AI Provider"
+        color: root.fg
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        font.bold: true
+      }
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(6)
+
+        Repeater {
+          model: [
+            { value: "typo", label: "Typo Cloud" },
+            { value: "deepseek", label: "DeepSeek" },
+            { value: "ollama", label: "Ollama (Local)" }
+          ]
+
+          delegate: Ui.Button {
+            required property var modelData
+            Layout.fillWidth: true
+            text: modelData.label
+            bordered: true
+            selected: root.currentProvider === modelData.value
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            enabled: root.backend.cliAvailable
+            onClicked: {
+              root.backend.setConfig("ai_provider", modelData.value, function(err) {
+                if (err) root.flash(err.message || "Failed to update provider")
+                else {
+                  root.flash("Provider set to " + modelData.label)
+                  if (modelData.value === "ollama") root.backend.loadOllama()
+                }
+              })
+            }
+          }
+        }
+      }
+
+      // DeepSeek config
+      RowLayout {
+        visible: root.currentProvider === "deepseek"
+        Layout.fillWidth: true
+        spacing: Style.space(8)
+
+        Ui.TextField {
+          id: deepseekField
+          Layout.fillWidth: true
+          password: true
+          foreground: root.fg
+          accent: root.accent
+          font.family: root.fontFamily
+          placeholderText: (root.backend.config && root.backend.config.deepseek_api_key === "***")
+            ? "DeepSeek API Key configured (enter new key to replace)"
+            : "Enter DeepSeek API Key (sk-...)"
+        }
+
+        Ui.Button {
+          text: "Save Key"
+          bordered: true
+          selected: true
+          foreground: root.fg
+          accent: root.accent
+          fontFamily: root.fontFamily
+          fontSize: Style.font.bodySmall
+          onClicked: {
+            var val = String(deepseekField.text || "").trim()
+            if (!val) return
+            root.backend.setConfig("deepseek_api_key", val, function(err) {
+              if (err) root.flash(err.message || "Failed to save key")
+              else {
+                deepseekField.text = ""
+                root.flash("DeepSeek API Key saved")
+              }
+            })
+          }
+        }
+      }
+
+      // Ollama config
+      ColumnLayout {
+        visible: root.currentProvider === "ollama"
+        Layout.fillWidth: true
+        spacing: Style.space(6)
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Rectangle {
+            width: Style.space(8)
+            height: Style.space(8)
+            radius: width / 2
+            color: root.backend.ollamaAvailable ? "#22c55e" : "#ef4444"
+          }
+
+          Text {
+            text: root.backend.ollamaLoading
+              ? "Checking Ollama..."
+              : (root.backend.ollamaAvailable
+                ? ("Ollama connected (" + root.backend.ollamaHost + ")")
+                : ("Ollama unreachable (" + root.backend.ollamaHost + ")"))
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.78)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            Layout.fillWidth: true
+          }
+
+          Ui.Button {
+            text: "Refresh"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: root.backend.loadOllama()
+          }
+        }
+
+        Ui.Dropdown {
+          visible: root.backend.ollamaModels.length > 0
+          Layout.fillWidth: true
+          label: "Model"
+          foreground: root.fg
+          accent: root.accent
+          fontFamily: root.fontFamily
+          value: String((root.backend.config && root.backend.config.ollama_model) || "")
+          options: {
+            var arr = []
+            for (var i = 0; i < root.backend.ollamaModels.length; i++) {
+              var m = root.backend.ollamaModels[i]
+              if (!m || !m.name) continue
+              var size = (m.details && m.details.parameter_size) ? (" (" + m.details.parameter_size + ")") : ""
+              arr.push({ value: m.name, label: m.name + size })
+            }
+            return arr
+          }
+          onChanged: function(val) {
+            root.backend.setConfig("ollama_model", val, function(err) {
+              root.flash(err ? (err.message || "Failed to set model") : ("Ollama model: " + val))
+            })
+          }
+        }
+
+        RowLayout {
+          visible: root.backend.ollamaModels.length === 0
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: ollamaModelField
+            Layout.fillWidth: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            text: String((root.backend.config && root.backend.config.ollama_model) || "")
+            placeholderText: "Ollama model name (e.g. qwen2.5:7b)"
+          }
+
+          Ui.Button {
+            text: "Save Model"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              root.backend.setConfig("ollama_model", ollamaModelField.text.trim(), function(err) {
+                root.flash(err ? (err.message || "Failed to save model") : "Ollama model saved")
+              })
+            }
+          }
+        }
+      }
+    }
+
+    // --- Behavior toggles ---
+    ColumnLayout {
+      Layout.fillWidth: true
+      spacing: Style.space(8)
+
+      Text {
+        text: "Behavior"
+        color: root.fg
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        font.bold: true
+      }
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(8)
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(2)
+
+          Text {
+            text: "Auto-select when empty"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+          Text {
+            text: "Trigger Ctrl+A automatically if no text is selected"
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.58)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        Ui.ToggleSwitch {
+          checked: !!(root.backend.config && root.backend.config.autoselect)
+          foreground: root.fg
+          accent: root.accent
+          onToggled: {
+            var next = !(root.backend.config && root.backend.config.autoselect)
+            root.backend.setConfig("autoselect", next ? "true" : "false")
+          }
+        }
+      }
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(8)
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(2)
+
+          Text {
+            text: "Copy result to clipboard"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+          Text {
+            text: "Keep the refined text in clipboard after pasting"
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.58)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        Ui.ToggleSwitch {
+          checked: !!(root.backend.config && root.backend.config.copy_result)
+          foreground: root.fg
+          accent: root.accent
+          onToggled: {
+            var next = !(root.backend.config && root.backend.config.copy_result)
+            root.backend.setConfig("copy_result", next ? "true" : "false")
+          }
+        }
+      }
+    }
+
+    // --- Hyprland Keybindings ---
+    ColumnLayout {
+      Layout.fillWidth: true
+      spacing: Style.space(6)
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(8)
+
+        Text {
+          text: "Hyprland Keybindings"
+          color: root.fg
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.body
+          font.bold: true
+          Layout.fillWidth: true
+        }
+
+        Ui.Button {
+          text: root.copiedBindings ? "Copied!" : "Copy Snippet"
+          bordered: true
+          foreground: root.fg
+          accent: root.accent
+          fontFamily: root.fontFamily
+          fontSize: Style.font.bodySmall
+          onClicked: {
+            root.backend.copyText(root.hyprlandSnippet + "\n")
+            root.copiedBindings = true
+            copySnippetTimer.restart()
+          }
+        }
+      }
+
+      Text {
+        Layout.fillWidth: true
+        text: "Add to ~/.config/hypr/bindings.conf:"
+        color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.6)
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+
+      Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: snippetText.implicitHeight + Style.space(14)
+        radius: Math.max(2, Style.cornerRadius)
+        color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.06)
+        border.width: 1
+        border.color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.16)
+
+        Text {
+          id: snippetText
+          anchors.fill: parent
+          anchors.margins: Style.space(7)
+          text: root.hyprlandSnippet
+          color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.88)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          wrapMode: Text.WrapAnywhere
+        }
+      }
+    }
+  }
+}

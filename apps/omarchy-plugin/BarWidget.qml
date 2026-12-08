@@ -10,12 +10,12 @@ BarWidget {
   id: root
   moduleName: "typo"
 
-  property string status: "idle"
-  property bool appRunning: false
   property bool menuOpen: false
 
   function close() {
     menuOpen = false
+    managementOverlay.close()
+    quickPickOverlay.close()
   }
 
   function closeForPopoutSwitch() {
@@ -28,52 +28,79 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  Process {
-    id: checkProc
-    running: false
-    command: ["pgrep", "-x", "typo"]
-    onExited: function(exitCode) {
-      root.appRunning = (exitCode === 0)
-    }
+  TypoBackend {
+    id: backend
+    customCliPath: String(root.setting("cliPath", ""))
   }
 
-  Timer {
-    id: checkTimer
-    interval: 2000
-    repeat: true
-    running: true
-    triggeredOnStart: true
-    onTriggered: {
-      if (!checkProc.running) {
-        checkProc.running = true
-      }
-    }
+  ManagementOverlay {
+    id: managementOverlay
+    backend: backend
+    onQuickPickRequested: quickPickOverlay.open()
+  }
+
+  QuickPickOverlay {
+    id: quickPickOverlay
+    backend: backend
   }
 
   IpcHandler {
     target: "typo"
 
     function setStatus(s: string): void {
-      var val = String(s || "idle").trim()
-      root.status = val
-      root.appRunning = (val !== "stopped")
+      backend.setExternalStatus(s)
     }
 
-    function setAppRunning(running: string): void {
-      var r = String(running || "").toLowerCase().trim()
-      root.appRunning = (r === "true" || r === "1" || r === "yes")
+    function refine(): void {
+      root.menuOpen = false
+      quickPickOverlay.close()
+      backend.runRefine("")
+    }
+
+    function refineWith(prompt: string): void {
+      root.menuOpen = false
+      quickPickOverlay.close()
+      backend.runRefine(prompt)
+    }
+
+    function quickpick(): void {
+      root.menuOpen = false
+      managementOverlay.close()
+      quickPickOverlay.toggle()
     }
 
     function open(): void {
-      root.launchTypo("--show")
+      root.menuOpen = false
+      quickPickOverlay.close()
+      managementOverlay.open()
     }
 
     function show(): void {
-      root.launchTypo("--show")
+      root.menuOpen = false
+      quickPickOverlay.close()
+      managementOverlay.open()
+    }
+
+    function history(): void {
+      root.menuOpen = false
+      quickPickOverlay.close()
+      managementOverlay.open("history")
+    }
+
+    function prompts(): void {
+      root.menuOpen = false
+      quickPickOverlay.close()
+      managementOverlay.open("prompts")
     }
 
     function settings(): void {
-      root.launchTypo("--settings")
+      root.menuOpen = false
+      quickPickOverlay.close()
+      managementOverlay.open("settings")
+    }
+
+    function close(): void {
+      root.close()
     }
 
     function toggleMenu(): void {
@@ -81,33 +108,14 @@ BarWidget {
     }
   }
 
-  Component {
-    id: procComponent
-    Process {}
-  }
-
-  function launchTypo(arg) {
-    var cmd = ["/home/yule/.local/bin/typo"]
-    if (arg) cmd.push(arg)
-    var p = procComponent.createObject(root, { command: cmd })
-    if (p) {
-      p.exited.connect(function() {
-        p.destroy()
-        checkTimer.restart()
-        if (!checkProc.running) checkProc.running = true
-      })
-      p.running = true
-    }
-  }
-
-  // 360° Conic-gradient Marquee Border Runner (visible only when processing)
+  // 360° Conic-gradient Marquee Border Runner (visible only while capturing/processing)
   Item {
     id: runnerContainer
     anchors.fill: parent
     z: 0
     enabled: false
     visible: opacity > 0
-    opacity: root.status === "processing" ? 1.0 : 0.0
+    opacity: backend.busy ? 1.0 : 0.0
 
     Behavior on opacity {
       NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
@@ -119,7 +127,7 @@ BarWidget {
       to: 360
       duration: 3600
       loops: Animation.Infinite
-      running: root.status === "processing"
+      running: backend.busy
     }
 
     Shape {
@@ -178,14 +186,19 @@ BarWidget {
     z: 1
     bar: root.bar
     text: ""
-    tooltipText: !root.appRunning ? "Typo (Not Running - Click to launch)" : (root.status === "processing" ? "Typo (Processing...)" : "Typo")
+    tooltipText: {
+      if (!backend.cliAvailable) return "Typo (CLI not found — click to configure)"
+      if (backend.busy) return "Typo (Processing...)"
+      if (backend.lastError.length > 0) return "Typo — Error: " + backend.lastError
+      return "Typo"
+    }
     iconComponent: Component {
       Item {
         anchors.fill: parent
 
         Item {
           anchors.fill: parent
-          opacity: root.appRunning ? 1.0 : 0.6
+          opacity: backend.cliAvailable ? 1.0 : 0.45
 
           Image {
             id: iconImg
@@ -208,10 +221,10 @@ BarWidget {
           }
         }
 
-        // Status dot in top-right corner: Red when stopped, Green when running
+        // Transient status dot: hidden when idle/processing; green on success, red on error or missing CLI
         Rectangle {
           id: statusBadge
-          visible: true
+          visible: !backend.cliAvailable || backend.status === "success" || backend.status === "error"
           anchors.top: parent.top
           anchors.right: parent.right
           anchors.topMargin: Style.space(1)
@@ -219,12 +232,12 @@ BarWidget {
           width: Style.space(6)
           height: Style.space(6)
           radius: width / 2
-          color: root.appRunning ? "#22c55e" : "#ef4444"
+          color: (backend.cliAvailable && backend.status === "success") ? "#22c55e" : "#ef4444"
           border.width: 1
           border.color: bar ? (bar.background || "#1e1e2e") : "#1e1e2e"
 
           Behavior on color {
-            ColorAnimation { duration: 200 }
+            ColorAnimation { duration: 180 }
           }
         }
       }
@@ -235,7 +248,8 @@ BarWidget {
         root.menuOpen = !root.menuOpen
       } else if (btn === Qt.LeftButton) {
         root.menuOpen = false
-        root.launchTypo("--show")
+        quickPickOverlay.close()
+        managementOverlay.toggle()
       }
     }
   }
@@ -277,11 +291,32 @@ BarWidget {
       }
 
       MenuRow {
-        iconText: "\uf06e"
-        title: "Show Typo"
+        iconText: "\uf0e7"
+        title: "QuickPick"
         onTriggered: {
           root.menuOpen = false
-          root.launchTypo("--show")
+          managementOverlay.close()
+          quickPickOverlay.open()
+        }
+      }
+
+      MenuRow {
+        iconText: "\uf1da"
+        title: "History"
+        onTriggered: {
+          root.menuOpen = false
+          quickPickOverlay.close()
+          managementOverlay.open("history")
+        }
+      }
+
+      MenuRow {
+        iconText: "\uf120"
+        title: "Prompts"
+        onTriggered: {
+          root.menuOpen = false
+          quickPickOverlay.close()
+          managementOverlay.open("prompts")
         }
       }
 
@@ -290,16 +325,8 @@ BarWidget {
         title: "Settings"
         onTriggered: {
           root.menuOpen = false
-          root.launchTypo("--settings")
-        }
-      }
-
-      MenuRow {
-        iconText: "\uf021"
-        title: "Check for Updates"
-        onTriggered: {
-          root.menuOpen = false
-          root.launchTypo("--upgrade")
+          quickPickOverlay.close()
+          managementOverlay.open("settings")
         }
       }
 
@@ -311,11 +338,11 @@ BarWidget {
       }
 
       MenuRow {
-        iconText: "\uf011"
-        title: "Quit Typo"
+        iconText: "\uf021"
+        title: "Recheck CLI"
         onTriggered: {
           root.menuOpen = false
-          root.launchTypo("--quit")
+          backend.checkCli()
         }
       }
     }
