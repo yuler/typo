@@ -34,4 +34,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Test @typo/languages
-        run: pnpm languages:build && pnpm languages:test
+        run: pnpm --filter @typo/languages build && pnpm --filter @typo/languages test

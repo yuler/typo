@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths: &desktop_paths
-      - 'apps/desktop/**'
+      - 'desktop/**'
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - package.json
@@ -58,7 +58,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          workspaces: desktop/src-tauri
 
       - name: Install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
@@ -74,5 +74,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          projectPath: apps/desktop
+          projectPath: desktop
           args: ${{ matrix.args }} --no-bundle
