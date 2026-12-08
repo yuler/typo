@@ -88,7 +88,8 @@
   }
 
   const macTabs = active => `<div class="prefs-tabs">${['General', 'Shortcuts', 'Prompts', 'AI', 'Account', 'About']
-    .map(t => `<div class="ptab ${t === active ? 'on' : ''}"><i></i>${t}</div>`).join('')}</div>`
+    .map(t => `<div class="ptab ${t === active ? 'on' : ''}"><i></i>${t}</div>`)
+    .join('')}</div>`
   const macPrefs = (active, body) => macWin(680, 500, `<div class="tb-title">${active}</div>`, `<div class="col grow gap0">${macTabs(active)}${body}</div>`, 'prefs')
 
   const MacOS = {
@@ -343,7 +344,8 @@
 
   function wSettings(active, content) {
     const nav = ['General', 'Shortcuts', 'Prompts', 'AI provider', 'Account', 'About']
-      .map(t => `<div class="wnav-i ${t === active ? 'on' : ''}"><i></i>${t}</div>`).join('')
+      .map(t => `<div class="wnav-i ${t === active ? 'on' : ''}"><i></i>${t}</div>`)
+      .join('')
     return wWin('Settings', `<div class="row grow gap0">
       <div class="wnav">
         <div class="row" style="align-items:center;gap:10px;margin:2px 0 8px">${B('YU', '', 'inv c', 'width:40px;min-height:40px;border-radius:50%;padding:0')}<div class="col" style="gap:0"><b style="font-size:12px">Yule</b>${L('yule@typo.sh', 'dim')}</div></div>

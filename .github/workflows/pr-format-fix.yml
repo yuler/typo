@@ -47,7 +47,8 @@ jobs:
         env:
           CI: '1'
         run: |
-          pnpm run format:fix
+          pnpm exec eslint --fix .
+          (cd core && bin/rubocop -A)
 
       - name: Commit and push fixes
         run: |

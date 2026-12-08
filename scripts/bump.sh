@@ -24,14 +24,14 @@ pnpm --filter @typo/desktop run build:frontend || exit 1
 # Update root package.json version, without tag
 pnpm version $version --no-git-tag-version
 package_version=$(jq -r '.version' package.json)
-# Sync apps/**/package.json "version" to match root (same release line)
+# Sync workspace package.json "version" to match root (same release line)
 while IFS= read -r -d '' pkg; do
     perl -i -pe "s/\"version\": \"[^\"]*\"/\"version\": \"$package_version\"/" "$pkg"
-done < <(find apps packages -name package.json -print0)
+done < <(find desktop web tools packages -maxdepth 2 -name package.json -print0)
 echo "package.json version: $package_version"
 
 # Update src-tauri version
-cd apps/desktop/src-tauri
+cd desktop/src-tauri
 # Update Cargo.toml version
 perl -i -pe "s/^version = \".*\"/version = \"$package_version\"/g" Cargo.toml
 # Update Cargo.lock version
@@ -42,10 +42,10 @@ last_tag=$(git tag --sort=version:refname | tail -n 1)
 notes=$(git log --pretty="%s" $last_tag..HEAD)
 
 # Return to workspace root for node script
-cd ../../../
+cd ../../
 
 echo "Generating AI release notes..."
-pnpm releases:gen "$package_version" || echo "Warning: AI notes generation failed, proceeding with standard bump."
+pnpm --filter @typo/releases gen "$package_version" || echo "Warning: AI notes generation failed, proceeding with standard bump."
 
 release_file="packages/releases/data/v${package_version}.json"
 if [ ! -f "$release_file" ]; then

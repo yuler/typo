@@ -81,7 +81,7 @@ Never hardcode versions in the skill output. Read them from the files above when
 
 - Prefer mise over fnm/nvm/Corepack/`npm i -g pnpm`; `.mise.toml` is the single entry point.
 - Always derive versions from `.mise.toml` / `.nvmrc` / `package.json` / `core/.ruby-version`; do not invent versions.
-- Do not install Rust unless the user is touching `apps/desktop/` or Tauri build output.
+- Do not install Rust unless the user is touching `desktop/`, `cli/`, or Tauri build output.
 - Do not skip `mise run setup` when the user needs Rails/`core/` — it prepares gems and the database.
 - Do not attempt to install OS-level Tauri prerequisites automatically — point the user to the official prerequisites page.
 - Run commands from the repo root unless a step explicitly requires a subdirectory.

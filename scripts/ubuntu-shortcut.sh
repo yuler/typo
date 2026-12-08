@@ -38,7 +38,7 @@ if [[ "$MODE" == "local" ]]; then
     # Use absolute path for local debug build
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     REPO_ROOT="$(dirname "$SCRIPT_DIR")"
-    TYPO_BIN="$REPO_ROOT/apps/desktop/src-tauri/target/debug/typo"
+    TYPO_BIN="$REPO_ROOT/desktop/src-tauri/target/debug/typo"
     CMD="\"$TYPO_BIN\" --selection"
     QUICK_PICK_BIN="$TYPO_BIN"
 else
