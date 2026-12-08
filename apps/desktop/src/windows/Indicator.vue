@@ -67,6 +67,8 @@ watch(state, (newState) => {
 interface SetInputPayload {
   text: string
   mode: string
+  slashPromptKey?: string
+  slashPromptValue?: string
 }
 
 async function processSetInputPayload(payload: SetInputPayload) {
@@ -74,9 +76,9 @@ async function processSetInputPayload(payload: SetInputPayload) {
     return
   }
 
-  const { text, mode } = payload
+  const { text, mode, slashPromptKey, slashPromptValue } = payload
 
-  logger.info('Indicator', 'processSetInputPayload', { text, mode })
+  logger.info('Indicator', 'processSetInputPayload', { text, mode, slashPromptKey })
 
   if (!text.trim().length) {
     errorText.value = t('main.error.no_text')
@@ -104,16 +106,31 @@ async function processSetInputPayload(payload: SetInputPayload) {
       return
     }
 
-    const resolved = resolveSlashPrompt(
-      text,
-      default_prompt,
-      parseSlashPrompts(slash_prompts),
-    )
+    let resolvedText = text
+    let prompt = default_prompt
+    let command = ''
 
-    inputText.value = resolved.text
-    commandName.value = resolved.command ?? ''
+    // Handle slash prompt from shortcut
+    if (slashPromptKey && slashPromptValue) {
+      command = slashPromptKey
+      prompt = slashPromptValue
+      logger.info('Indicator', 'Using slash prompt from shortcut', { command, prompt })
+    } else {
+      // Handle slash prompt from text
+      const resolved = resolveSlashPrompt(
+        text,
+        default_prompt,
+        parseSlashPrompts(slash_prompts),
+      )
+      resolvedText = resolved.text
+      prompt = resolved.prompt
+      command = resolved.command ?? ''
+    }
 
-    const output = await fetchCorrection(text, resolved)
+    inputText.value = resolvedText
+    commandName.value = command
+
+    const output = await fetchCorrection(text, { text: resolvedText, prompt, command })
 
     if (!isMounted) {
       return
@@ -246,6 +263,17 @@ onMounted(async () => {
   }
   unlistenShortcutRequests = cleanupShortcutRequests
 
+  const unlistenSlashPrompt = await appWindow.listen('slash-prompt-input', async (event: { payload: SetInputPayload }) => {
+    void invoke('increment_activity')
+    logger.info('Indicator', 'slash-prompt-input', event)
+    if (!silentMode.value) {
+      await appWindow.show()
+    }
+    // Clear pending input since we are processing it now via event
+    await invoke('consume_pending_selection_input')
+    await processSetInputPayload(event.payload)
+  })
+
   const unlisten = await appWindow.listen('set-input', async (event: { payload: SetInputPayload }) => {
     void invoke('increment_activity')
     logger.info('Indicator', 'set-input', event)
@@ -259,9 +287,13 @@ onMounted(async () => {
 
   if (!isMounted) {
     unlisten()
+    unlistenSlashPrompt()
   }
   else {
-    unlistenSetInput = unlisten
+    unlistenSetInput = () => {
+      unlisten()
+      unlistenSlashPrompt()
+    }
   }
 
   const pendingPayload = await invoke<SetInputPayload | null>('consume_pending_selection_input')

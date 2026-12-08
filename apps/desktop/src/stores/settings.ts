@@ -11,6 +11,7 @@ export interface SlashPrompt {
   id?: string
   key: string
   aliases?: string[]
+  shortcut?: string
   value: string
 }
 
@@ -44,6 +45,17 @@ export async function initializeStore() {
     }
   }
   await syncPromptsWithServer()
+  
+  // Setup slash prompt shortcuts on initialization
+  try {
+    const slashPrompts = await get('slash_prompts')
+    if (slashPrompts && slashPrompts.length > 0) {
+      const { setupSlashPromptShortcuts } = await import('@/slashShortcuts')
+      await setupSlashPromptShortcuts(slashPrompts)
+    }
+  } catch (error) {
+    logger.error('store', 'Failed to setup slash prompt shortcuts during initialization', error)
+  }
 }
 
 export async function get<T extends keyof typeof DEFAULT_STORE>(key: T): Promise<typeof DEFAULT_STORE[T]> {
@@ -77,6 +89,15 @@ export async function persistDefaultPrompt(value: string): Promise<void> {
 export async function persistSlashPrompts(prompts: SlashPrompt[]): Promise<void> {
   await set('slash_prompts', prompts)
   await save()
+  
+  // Re-register slash prompt shortcuts after saving
+  try {
+    // Dynamically import to avoid circular dependencies
+    const { setupSlashPromptShortcuts } = await import('@/slashShortcuts')
+    await setupSlashPromptShortcuts(prompts)
+  } catch (error) {
+    logger.error('store', 'Failed to setup slash prompt shortcuts', error)
+  }
 }
 
 export async function save(): Promise<void> {

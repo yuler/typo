@@ -4,6 +4,12 @@ import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { register, unregister, unregisterAll } from '@tauri-apps/plugin-global-shortcut'
 import { logger } from '@/logger'
 import { DEFAULT_GLOBAL_SHORTCUT, DEFAULT_QUICK_PICK_SHORTCUT, get } from './stores/settings'
+import { setupSlashPromptShortcuts, unregisterAllSlashPromptShortcuts, getRegisteredSlashPromptShortcuts } from './slashShortcuts'
+
+const SHORTCUT_SETUP_REQUEST_EVENT = 'shortcut:setup-request'
+const SHORTCUT_SETUP_RESPONSE_EVENT = 'shortcut:setup-response'
+const SHORTCUT_UNREGISTER_REQUEST_EVENT = 'shortcut:unregister-request'
+const SHORTCUT_UNREGISTER_RESPONSE_EVENT = 'shortcut:unregister-response'
 
 const SHORTCUT_SETUP_REQUEST_EVENT = 'shortcut:setup-request'
 const SHORTCUT_SETUP_RESPONSE_EVENT = 'shortcut:setup-response'
@@ -89,6 +95,9 @@ export async function unregisterCurrentGlobalShortcut(): Promise<void> {
       }
     }
   }
+  
+  // Also unregister all slash prompt shortcuts
+  await unregisterAllSlashPromptShortcuts()
 }
 
 async function registerWithFallback(
@@ -150,6 +159,12 @@ export async function setupGlobalShortcuts(config?: ShortcutConfig): Promise<Sho
     'quick pick',
     onQuickPickShortcut,
   )
+
+  // 3. Setup slash prompt shortcuts
+  const slashPrompts = await get('slash_prompts')
+  if (slashPrompts && slashPrompts.length > 0) {
+    await setupSlashPromptShortcuts(slashPrompts)
+  }
 
   return registered
 }

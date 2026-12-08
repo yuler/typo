@@ -57,7 +57,7 @@ function addSlashPrompt() {
   if (form.value.slash_prompts.length >= MAX_SLASH_PROMPTS) {
     return
   }
-  form.value.slash_prompts.push({ id: crypto.randomUUID(), key: '', value: '' })
+  form.value.slash_prompts.push({ id: crypto.randomUUID(), key: '', value: '', shortcut: '' })
 }
 
 function removeSlashPrompt(index: number) {
@@ -66,7 +66,12 @@ function removeSlashPrompt(index: number) {
 
 async function onSubmit() {
   const slashPrompts = form.value.slash_prompts
-    .map(item => ({ ...item, key: item.key.trim(), value: item.value.trim() }))
+    .map(item => ({ 
+      ...item, 
+      key: item.key.trim(), 
+      value: item.value.trim(),
+      shortcut: item.shortcut?.trim() 
+    }))
     .filter(item => item.key && item.value)
     .slice(0, MAX_SLASH_PROMPTS)
 
@@ -121,13 +126,17 @@ async function onSubmit() {
           class="rounded-xl border bg-card p-6 shadow-sm"
         >
           <div class="grid gap-6">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-3 gap-4">
               <div class="space-y-2">
                 <Skeleton class="h-4 w-16" />
                 <Skeleton class="h-10 w-full" />
               </div>
               <div class="space-y-2">
                 <Skeleton class="h-4 w-20" />
+                <Skeleton class="h-10 w-full" />
+              </div>
+              <div class="space-y-2">
+                <Skeleton class="h-4 w-24" />
                 <Skeleton class="h-10 w-full" />
               </div>
             </div>
@@ -146,7 +155,7 @@ async function onSubmit() {
           class="group relative rounded-xl border bg-card p-6 shadow-sm transition-all hover:shadow-md"
         >
           <div class="grid gap-6">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-3 gap-4">
               <div class="space-y-2">
                 <Label :for="`slash-prompt-key-${index}`" class="text-sm font-medium">{{ t('settings.slash_prompts.key_label') }}</Label>
                 <Input :id="`slash-prompt-key-${index}`" v-model="item.key" placeholder="/tr:zh" class="bg-muted/20" />
@@ -160,6 +169,10 @@ async function onSubmit() {
                   class="bg-muted/20"
                   @update:model-value="(val) => item.aliases = String(val).split(',').map(s => s.trim()).filter(Boolean)"
                 />
+              </div>
+              <div class="space-y-2">
+                <Label :for="`slash-prompt-shortcut-${index}`" class="text-sm font-medium">{{ t('settings.slash_prompts.shortcut_label') }}</Label>
+                <Input :id="`slash-prompt-shortcut-${index}`" v-model="item.shortcut" :placeholder="t('settings.slash_prompts.shortcut_placeholder')" class="bg-muted/20" />
               </div>
             </div>
             <div class="space-y-2">
