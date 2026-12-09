@@ -10,6 +10,15 @@ enum AppEnvironment {
     Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
   }
 
+  static var isDevBuild: Bool {
+    version == "0.0.0"
+  }
+
+  static var sparklePublicEDKey: String {
+    (Bundle.main.infoDictionary?["SUPublicEDKey"] as? String ?? "")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   static var logsDirectory: URL {
     let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
     return library.appendingPathComponent("Logs/Typo", isDirectory: true)

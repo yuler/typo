@@ -8,6 +8,8 @@
 #   TEAM_ID          Apple Team ID (optional; passed as DEVELOPMENT_TEAM when set)
 #   NOTARIZE         If "1", submit the DMG to notarytool and staple (requires API key env)
 #   APPLE_API_KEY_ID / APPLE_API_ISSUER_ID / APPLE_API_KEY_P8
+#   SPARKLE_PUBLIC_ED_KEY     Sparkle EdDSA public key embedded in Info.plist (optional)
+#   SPARKLE_EDDSA_PRIVATE_KEY Sparkle EdDSA private key for signing the DMG (optional)
 #   DIST_DIR         Output directory (default: desktop/macos/dist)
 set -euo pipefail
 
@@ -65,6 +67,9 @@ if [[ -n "${TEAM_ID:-}" ]]; then
 fi
 if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
   xcodebuild_args+=(OTHER_CODE_SIGN_FLAGS="--keychain ${SIGN_KEYCHAIN}")
+fi
+if [[ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+  xcodebuild_args+=(SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY")
 fi
 
 xcodebuild "${xcodebuild_args[@]}" archive
@@ -138,6 +143,22 @@ if command -v sha256sum >/dev/null 2>&1; then
   (cd "$DIST_DIR" && sha256sum "$DMG_NAME" >"${DMG_NAME}.sha256")
 elif command -v shasum >/dev/null 2>&1; then
   (cd "$DIST_DIR" && shasum -a 256 "$DMG_NAME" >"${DMG_NAME}.sha256")
+fi
+
+# Optional Sparkle EdDSA signature for appcast.xml generation.
+if [[ -n "${SPARKLE_EDDSA_PRIVATE_KEY:-}" ]]; then
+  SIGN_UPDATE="$(find "$DERIVED/DerivedData/SourcePackages/artifacts" -type f -path '*/bin/sign_update' ! -path '*/old_dsa_scripts/*' -perm -111 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$SIGN_UPDATE" ]]; then
+    echo "==> Sign $DMG_NAME with Sparkle EdDSA"
+    ED_SIG="$(printf '%s' "$SPARKLE_EDDSA_PRIVATE_KEY" | "$SIGN_UPDATE" --ed-key-file - -p "$DMG_PATH")"
+    if [[ -z "$ED_SIG" ]]; then
+      echo "error: Sparkle sign_update returned an empty signature" >&2
+      exit 1
+    fi
+    printf '%s\n' "$ED_SIG" >"${DMG_PATH}.ed25519"
+  else
+    echo "Warning: Sparkle sign_update tool not found under $DERIVED/DerivedData/SourcePackages; skipping EdDSA signature" >&2
+  fi
 fi
 
 ls -lh "$DIST_DIR"

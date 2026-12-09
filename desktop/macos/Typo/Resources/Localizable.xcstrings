@@ -100,6 +100,17 @@
         }
       }
     },
+    "About Typo (v%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 Typo (v%@)"
+          }
+        }
+      }
+    },
     "Accessibility:": {
       "extractionState": "manual",
       "localizations": {
@@ -199,6 +210,17 @@
         }
       }
     },
+    "Automatically check for updates": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        }
+      }
+    },
     "Can't reach Typo Cloud. Check your connection.": {
       "extractionState": "manual",
       "localizations": {
@@ -217,6 +239,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
+          }
+        }
+      }
+    },
+    "Check for Updates…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        }
+      }
+    },
+    "Checking for updates…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查更新…"
           }
         }
       }
@@ -408,6 +452,17 @@
         }
       }
     },
+    "Indicator": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指示器"
+          }
+        }
+      }
+    },
     "Indicator:": {
       "extractionState": "manual",
       "localizations": {
@@ -492,6 +547,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "语言："
+          }
+        }
+      }
+    },
+    "Launch at login": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开机自启"
           }
         }
       }
@@ -672,6 +738,17 @@
         }
       }
     },
+    "Open Typo": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Typo"
+          }
+        }
+      }
+    },
     "Open browser again": {
       "extractionState": "manual",
       "localizations": {
@@ -800,6 +877,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出"
+          }
+        }
+      }
+    },
+    "Quit Typo": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 Typo"
           }
         }
       }
@@ -1046,6 +1134,17 @@
         }
       }
     },
+    "Settings…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
+          }
+        }
+      }
+    },
     "Shortcuts": {
       "extractionState": "manual",
       "localizations": {
@@ -1288,6 +1387,39 @@
         }
       }
     },
+    "Typo v%@ is available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新 Typo v%@。"
+          }
+        }
+      }
+    },
+    "Update available": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现新版本"
+          }
+        }
+      }
+    },
+    "Update to v%@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新到 v%@…"
+          }
+        }
+      }
+    },
     "Update typo to %@ or later.": {
       "extractionState": "manual",
       "localizations": {
@@ -1306,6 +1438,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "请更新 typo 后继续使用。"
+          }
+        }
+      }
+    },
+    "Updates are only available in signed release builds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅正式签名发布版支持应用内更新。"
           }
         }
       }
@@ -1431,6 +1574,17 @@
         }
       }
     },
+    "You're up to date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新版本。"
+          }
+        }
+      }
+    },
     "Your session has ended. Sign in again.": {
       "extractionState": "manual",
       "localizations": {
@@ -1438,17 +1592,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录已失效，请重新登录。"
-          }
-        }
-      }
-    },
-    "replace": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "替换"
           }
         }
       }
@@ -1526,6 +1669,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "润色"
+          }
+        }
+      }
+    },
+    "replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换"
           }
         }
       }

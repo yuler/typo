@@ -5,13 +5,17 @@ import TypoKit
 /// The menu bar popover; typo has no main window, so this is its home screen.
 struct MenuBarPopover: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.openWindow) private var openWindow
-  @Environment(\.openSettings) private var openSettings
-  @Environment(\.dismiss) private var dismiss
+  let onOpenHistory: () -> Void
+  let onOpenSettings: (SettingsTab?) -> Void
+  let onDismiss: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       header
+
+      if let available = model.updater.availableVersion {
+        appUpdateBanner(version: available)
+      }
 
       if model.preferences.cliAvailable && model.preferences.cliNeedsUpdate {
         cliUpdateBanner
@@ -44,6 +48,30 @@ struct MenuBarPopover: View {
   }
 
   // MARK: Sections
+
+  private func appUpdateBanner(version: String) -> some View {
+    HStack(spacing: 8) {
+      Image(systemName: "arrow.down.circle.fill")
+        .foregroundStyle(Color.accentColor)
+      VStack(alignment: .leading, spacing: 1) {
+        Text("Update available")
+          .font(.system(size: 11.5, weight: .semibold))
+        Text(verbatim: "v\(AppEnvironment.version) → v\(version)")
+          .font(.system(size: 10.5, design: .monospaced))
+          .foregroundStyle(.secondary)
+      }
+      Spacer()
+      Button("Update") {
+        onDismiss()
+        model.updater.checkForUpdates()
+      }
+      .buttonStyle(.borderedProminent)
+      .controlSize(.small)
+    }
+    .padding(10)
+    .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.accentColor.opacity(0.25), lineWidth: 0.5))
+  }
 
   private var cliUpdateBanner: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -198,15 +226,13 @@ struct MenuBarPopover: View {
   }
 
   private func showHistory() {
-    dismiss()
-    openWindow(id: WindowID.history)
-    NSApp.activate()
+    onDismiss()
+    onOpenHistory()
   }
 
   private func showSettings() {
-    dismiss()
-    openSettings()
-    NSApp.activate()
+    onDismiss()
+    onOpenSettings(.general)
   }
 }
 

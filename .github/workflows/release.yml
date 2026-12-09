@@ -127,7 +127,7 @@ jobs:
             skip_release "No non-skipped commits since ${HIGHEST_TAG:-start}"
           fi
 
-          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/release\.yml$)'; then
+          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/generate-macos-appcast\.mjs$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/release\.yml$)'; then
             skip_release "No release-triggering paths changed since ${HIGHEST_TAG:-start}"
           fi
 
@@ -416,6 +416,8 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ secrets.SPARKLE_PUBLIC_ED_KEY }}
+          SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           : "${SIGN_IDENTITY:?SIGN_IDENTITY was not set by certificate import}"
@@ -429,6 +431,7 @@ jobs:
           path: |
             desktop/macos/dist/*.dmg
             desktop/macos/dist/*.sha256
+            desktop/macos/dist/*.ed25519
           if-no-files-found: error
 
       - name: Clean up signing keychain
@@ -552,6 +555,26 @@ jobs:
             --repo "${{ github.repository }}" \
             --out release-assets/latest.json
           cat release-assets/latest.json
+
+      - name: Generate macOS Sparkle appcast.xml
+        shell: bash
+        run: |
+          set -euo pipefail
+          DMG="release-assets/typo_${{ needs.plan.outputs.version }}_macos.dmg"
+          SIG="${DMG}.ed25519"
+          if [[ -f "$DMG" && -f "$SIG" ]]; then
+            bun scripts/generate-macos-appcast.mjs \
+              --version "${{ needs.plan.outputs.version }}" \
+              --build "${{ github.run_number }}" \
+              --dmg "$DMG" \
+              --sig-file "$SIG" \
+              --repo "${{ github.repository }}" \
+              --out release-assets/appcast.xml
+            rm -f "$SIG"
+            cat release-assets/appcast.xml
+          else
+            echo "Skipping appcast.xml generation (missing DMG or Sparkle EdDSA signature)"
+          fi
 
       - name: Create version-less latest aliases
         shell: bash
