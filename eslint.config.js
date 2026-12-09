@@ -2,21 +2,21 @@ import antfu from '@antfu/eslint-config'
 
 export default antfu({
   vue: {
-    files: ['apps/desktop/**/*.vue', 'apps/www/**/*.vue', 'packages/ui/**/*.vue'],
+    files: ['desktop/**/*.vue', 'packages/ui/**/*.vue'],
   },
   react: {
-    files: ['apps/www/**/*.{tsx,jsx}', 'apps/intro-video/**/*.tsx'],
+    files: ['web/**/*.{tsx,jsx}', 'tools/intro-video/**/*.tsx'],
   },
   formatters: {
-    astro: true,
     markdown: 'dprint',
   },
   ignores: [
     'docs/superpowers/**',
     '**/src-tauri/**',
+    'cli/**',
     'core/**',
-    'apps/www/.astro/**',
-    'apps/www/dist/**',
+    'plugins/**',
+    'web/dist/**',
     'packages/languages/src/generated/**',
     'packages/releases/data/**',
   ],
@@ -25,7 +25,7 @@ export default antfu({
 // alongside `export function X()`), which trips react-refresh/only-export-components.
 // Disable it for the intro video; index keys are also fine for animated tokens.
 {
-  files: ['apps/intro-video/**/*.tsx'],
+  files: ['tools/intro-video/**/*.tsx'],
   rules: {
     'react-refresh/only-export-components': 'off',
     'react/no-array-index-key': 'off',

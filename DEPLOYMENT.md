@@ -4,6 +4,6 @@
 
 Automated deployment via GitHub Actions to a custom [Dokploy](https://dokploy.com/) instance.
 
-## apps/www
+## web
 
-Run npm script `npm run www:deploy` for upload static resource to aliyun ecs instance.
+Run `mise run web:deploy` to build `web/` and upload static assets to the Aliyun ECS instance.

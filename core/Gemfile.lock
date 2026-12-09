@@ -113,7 +113,7 @@ GEM
     bindex (0.8.1)
     bootsnap (1.23.0)
       msgpack (~> 1.2)
-    brakeman (8.0.4)
+    brakeman (8.1.1)
       racc
     builder (3.3.0)
     capybara (3.40.0)
@@ -452,7 +452,7 @@ DEPENDENCIES
   web-console
 
 RUBY VERSION
-   ruby 4.0.3
+   ruby 4.0.10
 
 BUNDLED WITH
    2.6.9

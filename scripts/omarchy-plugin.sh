@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Omarchy status bar plugin installer for Typo.
-# Links apps/omarchy-plugin to ~/.config/omarchy/plugins/typo
+# Links plugins/omarchy to ~/.config/omarchy/plugins/typo
 # and registers { "id": "typo" } in ~/.config/omarchy/shell.json.
 
 warn() {
@@ -15,7 +15,7 @@ info() {
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-SOURCE_PLUGIN="$REPO_DIR/apps/omarchy-plugin"
+SOURCE_PLUGIN="$REPO_DIR/plugins/omarchy"
 
 OMARCHY_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy"
 PLUGINS_DIR="$OMARCHY_CONFIG_DIR/plugins"

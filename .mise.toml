@@ -10,29 +10,114 @@ run = [
   "./core/bin/setup --skip-server",
 ]
 
+# Core (Rails API)
+[tasks."core:dev"]
+description = "Run the Rails backend in dev mode"
+run = "cd core && bin/dev"
+
+[tasks."core:setup"]
+description = "Set up the Rails backend"
+run = "cd core && bin/setup"
+
+[tasks."core:test"]
+description = "Run Rails tests"
+run = "cd core && bin/rails test"
+
+[tasks."core:test:controller"]
+description = "Run Rails controller tests"
+run = "cd core && bin/rails test:controllers"
+
+[tasks."core:lint"]
+description = "Lint the Rails backend with RuboCop"
+run = "cd core && bin/rubocop"
+
+[tasks."core:lint:fix"]
+description = "Auto-fix Rails lint issues"
+run = "cd core && bin/rubocop -A"
+
+[tasks."core:rails"]
+description = "Run Rails CLI commands"
+run = "cd core && bin/rails"
+
+[tasks."core:commands"]
+description = "Run core helper commands"
+run = "./scripts/core-commands.sh"
+
+[tasks."core:curl-apis"]
+description = "Exercise core HTTP APIs via curl"
+run = "./scripts/core-curl-apis.sh"
+
+# CLI (Rust)
+[tasks."cli:build"]
+description = "Build the Rust CLI"
+run = "cargo build --manifest-path cli/Cargo.toml"
+
+[tasks."cli:build:release"]
+description = "Build the Rust CLI in release mode"
+run = "cargo build --release --manifest-path cli/Cargo.toml"
+
+[tasks."cli:test"]
+description = "Run Rust CLI tests"
+run = "cargo test --manifest-path cli/Cargo.toml"
+
+[tasks."cli:run"]
+description = "Run the Rust CLI"
+run = "cargo run --manifest-path cli/Cargo.toml --"
+
+# Desktop (Tauri + Vue 3)
 [tasks."desktop:dev"]
 description = "Run the desktop app in dev mode"
-run = "pnpm desktop:dev"
+run = "pnpm --filter @typo/desktop dev"
 
 [tasks."desktop:dev:x11"]
 description = "Run the desktop app in dev mode (X11)"
-run = "pnpm desktop:dev:x11"
+run = "pnpm --filter @typo/desktop dev:x11"
 
 [tasks."desktop:build"]
 description = "Build the desktop app"
-run = "pnpm desktop:build"
+run = "pnpm --filter @typo/desktop build"
 
 [tasks."desktop:preview"]
 description = "Preview the desktop app build"
-run = "pnpm desktop:preview"
+run = "pnpm --filter @typo/desktop preview"
 
 [tasks."desktop:tauri"]
 description = "Run tauri CLI commands"
-run = "pnpm desktop:tauri"
+run = "pnpm --filter @typo/desktop tauri"
 
+[tasks."desktop:ubuntu-shortcut"]
+description = "Configure Ubuntu custom shortcuts for Typo"
+run = "./scripts/ubuntu-shortcut.sh"
+
+[tasks."desktop:ubuntu-shortcut:dev"]
+description = "Configure Ubuntu custom shortcuts for local debug build"
+run = "./scripts/ubuntu-shortcut.sh --dev"
+
+# Web (React + Base UI)
+[tasks."web:dev"]
+description = "Run the web app in dev mode"
+run = "pnpm --filter @typo/web dev"
+
+[tasks."web:build"]
+description = "Build the web app"
+run = "pnpm --filter @typo/web build"
+
+[tasks."web:preview"]
+description = "Preview the web app build"
+run = "pnpm --filter @typo/web preview"
+
+[tasks."web:typecheck"]
+description = "Typecheck the web app"
+run = "pnpm --filter @typo/web typecheck"
+
+[tasks."web:deploy"]
+description = "Build and deploy the web app"
+run = "pnpm --filter @typo/web build && ./scripts/web-deploy.sh"
+
+# Plugins (Omarchy)
 [tasks."omarchy:plugin:install"]
 description = "Link the Omarchy topbar plugin and register it in shell.json"
-run = "pnpm desktop:omarchy-plugin"
+run = "./scripts/omarchy-plugin.sh"
 
 [tasks."omarchy:plugin:reload"]
 description = "Force hot-reload of the Omarchy topbar plugin code"
@@ -44,71 +129,92 @@ run = 'command -v omarchy-shell >/dev/null 2>&1 || { echo "omarchy-shell not fou
 
 [tasks."omarchy:indicator"]
 description = "Write the Hyprland window rule for the Typo indicator"
-run = "pnpm desktop:omarchy-indicator"
+run = "./scripts/omarchy-indicator.sh"
 
-[tasks."www:dev"]
-description = "Run the marketing site in dev mode"
-run = "pnpm www:dev"
+# Tools (Intro Video)
+[tasks."intro-video:studio"]
+description = "Open Remotion Studio for the intro video"
+run = "pnpm --filter @typo/intro-video studio"
 
-[tasks."www:build"]
-description = "Build the marketing site"
-run = "pnpm www:build"
+[tasks."intro-video:render"]
+description = "Render intro.mp4 into web/public/"
+run = "pnpm --filter @typo/intro-video render"
 
-[tasks."www:deploy"]
-description = "Build and deploy the marketing site"
-run = "pnpm www:deploy"
+[tasks."intro-video:poster"]
+description = "Render intro-poster.jpg into web/public/"
+run = "pnpm --filter @typo/intro-video poster"
 
-[tasks."www:lint"]
-description = "Lint the marketing site"
-run = "pnpm www:lint"
+[tasks."intro-video:audio"]
+description = "Synthesize intro video soundtrack and UI SFX"
+run = "pnpm --filter @typo/intro-video audio"
 
-[tasks."core:dev"]
-description = "Run the Rails backend in dev mode"
-run = "pnpm core:dev"
+[tasks."intro-video:voice"]
+description = "Generate intro video voiceover"
+run = "pnpm --filter @typo/intro-video voice"
 
-[tasks."core:setup"]
-description = "Set up the Rails backend"
-run = "pnpm core:setup"
+[tasks."intro-video:typecheck"]
+description = "Typecheck the intro video project"
+run = "pnpm --filter @typo/intro-video typecheck"
 
-[tasks."core:test"]
-description = "Run Rails tests"
-run = "pnpm core:test"
+# Shared Packages
+[tasks."languages:build"]
+description = "Build @typo/languages"
+run = "pnpm --filter @typo/languages build"
 
-[tasks."core:lint"]
-description = "Lint the Rails backend with RuboCop"
-run = "pnpm core:lint"
+[tasks."languages:test"]
+description = "Test @typo/languages"
+run = "pnpm --filter @typo/languages test"
 
-[tasks."core:lint:fix"]
-description = "Auto-fix Rails lint issues"
-run = "pnpm core:lint:fix"
+[tasks."logo:build"]
+description = "Build brand logo assets"
+run = "pnpm --filter @typo/logo build"
 
+[tasks."logo:sync"]
+description = "Sync logo assets across apps and update Tauri icons"
+run = "pnpm --filter @typo/logo sync && pnpm --filter @typo/desktop app:icon:update"
+
+[tasks."releases:gen"]
+description = "Generate release notes for a version"
+run = "pnpm --filter @typo/releases gen"
+
+# Workspace-wide
 [tasks.lint]
-description = "Lint the entire workspace"
-run = "pnpm lint"
+description = "Lint JS/TS and Rails"
+run = [
+  "pnpm exec eslint .",
+  "cd core && bin/rubocop",
+]
 
 [tasks."lint:fix"]
-description = "Auto-fix lint issues"
-run = "pnpm lint:fix"
+description = "Auto-fix lint issues across JS/TS and Rails"
+run = [
+  "pnpm exec eslint --fix .",
+  "cd core && bin/rubocop -A",
+]
 
 [tasks.format]
-description = "Format the entire workspace"
-run = "pnpm format:fix"
+description = "Format JS/TS and Rails"
+run = [
+  "pnpm exec eslint --fix .",
+  "cd core && bin/rubocop -A",
+]
 
 [tasks.clean]
-description = "Clean build artifacts"
-run = "pnpm clean"
+description = "Clean JS workspace build artifacts"
+run = 'pnpm --filter ./desktop --filter ./web --filter ./tools/intro-video --filter "./packages/**" clean'
 
 [tasks.bump]
 description = "Bump version and tag a release"
-run = "pnpm bump"
+run = "./scripts/bump.sh"
 
 [tasks."deps:up"]
-description = "Interactively update dependencies"
-run = "pnpm deps:up"
+description = "Interactively update Node.js dependencies"
+run = "npx taze -I"
 
 [tasks.test]
 description = "Run all tests"
 run = [
-  "pnpm languages:test",
-  "pnpm core:test"
+  "pnpm --filter @typo/languages test",
+  "cd core && bin/rails test",
+  "cargo test --manifest-path cli/Cargo.toml",
 ]
