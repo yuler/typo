@@ -1,0 +1,244 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: SemVer bump level (ignored when version is specified)
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: Explicit version override (e.g. 1.8.0)
+        type: string
+        required: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.plan.outputs.skip }}
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      create_tag: ${{ steps.plan.outputs.create_tag }}
+    steps:
+      - name: Determine target SHA
+        id: target
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_run" ]]; then
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Plan release
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          HEAD_SHA="${{ steps.target.outputs.sha }}"
+          echo "sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+
+          skip_release() {
+            echo "Skipping release: $1"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            echo "create_tag=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          if [[ "${{ github.event_name }}" == "workflow_run" ]]; then
+            if [[ "${{ github.event.workflow_run.conclusion }}" != "success" ]]; then
+              skip_release "CI conclusion was ${{ github.event.workflow_run.conclusion }}"
+            fi
+          fi
+
+          # Manual tag push escape hatch
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_type }}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "create_tag=false" >> "$GITHUB_OUTPUT"
+            echo "Releasing existing tag v${VERSION} at ${HEAD_SHA}"
+            exit 0
+          fi
+
+          HIGHEST_TAG=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          CURRENT_VERSION="${HIGHEST_TAG#v}"
+          CURRENT_VERSION="${CURRENT_VERSION:-0.0.0}"
+
+          bump_semver() {
+            local ver="$1"
+            local level="$2"
+            local major minor patch
+            IFS='.' read -r major minor patch <<< "$ver"
+            case "$level" in
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              *)     patch=$((patch + 1)) ;;
+            esac
+            echo "${major}.${minor}.${patch}"
+          }
+
+          # Manual workflow_dispatch
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            OVERRIDE="${{ github.event.inputs.version }}"
+            if [[ -n "$OVERRIDE" ]]; then
+              VERSION="${OVERRIDE#v}"
+            else
+              VERSION="$(bump_semver "$CURRENT_VERSION" "${{ github.event.inputs.bump || 'patch' }}")"
+            fi
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "create_tag=true" >> "$GITHUB_OUTPUT"
+            echo "Manual release v${VERSION} at ${HEAD_SHA}"
+            exit 0
+          fi
+
+          # Auto-tag release from workflow_run (main)
+          HEAD_SUBJECT="$(git log -1 --pretty=%s "$HEAD_SHA")"
+          if [[ "$HEAD_SUBJECT" == *"[skip release]"* ]]; then
+            skip_release "HEAD subject contains [skip release]"
+          fi
+
+          if [[ -n "$HIGHEST_TAG" ]]; then
+            if git merge-base --is-ancestor "$HEAD_SHA" "$HIGHEST_TAG"; then
+              skip_release "${HEAD_SHA} is already an ancestor of ${HIGHEST_TAG}"
+            fi
+            RANGE="${HIGHEST_TAG}..${HEAD_SHA}"
+          else
+            RANGE="${HEAD_SHA}"
+          fi
+
+          # Collect changed files from commits not marked [skip release]
+          CHANGED_FILES=$(
+            git log --no-merges --pretty='format:%H%x09%s' "$RANGE" \
+              | grep -v '\[skip release\]' \
+              | awk '{print $1}' \
+              | xargs -r -I{} git diff-tree --no-commit-id --name-only -r {} \
+              | sort -u || true
+          )
+
+          if [[ -z "$CHANGED_FILES" ]]; then
+            skip_release "No non-skipped commits since ${HIGHEST_TAG:-start}"
+          fi
+
+          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|apps/desktop-qt/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|desktop-qt-ci)\.yml$)'; then
+            skip_release "No release-triggering paths changed since ${HIGHEST_TAG:-start}"
+          fi
+
+          LOG_MESSAGES="$(git log --pretty='%B' "$RANGE")"
+          BUMP="patch"
+          if echo "$LOG_MESSAGES" | grep -q '\[major\]'; then
+            BUMP="major"
+          elif echo "$LOG_MESSAGES" | grep -q '\[minor\]'; then
+            BUMP="minor"
+          fi
+
+          VERSION="$(bump_semver "$CURRENT_VERSION" "$BUMP")"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "create_tag=true" >> "$GITHUB_OUTPUT"
+          echo "Planned auto-release v${VERSION} (${BUMP} from v${CURRENT_VERSION}) at ${HEAD_SHA}"
+
+  cli-release:
+    needs: plan
+    if: needs.plan.outputs.skip == 'false'
+    uses: ./.github/workflows/cli-release.yml
+    with:
+      sha: ${{ needs.plan.outputs.sha }}
+      version: ${{ needs.plan.outputs.version }}
+
+  desktop-release:
+    needs: plan
+    if: needs.plan.outputs.skip == 'false'
+    uses: ./.github/workflows/desktop-release.yml
+    with:
+      sha: ${{ needs.plan.outputs.sha }}
+      version: ${{ needs.plan.outputs.version }}
+    secrets: inherit
+
+  publish:
+    needs: [plan, cli-release, desktop-release]
+    if: needs.plan.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate Tauri updater latest.json
+        run: |
+          node scripts/generate-tauri-latest-json.mjs \
+            --version "${{ needs.plan.outputs.version }}" \
+            --dir release-assets \
+            --repo "${{ github.repository }}" \
+            --out release-assets/latest.json
+          cat release-assets/latest.json
+
+      - name: Create Git tag atomically
+        if: needs.plan.outputs.create_tag == 'true'
+        run: |
+          set -euo pipefail
+          TAG="v${{ needs.plan.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            git tag -a "${TAG}" "${{ needs.plan.outputs.sha }}" -m "Release ${TAG}"
+            git push origin "${TAG}"
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v${{ needs.plan.outputs.version }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+          else
+            gh release create "${TAG}" release-assets/* \
+              --title "${TAG}" \
+              --generate-notes
+          fi
+
+      - name: Trigger web deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run web-deploy.yml --ref main || echo "Warning: failed to trigger web-deploy.yml"

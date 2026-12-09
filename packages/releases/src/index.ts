@@ -27,8 +27,7 @@ function sortReleasesByVersion(releases: ReleaseData[]): ReleaseData[] {
 function loadReleases(): ReleaseData[] {
   let modules: any = {}
   try {
-    // @ts-expect-error glob is not standard but provided by Vite
-    modules = import.meta.glob('../data/*.json', { eager: true })
+    modules = (import.meta as any).glob('../data/*.json', { eager: true })
   }
   catch {
     // Not in Vite

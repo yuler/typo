@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "typo",
+  "name": "Typo",
+  "version": "2.0.0",
+  "author": "Yu Le",
+  "license": "MIT",
+  "description": "Standalone Omarchy plugin for Typo powered directly by the typo CLI.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Typo",
+    "description": "Typo status bar indicator, QuickPick, history, prompts, and settings powered by typo CLI.",
+    "category": "Productivity",
+    "defaultSection": "right",
+    "allowMultiple": false,
+    "defaults": {
+      "cliPath": ""
+    },
+    "schema": [
+      {
+        "key": "cliPath",
+        "type": "string",
+        "label": "Custom typo CLI path",
+        "defaultValue": "",
+        "description": "Optional path to the typo CLI binary. Leave empty to auto-detect from PATH."
+      }
+    ]
+  }
+}

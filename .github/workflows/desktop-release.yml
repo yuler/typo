@@ -1,40 +1,43 @@
 name: desktop-release
 
 on:
-  push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      version:
-        description: The version to release
+      sha:
         required: true
-        default: 0.1.0
-
-# This is the example from the readme.
-# On each push to the `release` branch it will create or update a GitHub release, build your app, and upload the artifacts to the release.
+        type: string
+      version:
+        required: true
+        type: string
 
 jobs:
-  desktop-release-tauri:
-    permissions:
-      contents: write
+  build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest # for Arm based macs (M1 and above).
+          - id: macos-aarch64
+            platform: macos-latest
             args: --target aarch64-apple-darwin
-          - platform: macos-latest # for Intel based macs.
+            target_dir: desktop/src-tauri/target/aarch64-apple-darwin/release/bundle
+          - id: macos-x86_64
+            platform: macos-latest
             args: --target x86_64-apple-darwin
-          - platform: ubuntu-22.04 # for Tauri v1 you could replace this with ubuntu-20.04.
+            target_dir: desktop/src-tauri/target/x86_64-apple-darwin/release/bundle
+          - id: linux-x86_64
+            platform: ubuntu-22.04
             args: ''
-          - platform: windows-latest
+            target_dir: desktop/src-tauri/target/release/bundle
+          - id: windows-x86_64
+            platform: windows-latest
             args: ''
+            target_dir: desktop/src-tauri/target/release/bundle
 
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.sha }}
           fetch-depth: 0
 
       - name: Setup node
@@ -50,91 +53,102 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          workspaces: desktop/src-tauri
+          key: desktop-release-${{ matrix.id }}
 
       - name: Install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-22.04' # This must match the platform value defined above.
+        if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
 
-      - name: Get version
-        id: get_version
-        run: |
-          echo "version=${{ github.ref_name }}" >> $GITHUB_OUTPUT
-
-      - name: Get tag message
-        id: tag
-        run: |
-          git fetch --depth=1 origin +refs/tags/*:refs/tags/*
-          echo "message<<EOF" >> $GITHUB_OUTPUT
-          echo "$(git tag -l --format='%(contents)' ${{ steps.get_version.outputs.version }})" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-
       - name: Install frontend dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - uses: oNaiPs/secrets-to-env-action@v1
         with:
           secrets: ${{ toJSON(secrets) }}
 
-      - uses: tauri-apps/tauri-action@v0
+      - name: Build Tauri bundle
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: apps/desktop
-          tagName: v__VERSION__ # the action automatically replaces \_\_VERSION\_\_ with the app version.
-          releaseName: v__VERSION__
-          releaseBody: ${{ steps.tag.outputs.message }}
-          releaseDraft: false
-          prerelease: false
-          # includeDebug: true
-          args: ${{ matrix.args }}
+          TYPO_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --filter @typo/desktop tauri build --config "{\"version\":\"${{ inputs.version }}\"}" ${{ matrix.args }}
 
-  # Qt Linux sideload artifact + latest.json platform keys (linux-*-qt).
-  # Runs after Tauri so the release and base latest.json already exist.
-  desktop-release-qt:
-    name: desktop-release-qt
-    needs: desktop-release-tauri
-    permissions:
-      contents: write
+      - name: Collect desktop artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p desktop-dist
+          BUNDLE_DIR="${{ matrix.target_dir }}"
+
+          # Copy installers and updater artifacts
+          find "$BUNDLE_DIR" -maxdepth 3 -type f \( \
+            -name '*.dmg' -o \
+            -name '*.app.tar.gz' -o \
+            -name '*.app.tar.gz.sig' -o \
+            -name '*.deb' -o \
+            -name '*.AppImage' -o \
+            -name '*.AppImage.sig' -o \
+            -name '*.exe' -o \
+            -name '*.exe.sig' -o \
+            -name '*.nsis.zip' -o \
+            -name '*.nsis.zip.sig' -o \
+            -name '*.msi' -o \
+            -name '*.msi.sig' \
+          \) -print0 | while IFS= read -r -d '' file; do
+            base="$(basename "$file")"
+            # Disambiguate macOS .app.tar.gz updater tarballs by architecture
+            if [[ "${{ matrix.id }}" == "macos-aarch64" && "$base" == *.app.tar.gz* && "$base" != *aarch64* ]]; then
+              base="${base/.app.tar.gz/_aarch64.app.tar.gz}"
+            elif [[ "${{ matrix.id }}" == "macos-x86_64" && "$base" == *.app.tar.gz* && "$base" != *x64* && "$base" != *x86_64* ]]; then
+              base="${base/.app.tar.gz/_x64.app.tar.gz}"
+            fi
+            cp "$file" "desktop-dist/$base"
+          done
+
+          ls -lh desktop-dist/
+
+      - name: Upload Desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.id }}
+          path: desktop-dist/*
+          if-no-files-found: error
+
+  # Qt Linux sideload artifact (linux-*-qt keys in latest.json).
+  build-qt:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
+          - id: linux-x86_64-qt
+            os: ubuntu-22.04
             platform_key: linux-x86_64-qt
             arch_key: x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-
-      - name: Resolve version
-        id: ver
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            V="${{ inputs.version }}"
-          else
-            V="${GITHUB_REF_NAME#v}"
-          fi
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
 
       - name: Install Qt build deps
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ ninja-build \
             qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
-            minisign curl jq
+            minisign
 
       - name: Sync CMake version
         run: |
-          sed -i -E "s/project\\(typo VERSION [0-9.]+/project(typo VERSION ${{ steps.ver.outputs.version }}/" \
+          sed -i -E "s/project\\(typo VERSION [0-9.]+/project(typo VERSION ${{ inputs.version }}/" \
             apps/desktop-qt/CMakeLists.txt
 
       - name: Build and package
@@ -147,7 +161,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          ART="apps/desktop-qt/build/typo-qt_${{ steps.ver.outputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
+          ART="apps/desktop-qt/build/typo-qt_${{ inputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
           test -f "$ART"
           if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
             echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign Qt sideload artifacts" >&2
@@ -156,37 +170,18 @@ jobs:
           KEY="$RUNNER_TEMP/typo.minisign.key"
           printf '%s\n' "$TAURI_SIGNING_PRIVATE_KEY" > "$KEY"
           if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
-            minisign -S -s "$KEY" -m "$ART" -t "typo-qt ${{ steps.ver.outputs.version }}" <<< "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || \
+            minisign -S -s "$KEY" -m "$ART" -t "typo-qt ${{ inputs.version }}" <<< "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || \
               minisign -S -s "$KEY" -m "$ART"
           else
             minisign -S -s "$KEY" -m "$ART"
           fi
           test -f "${ART}.sig"
-          echo "ART_PATH=$ART" >> "$GITHUB_ENV"
-          echo "SIG_PATH=${ART}.sig" >> "$GITHUB_ENV"
+          mkdir -p desktop-qt-dist
+          cp "$ART" "${ART}.sig" desktop-qt-dist/
 
-      - name: Upload artifact to release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release upload "${{ steps.ver.outputs.tag }}" \
-            "$ART_PATH" "$SIG_PATH" --clobber
-
-      - name: Merge platform into latest.json
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="${{ steps.ver.outputs.tag }}"
-          VER="${{ steps.ver.outputs.version }}"
-          NAME="$(basename "$ART_PATH")"
-          URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${NAME}"
-          gh release download "$TAG" --pattern latest.json --dir "$RUNNER_TEMP" || echo '{"platforms":{}}' > "$RUNNER_TEMP/latest.json"
-          node scripts/merge-desktop-latest-json.mjs \
-            --latest "$RUNNER_TEMP/latest.json" \
-            --platform "${{ matrix.platform_key }}" \
-            --url "$URL" \
-            --signature-file "$SIG_PATH" \
-            --version "$VER" \
-            --out "$RUNNER_TEMP/latest.json"
-          gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber
+      - name: Upload Qt artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.id }}
+          path: desktop-qt-dist/*
+          if-no-files-found: error

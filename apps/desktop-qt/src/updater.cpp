@@ -16,7 +16,7 @@
 
 namespace {
 constexpr auto kFeed = "https://github.com/yuler/typo/releases/latest/download/latest.json";
-// Same minisign public key as apps/desktop/src-tauri/tauri.conf.json (decoded).
+// Same minisign public key as desktop/src-tauri/tauri.conf.json (decoded).
 constexpr auto kPubKey = "RWQi4iQ6gLoiuAJHBHgrg0nNk/3aVcYokZ+2klwObacRlnqoc8jx1lPQ";
 }
 

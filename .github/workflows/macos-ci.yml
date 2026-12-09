@@ -1,0 +1,56 @@
+name: macos-ci
+
+on:
+  push:
+    branches: [main]
+    paths: &macos_paths
+      - 'macos/**'
+      - .github/workflows/macos-ci.yml
+  pull_request:
+    branches: [main]
+    paths: *macos_paths
+
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typokit-linux:
+    name: TypoKit tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test
+        run: swift test --package-path macos/TypoKit
+
+  macos-build:
+    name: Build and test (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Show toolchain
+        run: xcodebuild -version && swift --version
+
+      - name: TypoKit tests
+        run: swift test --package-path macos/TypoKit
+
+      - name: Generate project
+        working-directory: macos
+        run: xcodegen generate
+
+      - name: Build app
+        run: >
+          xcodebuild
+          -project macos/Typo.xcodeproj
+          -scheme Typo
+          -configuration Debug
+          -derivedDataPath macos/build
+          -skipPackagePluginValidation
+          -skipMacroValidation
+          CODE_SIGNING_ALLOWED=NO
+          build

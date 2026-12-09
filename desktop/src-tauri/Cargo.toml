@@ -1,0 +1,52 @@
+[package]
+name = "typo"
+version = "0.0.0"
+description = "A Tauri App"
+authors = ["you"]
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "typo_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api", "devtools", "tray-icon", "image-png"] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+get-selected-text = "0.1.6"
+enigo = { version = "0.6.1", features = ["wayland", "xdo"] }
+tauri-plugin-store = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-notification = "2.4.0"
+tauri-plugin-process = "2"
+tokio = { version = "1.52.0", features = ["time"] }
+tauri-plugin-log = "2"
+tauri-plugin-http = "2"
+log = "0.4"
+hostname = "0.4"
+
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-autostart = "2.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
+gtk = "0.18"
+# Pinned to Wry's webkit2gtk so `with_webview` traits resolve on Linux.
+webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+macos-accessibility-client = "0.0.1"
+

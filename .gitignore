@@ -7,12 +7,24 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# JS / Node
 node_modules
 dist
 dist-ssr
 *.local
 
-# Editor directories and files
+# Rust
+**/target/
+
+# CMake / Qt / Swift build outputs
+**/CMakeFiles/
+**/CMakeCache.txt
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Editor & OS
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
@@ -27,40 +39,29 @@ dist-ssr
 # Env
 .env
 
-# Core
-# Ignore bundler config.
+# Core (Rails)
 core/.bundle
 core/vendor/bundle
-# Ignore all environment files.
 core/.env*
-# Ignore all logfiles and tempfiles.
 core/log/*
 core/tmp/*
 !core/log/.keep
 !core/tmp/.keep
-# Ignore pidfiles, but keep the directory.
 core/tmp/pids/*
 !core/tmp/pids/
 !core/tmp/pids/.keep
-# Ignore storage (uploaded files in development and any SQLite databases).
 core/storage/*
 !core/storage/.keep
 core/tmp/storage/*
 !core/tmp/storage/
 !core/tmp/storage/.keep
-# Public
 core/public/assets
-# Ignore master key for decrypting credentials and more.
 core/config/master.key
 
-# Misc
+# Misc & AI
 TMP.md
 TODO.md
 TASKS.md
-
-# superpowers
 .superpowers
 docs/superpowers
-
-# AI stuff
 .antigravitycli/

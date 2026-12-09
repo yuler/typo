@@ -2,11 +2,9 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/alpha-内测中-orange" alt="Alpha: 内测中" />
-  <br />
-  <a href="README.md">English</a> | <a href="README.zh.md">简体中文</a>
 </p>
 
-> An AI-powered desktop tool that refines your selected text with smart suggestions and corrections.
+> An AI-powered tool that refines your selected text with smart suggestions and corrections across desktop, CLI, and web.
 
 [Download](https://github.com/yuler/typo/releases)
 
@@ -29,23 +27,26 @@ For full usage instructions, authentication details, configuration guides, and F
 
 👉 **[typo Documentation](https://typo.yuler.cc)**
 
-## Construct
+## Structure
 
-```
+Polyglot monorepo with top-level directories per product/platform, [mise](https://mise.jdx.dev) as the top-level task runner, and a slim `pnpm` workspace strictly for JS/TS projects.
+
+```text
 .
-├── .agents/skills/      # Reusable skills for AI agents
-├── .github/workflows/  # CI pipelines
-├── apps/               # Client-facing apps
-│   ├── desktop/       # Tauri + Vue 3 (main product)
-│   ├── intro-video/   # Remotion intro video (rendered into www/public)
-│   └── www/           # Astro (marketing / SEO)
-├── packages/          # Shared code across apps
-│   ├── languages/     # i18n utilities and translation bundles
-│   └── utils/         # Shared helpers and constants
-├── scripts/           # Repo-wide automation scripts
-├── package.json      # Workspaces and top-level scripts
+├── core/                # Rails 8 API
+├── cli/                 # Standalone Rust CLI
+├── desktop/             # Tauri + Vue 3 desktop app
+├── web/                 # React + Base UI + Tailwind CSS web app (Vite)
+├── plugins/             # Platform/environment plugins (e.g. omarchy)
+├── tools/               # Standalone creative/build tools (e.g. intro-video)
+├── packages/            # Shared JS/TS packages (languages, logo, releases, ui)
+├── scripts/             # Repo-wide automation scripts
+├── .mise.toml           # Polyglot toolchains and top-level tasks
+├── pnpm-workspace.yaml  # JS/TS workspace definition
 └── README.md
 ```
+
+Planned native clients will live at the root as they are introduced (`linux/` Qt6, `macos/` Swift, `windows/` .NET, `ios/` Swift).
 
 ## Setup
 
@@ -56,17 +57,22 @@ mise install
 mise run setup
 ```
 
-For the Tauri desktop app, also install [Rust](https://rustup.rs) and the [platform prerequisites](https://tauri.app/start/prerequisites/).
+For `desktop/` and `cli/`, also install [Rust](https://rustup.rs) (1.88+ MSRV for `cli/`) and the [Tauri platform prerequisites](https://tauri.app/start/prerequisites/).
 
-### Run the desktop app
+## Development
+
+Run `mise tasks` to see all available tasks. Common entry points:
 
 ```bash
-mise run desktop:dev
+mise run desktop:dev   # Tauri desktop app
+mise run web:dev       # React + Base UI web app
+mise run core:dev      # Rails API backend
+mise run cli:run -- --help
+mise run test          # Run @typo/languages, core, and cli tests
 ```
 
-## Release flow
+## Release Flow
 
-- `pnpm bump` to version and tag the release.
-- `pnpm release:notes` to update the release notes in `latest.json`.
-- `pnpm releases:pull` to `packages/releases`, edit the data, then `pnpm releases:push` to update the marketing website.
-- `pnpm www:deploy` to deploy the www website
+- `mise run bump` — bump version and tag a release.
+- `mise run releases:gen -- <version>` — generate release notes in `packages/releases/data/`.
+- `mise run web:deploy` — build and deploy the `web/` app.

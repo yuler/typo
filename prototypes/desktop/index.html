@@ -1,0 +1,65 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Desktop app layout board.
+  Three platforms (macOS / Linux / Windows) × five screens, Apple accent, light / dark.
+  Open this file directly in a browser. Press ? on the board for mouse and keyboard controls.
+-->
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>typo — Desktop Layout Board</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="light">
+  <h1 class="board-title">typo // desktop layout board <span>prototype v0</span></h1>
+
+  <!-- Icons: Lucide (ISC), inlined. -->
+  <div class="toolbar" id="toolbar" aria-label="Canvas tools">
+    <button class="icon" data-act="out" title="Zoom out" aria-label="Zoom out">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+    </button>
+    <span class="zoom-label" id="zoom-label">100%</span>
+    <button class="icon" data-act="in" title="Zoom in" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+    </button>
+    <i class="tb-sep"></i>
+    <button data-act="fit" title="Fit to screen (F)">Fit</button>
+    <button data-act="actual" title="Actual size (0)">100%</button>
+    <i class="tb-sep"></i>
+    <button class="icon" data-act="mode" id="mode-btn" data-mode="light">
+      <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+      <svg class="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+    </button>
+    <button class="icon" data-act="help" title="Help (?)" aria-label="Help">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+    </button>
+  </div>
+
+  <div class="help" id="help" role="dialog" aria-label="Controls" hidden>
+    <h2>Mouse</h2>
+    <dl>
+      <dt>Drag</dt><dd>Pan</dd>
+      <dt><kbd>Space</kbd> + drag</dt><dd>Pan anywhere</dd>
+      <dt>Wheel</dt><dd>Scroll</dd>
+      <dt><kbd data-mod>⌘</kbd> + wheel · pinch</dt><dd>Zoom</dd>
+      <dt>Drag on text</dt><dd>Select (headings, notes, code)</dd>
+    </dl>
+    <h2>Keys</h2>
+    <dl>
+      <dt><kbd>F</kbd></dt><dd>Fit to screen</dd>
+      <dt><kbd>0</kbd></dt><dd>Actual size (100%)</dd>
+      <dt><kbd>T</kbd></dt><dd>Light / dark</dd>
+      <dt><kbd>?</kbd></dt><dd>Show this help</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+    </dl>
+  </div>
+
+  <main class="canvas" id="canvas">
+    <div class="board" id="board"></div>
+  </main>
+
+  <script src="./screens.js"></script>
+  <script src="./board.js"></script>
+</body>
+</html>

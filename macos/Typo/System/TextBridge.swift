@@ -1,0 +1,112 @@
+import AppKit
+import ApplicationServices
+import Carbon.HIToolbox
+
+/// Reads the selection from, and writes results back into, whatever app is frontmost.
+/// Prefers the Accessibility API and falls back to synthetic ⌘C / ⌘V with the clipboard restored afterwards.
+@MainActor
+enum TextBridge {
+  /// The selected text in the frontmost app, or nil when nothing could be read.
+  static func captureSelection(selectAllIfEmpty: Bool) async -> String? {
+    await Keystroke.waitForModifierRelease()
+
+    if let text = Accessibility.selectedText(), !text.isEmpty {
+      return text
+    }
+
+    let pasteboard = NSPasteboard.general
+    let snapshot = PasteboardSnapshot(pasteboard)
+    defer { snapshot.restore(to: pasteboard) }
+
+    if let text = await copySelection(pasteboard), !text.isEmpty {
+      return text
+    }
+    guard selectAllIfEmpty else { return nil }
+    Keystroke.press(kVK_ANSI_A, flags: .maskCommand)
+    try? await Task.sleep(for: .milliseconds(80))
+    return await copySelection(pasteboard)
+  }
+
+  /// Replaces the current selection with `text` by pasting it.
+  /// With `keepOnClipboard`, the result stays on the clipboard instead of the previous contents.
+  static func replaceSelection(with text: String, keepOnClipboard: Bool) async {
+    await Keystroke.waitForModifierRelease()
+    let pasteboard = NSPasteboard.general
+    let snapshot = PasteboardSnapshot(pasteboard)
+    pasteboard.clearContents()
+    pasteboard.setString(text, forType: .string)
+    let written = pasteboard.changeCount
+
+    Keystroke.press(kVK_ANSI_V, flags: .maskCommand)
+
+    guard !keepOnClipboard else { return }
+    // Slow apps (Electron, browsers) read the clipboard well after the keystroke.
+    try? await Task.sleep(for: .milliseconds(500))
+    if pasteboard.changeCount == written {
+      snapshot.restore(to: pasteboard)
+    }
+  }
+
+  static func copyToClipboard(_ text: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+  }
+
+  private static func copySelection(_ pasteboard: NSPasteboard) async -> String? {
+    let before = pasteboard.changeCount
+    Keystroke.press(kVK_ANSI_C, flags: .maskCommand)
+    for _ in 0..<25 {
+      try? await Task.sleep(for: .milliseconds(20))
+      if pasteboard.changeCount != before {
+        return pasteboard.string(forType: .string)
+      }
+    }
+    return nil
+  }
+}
+
+/// Every item and type on a pasteboard, so rich text, images and files survive a round trip.
+struct PasteboardSnapshot {
+  private let items: [[NSPasteboard.PasteboardType: Data]]
+
+  init(_ pasteboard: NSPasteboard) {
+    items = (pasteboard.pasteboardItems ?? []).map { item in
+      var types: [NSPasteboard.PasteboardType: Data] = [:]
+      for type in item.types {
+        if let data = item.data(forType: type) { types[type] = data }
+      }
+      return types
+    }
+  }
+
+  func restore(to pasteboard: NSPasteboard) {
+    pasteboard.clearContents()
+    let restored = items.map { types in
+      let item = NSPasteboardItem()
+      for (type, data) in types { item.setData(data, forType: type) }
+      return item
+    }
+    if !restored.isEmpty { pasteboard.writeObjects(restored) }
+  }
+}
+
+enum Keystroke {
+  static func press(_ key: Int, flags: CGEventFlags) {
+    let source = CGEventSource(stateID: .combinedSessionState)
+    let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: true)
+    let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: false)
+    down?.flags = flags
+    up?.flags = flags
+    down?.post(tap: .cghidEventTap)
+    up?.post(tap: .cghidEventTap)
+  }
+
+  /// The user is often still holding ⌘⇧ from the shortcut; a synthetic ⌘C would arrive as ⌘⇧C.
+  static func waitForModifierRelease(timeout: Duration = .milliseconds(600)) async {
+    let held: NSEvent.ModifierFlags = [.command, .shift, .option, .control]
+    let deadline = ContinuousClock.now + timeout
+    while !NSEvent.modifierFlags.intersection(held).isEmpty, ContinuousClock.now < deadline {
+      try? await Task.sleep(for: .milliseconds(15))
+    }
+  }
+}
