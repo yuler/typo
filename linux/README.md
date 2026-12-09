@@ -39,10 +39,10 @@ typo-gui --version
 Bind these in your desktop; Settings → Shortcuts shows the same snippets and,
 on GNOME, can add them for you through `gsettings`.
 
-| Action | Command | Default keys |
-| --- | --- | --- |
+| Action               | Command             | Default keys |
+| -------------------- | ------------------- | ------------ |
 | Refine the selection | `typo refine -s -p` | Ctrl+Shift+X |
-| Quick pick a prompt | `typo pick` | Ctrl+Shift+/ |
+| Quick pick a prompt  | `typo pick`         | Ctrl+Shift+/ |
 
 Hyprland (`~/.config/hypr/bindings.lua` on Omarchy, or `hyprland.conf`):
 
@@ -76,8 +76,8 @@ on the prompt key come first, case-insensitive.
 - Settings are read with `typo config list` and written with `typo config set`.
   The window watches `settings.json`, so edits made in `$EDITOR` or by the CLI
   show up live.
-- "Open in $EDITOR" uses `$VISUAL`, then `$EDITOR`, inside `xdg-terminal-exec`
-  or `$TERMINAL`, and falls back to `xdg-open`.
+- "Open in $EDITOR" uses `$VISUAL`, then` $EDITOR`, inside `xdg-terminal-exec`
+  or `$TERMINAL`, and falls back to`xdg-open`.
 - Native decorations everywhere except GNOME, where the tab bar is the title bar.
 - Colours and accent follow the desktop portal (`color-scheme`, `accent-color`),
   falling back to the Qt palette. Fonts and sizes follow the system font.
@@ -85,12 +85,12 @@ on the prompt key come first, case-insensitive.
 
 Environment overrides, mostly for development:
 
-| Variable | Effect |
-| --- | --- |
-| `TYPO_CLI` | Path (or name on `PATH`) of the `typo` binary |
-| `TYPO_GUI_COLOR_SCHEME` | `dark` or `light`, ignoring the portal |
-| `TYPO_GUI_FRAMELESS` | `1` or `0`, overriding the GNOME detection |
-| `TYPO_GUI_REDUCED_MOTION` | `1` disables animations |
+| Variable                  | Effect                                        |
+| ------------------------- | --------------------------------------------- |
+| `TYPO_CLI`                | Path (or name on `PATH`) of the `typo` binary |
+| `TYPO_GUI_COLOR_SCHEME`   | `dark` or `light`, ignoring the portal        |
+| `TYPO_GUI_FRAMELESS`      | `1` or `0`, overriding the GNOME detection    |
+| `TYPO_GUI_REDUCED_MOTION` | `1` disables animations                       |
 
 ## Layout
 
