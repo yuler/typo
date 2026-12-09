@@ -1,0 +1,51 @@
+name: linux-ci
+
+on:
+  push:
+    branches: [main]
+    paths: &linux_paths
+      - 'linux/**'
+      - .github/workflows/linux-ci.yml
+  pull_request:
+    branches: [main]
+    paths: *linux_paths
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build and test (Arch)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install git for the checkout
+        run: pacman -Syu --noconfirm --needed git
+
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          pacman -S --noconfirm --needed \
+            base-devel cmake gcc make dbus \
+            qt6-base qt6-declarative qt6-wayland \
+            xdg-desktop-portal \
+            noto-fonts
+
+      - name: Set up a user and locale
+        run: |
+          useradd -m tester
+          chown -R tester .
+          sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+          locale-gen
+
+      - name: Build
+        working-directory: linux
+        run: su tester -c ./bin/build
+
+      - name: Test
+        working-directory: linux
+        run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- ./bin/test'

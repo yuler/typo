@@ -121,3 +121,67 @@ jobs:
           name: desktop-${{ matrix.id }}
           path: desktop-dist/*
           if-no-files-found: error
+
+  # Qt Linux sideload artifact (linux-*-qt keys in latest.json).
+  build-qt:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux-x86_64-qt
+            os: ubuntu-22.04
+            platform_key: linux-x86_64-qt
+            arch_key: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+
+      - name: Install Qt build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ ninja-build \
+            qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
+            minisign
+
+      - name: Sync CMake version
+        run: |
+          sed -i -E "s/project\\(typo VERSION [0-9.]+/project(typo VERSION ${{ inputs.version }}/" \
+            linux/CMakeLists.txt
+
+      - name: Build and package
+        working-directory: linux
+        run: ./bin/package
+
+      - name: Sign artifact (minisign / Tauri key)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ART="linux/build/typo-qt_${{ inputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
+          test -f "$ART"
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign Qt sideload artifacts" >&2
+            exit 1
+          fi
+          KEY="$RUNNER_TEMP/typo.minisign.key"
+          printf '%s\n' "$TAURI_SIGNING_PRIVATE_KEY" > "$KEY"
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
+            minisign -S -s "$KEY" -m "$ART" -t "typo-qt ${{ inputs.version }}" <<< "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || \
+              minisign -S -s "$KEY" -m "$ART"
+          else
+            minisign -S -s "$KEY" -m "$ART"
+          fi
+          test -f "${ART}.sig"
+          mkdir -p linux-dist
+          cp "$ART" "${ART}.sig" linux-dist/
+
+      - name: Upload Qt artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.id }}
+          path: linux-dist/*
+          if-no-files-found: error
