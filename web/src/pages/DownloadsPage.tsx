@@ -1,19 +1,11 @@
 import type { Locale } from '@/lib/i18n'
+import type { PlatformKey } from '@/lib/releases'
 import { useEffect, useState } from 'react'
 import { CliInstallBlock } from '@/components/CliInstallBlock'
 import { PlatformIcon } from '@/components/PlatformIcons'
 import { $t, getLocalizedPath } from '@/lib/i18n'
-import { getAssetUrl, releases } from '@/lib/releases'
+import { detectClientPlatform, LATEST_DESKTOP_ASSETS, releases } from '@/lib/releases'
 import { Link } from '@/lib/router'
-
-type PlatformKey = 'macos' | 'windows' | 'linux'
-
-interface DownloadAsset {
-  name: string
-  platform: PlatformKey
-  label: string
-  url: string
-}
 
 function getLatestVersion(): string {
   if (typeof __APP_VERSION__ === 'string' && __APP_VERSION__ && __APP_VERSION__ !== '0.0.0')
@@ -21,99 +13,17 @@ function getLatestVersion(): string {
   return releases[0]?.version || '0.0.0'
 }
 
-function buildAssetsForVersion(version: string): Record<PlatformKey, DownloadAsset[]> {
-  const fallbackRelease = releases[0]
-  const matchingRelease = releases.find(r => r.version === version)
-
-  if (matchingRelease) {
-    const grouped: Record<PlatformKey, DownloadAsset[]> = { macos: [], windows: [], linux: [] }
-    for (const asset of matchingRelease.assets) {
-      const p = asset.platform as PlatformKey
-      if (grouped[p]) {
-        let label = asset.name
-          .split('_')
-          .pop()
-          ?.replace('.msi', '')
-          .replace('.exe', '')
-          .replace('.dmg', '')
-          .replace('.deb', '')
-          .replace('.AppImage', '') || asset.name
-        if (asset.name.endsWith('_macos.dmg'))
-          label = 'macOS (Universal)'
-        else if (asset.name.startsWith('typo-gui') && asset.name.endsWith('.deb'))
-          label = 'Debian / Ubuntu (.deb)'
-        else if (asset.name.startsWith('typo-gui') && asset.name.endsWith('.rpm'))
-          label = 'Fedora / openSUSE (.rpm)'
-        grouped[p].push({
-          name: asset.name,
-          platform: p,
-          label,
-          url: getAssetUrl(matchingRelease.version, asset.name),
-        })
-      }
-    }
-    return grouped
-  }
-
-  // Dynamic version from Git Tag newer than packages/releases/data/*.json
-  if (version !== '0.0.0') {
-    const mk = (platform: PlatformKey, label: string, name: string): DownloadAsset => ({
-      platform,
-      label,
-      name,
-      url: getAssetUrl(version, name),
-    })
-    return {
-      macos: [
-        mk('macos', 'macOS (Universal)', `typo_${version}_macos.dmg`),
-      ],
-      windows: [
-        mk('windows', 'x64 Installer (.exe)', `typo_${version}_x64-setup.exe`),
-      ],
-      linux: [
-        mk('linux', 'Debian / Ubuntu (.deb)', `typo-gui_${version}_amd64.deb`),
-        mk('linux', 'Fedora / openSUSE (.rpm)', `typo-gui-${version}-1.x86_64.rpm`),
-      ],
-    }
-  }
-
-  if (fallbackRelease) {
-    return buildAssetsForVersion(fallbackRelease.version)
-  }
-
-  const latestUrl = 'https://github.com/yuler/typo/releases/latest'
-  return {
-    macos: [{ platform: 'macos', label: 'macOS', name: 'GitHub Releases', url: latestUrl }],
-    windows: [{ platform: 'windows', label: 'Windows', name: 'GitHub Releases', url: latestUrl }],
-    linux: [{ platform: 'linux', label: 'Linux', name: 'GitHub Releases', url: latestUrl }],
-  }
-}
-
 export function DownloadsPage({ locale }: { locale: Locale }) {
   const tr = $t(locale)
   const version = getLatestVersion()
-  const assetsByPlatform = buildAssetsForVersion(version)
+  const assetsByPlatform = LATEST_DESKTOP_ASSETS
   const [detectedPlatform, setDetectedPlatform] = useState<PlatformKey | null>(null)
 
   useEffect(() => {
-    const ua = window.navigator.userAgent.toLowerCase()
-    if (ua.includes('win'))
-      setDetectedPlatform('windows')
-    else if (ua.includes('linux'))
-      setDetectedPlatform('linux')
-    else
-      setDetectedPlatform('macos')
+    setDetectedPlatform(detectClientPlatform())
   }, [])
 
-  const bestAsset = detectedPlatform
-    ? assetsByPlatform[detectedPlatform].find(
-      a =>
-        (detectedPlatform === 'macos' && a.name.includes('_macos.dmg'))
-        || (detectedPlatform === 'windows' && (a.name.endsWith('.exe') || a.name.endsWith('.msi')))
-        || (detectedPlatform === 'linux' && a.name.endsWith('.deb')),
-    ) || assetsByPlatform[detectedPlatform][0]
-    : undefined
-
+  const bestAsset = detectedPlatform ? assetsByPlatform[detectedPlatform][0] : undefined
   const platformOrder: PlatformKey[] = ['macos', 'windows', 'linux']
 
   return (
@@ -173,9 +83,9 @@ export function DownloadsPage({ locale }: { locale: Locale }) {
         )}
       </div>
 
-      {/* CLI quick install */}
+      {/* Quick install (Desktop + CLI / CLI only) */}
       <section className="mx-auto mt-12 max-w-2xl rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/80 sm:p-8">
-        <CliInstallBlock locale={locale} />
+        <CliInstallBlock locale={locale} platform={detectedPlatform} />
       </section>
 
       {/* All platforms */}

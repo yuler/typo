@@ -20,7 +20,10 @@ public final class CliEngine: @unchecked Sendable {
   }
 
   /// Probe PATH and common install locations; succeeds when `config path --json` contains `"dir"`.
-  public func resolve(customPath: String? = nil) async throws -> URL {
+  public func resolve(customPath: String? = nil, forceRecheck: Bool = false) async throws -> URL {
+    if forceRecheck {
+      executableURL = nil
+    }
     if let customPath, !customPath.isEmpty {
       let url = URL(fileURLWithPath: customPath)
       if try await probe(url) {
@@ -37,7 +40,22 @@ public final class CliEngine: @unchecked Sendable {
         return candidate
       }
     }
-    throw CliError.missingCLI("typo CLI not found. Install from GitHub Releases and put it on PATH.")
+    throw CliError.missingCLI("typo CLI not found. Click Install CLI or download from GitHub Releases.")
+  }
+
+  /// Parse the version printed by `typo --version` (e.g. `typo 2.0.0`).
+  public func cliVersion() async -> SemanticVersion? {
+    guard let exe = executableURL else { return nil }
+    guard let result = try? await runner.run(executable: exe, arguments: ["--version"], stdin: nil),
+          result.exitCode == 0 else { return nil }
+    let text = String(decoding: result.stdout, as: UTF8.self)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    for token in text.split(whereSeparator: { $0.isWhitespace }) {
+      if let version = SemanticVersion(String(token)) {
+        return version
+      }
+    }
+    return nil
   }
 
   public func run<T: Decodable>(_ args: [String], as type: T.Type) async throws -> T {
@@ -254,14 +272,21 @@ public final class CliEngine: @unchecked Sendable {
 
   public static func candidateURLs() -> [URL] {
     var urls: [URL] = []
+    let home = FileManager.default.homeDirectoryForCurrentUser
+    // Prefer user-local install (~/.local/bin/typo) so in-app updates are never shadowed by system installs.
+    urls.append(home.appendingPathComponent(".local/bin/typo"))
     if let path = ProcessInfo.processInfo.environment["PATH"] {
       for dir in path.split(separator: ":") {
-        urls.append(URL(fileURLWithPath: String(dir)).appendingPathComponent("typo"))
+        let candidate = URL(fileURLWithPath: String(dir)).appendingPathComponent("typo")
+        if !urls.contains(candidate) {
+          urls.append(candidate)
+        }
       }
     }
-    let home = FileManager.default.homeDirectoryForCurrentUser
-    urls.append(home.appendingPathComponent(".local/bin/typo"))
-    urls.append(home.appendingPathComponent(".cargo/bin/typo"))
+    let cargo = home.appendingPathComponent(".cargo/bin/typo")
+    if !urls.contains(cargo) {
+      urls.append(cargo)
+    }
     return urls
   }
 }

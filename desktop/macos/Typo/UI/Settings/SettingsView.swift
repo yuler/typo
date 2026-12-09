@@ -55,28 +55,71 @@ struct GeneralTab: View {
         LabeledContent("CLI engine:") {
           VStack(alignment: .leading, spacing: 6) {
             if preferences.cliAvailable {
-              Text(verbatim: preferences.cliPath)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
+              HStack(spacing: 6) {
+                Text(verbatim: preferences.cliPath)
+                  .font(.system(size: 11, design: .monospaced))
+                  .foregroundStyle(.secondary)
+                  .textSelection(.enabled)
+                if let version = preferences.cliVersion {
+                  Text(verbatim: "v\(version)")
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(
+                      (preferences.cliNeedsUpdate ? Color.orange : Color.secondary).opacity(0.14),
+                      in: Capsule()
+                    )
+                    .foregroundStyle(preferences.cliNeedsUpdate ? .orange : .secondary)
+                }
+              }
+              if preferences.cliNeedsUpdate {
+                Text("CLI version does not match Typo v\(AppEnvironment.version). Update recommended.")
+                  .font(.system(size: 11))
+                  .foregroundStyle(.orange)
+              }
             }
             else {
               Text(verbatim: preferences.cliError ?? String(localized: "typo CLI not found"))
                 .foregroundStyle(.orange)
-              Link("Install from GitHub Releases", destination: AppEnvironment.cliReleasesURL)
             }
-            HStack(spacing: 8) {
-              Button("Recheck CLI") {
-                Task {
-                  await model.refreshCLI()
-                  if model.preferences.cliAvailable {
-                    await model.account.refresh()
-                    await model.pushPreferencesToCLI()
-                    await model.sync()
-                  }
+            if case let .installing(status, progress) = model.cliInstall {
+              HStack(spacing: 8) {
+                if let progress {
+                  ProgressView(value: progress)
+                    .frame(maxWidth: 160)
                 }
+                else {
+                  Spinner(size: 12)
+                }
+                Text(verbatim: status)
+                  .font(.system(size: 11))
+                  .foregroundStyle(.secondary)
               }
-              Link("Releases", destination: AppEnvironment.cliReleasesURL)
+            }
+            else {
+              if case let .failed(message) = model.cliInstall {
+                Text(verbatim: message)
+                  .font(.system(size: 11))
+                  .foregroundStyle(.orange)
+              }
+              HStack(spacing: 8) {
+                if !preferences.cliAvailable {
+                  Button("Install CLI") {
+                    Task { await model.installOrUpdateCLI() }
+                  }
+                  .buttonStyle(.borderedProminent)
+                }
+                else if preferences.cliNeedsUpdate {
+                  Button("Update CLI to v\(AppEnvironment.version)") {
+                    Task { await model.installOrUpdateCLI() }
+                  }
+                  .buttonStyle(.borderedProminent)
+                }
+                Button("Recheck CLI") {
+                  Task { await model.refreshCLI() }
+                }
+                Link("Releases", destination: AppEnvironment.cliReleasesURL)
+              }
             }
             TextField("Custom CLI path (optional)", text: $preferences.customCliPath)
               .textFieldStyle(.roundedBorder)
@@ -134,7 +177,10 @@ struct GeneralTab: View {
         }
       }
     }
-    .onAppear { model.preferences.refreshLaunchAtLogin() }
+    .onAppear {
+      model.preferences.refreshLaunchAtLogin()
+      Task { await model.refreshCLI() }
+    }
   }
 }
 

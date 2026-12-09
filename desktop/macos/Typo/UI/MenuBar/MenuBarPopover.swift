@@ -12,6 +12,10 @@ struct MenuBarPopover: View {
     VStack(alignment: .leading, spacing: 12) {
       header
 
+      if model.preferences.cliAvailable && model.preferences.cliNeedsUpdate {
+        cliUpdateBanner
+      }
+
       if model.needsOnboarding {
         OnboardingCard()
       }
@@ -34,10 +38,59 @@ struct MenuBarPopover: View {
     .frame(width: 330)
     .task {
       model.preferences.refreshLaunchAtLogin()
+      await model.refreshCLI()
     }
   }
 
   // MARK: Sections
+
+  private var cliUpdateBanner: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 8) {
+        Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+          .foregroundStyle(.orange)
+        VStack(alignment: .leading, spacing: 1) {
+          Text("CLI update available")
+            .font(.system(size: 11.5, weight: .semibold))
+          if let cliVer = model.preferences.cliVersion {
+            Text(verbatim: "v\(cliVer) → v\(AppEnvironment.version)")
+              .font(.system(size: 10.5, design: .monospaced))
+              .foregroundStyle(.secondary)
+          }
+        }
+        Spacer()
+        if case let .installing(_, progress) = model.cliInstall {
+          if let progress {
+            ProgressView(value: progress)
+              .frame(width: 64)
+          }
+          else {
+            Spinner(size: 12)
+          }
+        }
+        else {
+          Button("Update") {
+            Task { await model.installOrUpdateCLI() }
+          }
+          .buttonStyle(.borderedProminent)
+          .controlSize(.small)
+        }
+      }
+      if case let .installing(status, _) = model.cliInstall {
+        Text(verbatim: status)
+          .font(.system(size: 10.5))
+          .foregroundStyle(.secondary)
+      }
+      else if case let .failed(message) = model.cliInstall {
+        Text(verbatim: message)
+          .font(.system(size: 10.5))
+          .foregroundStyle(.orange)
+      }
+    }
+    .padding(10)
+    .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.orange.opacity(0.25), lineWidth: 0.5))
+  }
 
   private var header: some View {
     HStack(spacing: 8) {

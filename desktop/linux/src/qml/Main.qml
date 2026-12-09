@@ -42,6 +42,16 @@ Window {
         auth.refresh()
         doctor.run()
     }
+    function recheckOnActivate() {
+        var wasAvailable = cli.available
+        var prevProgram = cli.program
+        cli.recheck()
+        if (cli.available && (!wasAvailable || prevProgram !== cli.program)) {
+            settings.reload()
+            auth.refresh()
+            doctor.run()
+        }
+    }
     function toggleMaximized() {
         if (window.visibility === Window.Maximized)
             window.showNormal()
@@ -58,8 +68,17 @@ Window {
     color: theme.bg
     flags: platform.frameless ? (Qt.Window | Qt.FramelessWindowHint) : Qt.Window
 
+    onActiveChanged: if (active) window.recheckOnActivate()
     onCurrentPageChanged: currentPage.forceActiveFocus()
     Component.onCompleted: currentPage.forceActiveFocus()
+
+    Connections {
+        target: cliInstaller
+        function onInstalled(path) {
+            window.reloadAll()
+            window.toast(qsTr("typo CLI installed"))
+        }
+    }
 
     Connections {
         target: auth
@@ -175,6 +194,24 @@ Window {
                 }
             }
 
+            Banner {
+                visible: cli.available && cli.needsUpdate
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                Layout.topMargin: 10
+                tone: "warn"
+                title: qsTr("CLI update available (v%1 → v%2)").arg(cli.cliVersion).arg(cli.appVersion)
+                text: cliInstaller.installing
+                    ? (cliInstaller.progress >= 0
+                        ? "%1 %2%".arg(cliInstaller.statusText).arg(Math.round(cliInstaller.progress * 100))
+                        : cliInstaller.statusText)
+                    : (cliInstaller.errorText !== ""
+                        ? cliInstaller.errorText
+                        : qsTr("Update the typo CLI to match this window."))
+                actionText: cliInstaller.installing ? "" : qsTr("Update CLI")
+                onAction: cliInstaller.install(cli.appVersion)
+            }
+
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -194,11 +231,17 @@ Window {
                     anchors.fill: parent
                     visible: !cli.available
                     title: qsTr("The typo CLI is not installed")
-                    text: qsTr("This window is a front end for the typo command-line tool, which does the selection capture, AI calls and pasting. Install the typo-cli package from the GitHub release, then retry. You can also point TYPO_CLI at a typo binary.")
-                    actionText: qsTr("Retry")
-                    secondaryText: qsTr("Open releases")
-                    onAction: window.reloadAll()
-                    onSecondary: platform.openUrl("https://github.com/yuler/typo/releases")
+                    text: cliInstaller.installing
+                        ? (cliInstaller.progress >= 0
+                            ? "%1 %2%".arg(cliInstaller.statusText).arg(Math.round(cliInstaller.progress * 100))
+                            : cliInstaller.statusText)
+                        : (cliInstaller.errorText !== ""
+                            ? cliInstaller.errorText
+                            : qsTr("This window is a front end for the typo command-line tool, which does the selection capture, AI calls and pasting. Click Install CLI to download it to ~/.local/bin/typo, or install a system package below."))
+                    actionText: cliInstaller.installing ? "" : qsTr("Install CLI")
+                    secondaryText: cliInstaller.installing ? "" : qsTr("Retry")
+                    onAction: cliInstaller.install(cli.appVersion)
+                    onSecondary: window.reloadAll()
 
                     Caption { text: qsTr("Debian / Ubuntu") }
                     CodeLine { Layout.fillWidth: true; text: "$ sudo apt install ./typo-cli_*.deb" }

@@ -1,13 +1,23 @@
 import type { Locale } from '@/lib/i18n'
-import { useRef } from 'react'
+import type { PlatformKey } from '@/lib/releases'
+import { useEffect, useRef, useState } from 'react'
 import { CliInstallBlock } from '@/components/CliInstallBlock'
+import { PlatformIcon } from '@/components/PlatformIcons'
 import { $t, getLocalizedPath } from '@/lib/i18n'
+import { detectClientPlatform, LATEST_DESKTOP_ASSETS } from '@/lib/releases'
 import { Link } from '@/lib/router'
 
 export function Hero({ locale }: { locale: Locale }) {
   const tr = $t(locale)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [detectedPlatform, setDetectedPlatform] = useState<PlatformKey | null>(null)
+
+  useEffect(() => {
+    setDetectedPlatform(detectClientPlatform())
+  }, [])
+
+  const primaryAsset = detectedPlatform ? LATEST_DESKTOP_ASSETS[detectedPlatform][0] : undefined
 
   function openIntro() {
     dialogRef.current?.showModal()
@@ -62,16 +72,38 @@ export function Hero({ locale }: { locale: Locale }) {
       </div>
 
       <div className="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-6 px-4 sm:mt-10 sm:px-6">
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {primaryAsset && detectedPlatform
+            ? (
+                <a
+                  href={primaryAsset.url}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                >
+                  <PlatformIcon platform={detectedPlatform} className="h-4 w-4" />
+                  <span>
+                    {tr('page.downloads.download_button', {
+                      platform: tr(`page.downloads.platform.${detectedPlatform}`),
+                    })}
+                  </span>
+                </a>
+              )
+            : (
+                <Link
+                  href={getLocalizedPath('/downloads', locale)}
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                >
+                  {tr('demo.download_free')}
+                </Link>
+              )}
           <Link
             href={getLocalizedPath('/downloads', locale)}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 shadow-xs transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
           >
-            {tr('demo.download_free')}
+            {tr('page.downloads.other_platforms')}
           </Link>
         </div>
 
-        <CliInstallBlock locale={locale} compact />
+        <CliInstallBlock locale={locale} compact platform={detectedPlatform} />
       </div>
 
       <dialog

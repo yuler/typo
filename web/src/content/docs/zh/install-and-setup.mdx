@@ -10,18 +10,26 @@ import clickOpen from '@/assets/docs/install-and-setup/02-click-open.png'
 import clickOpenBrowser from '@/assets/docs/install-and-setup/03-click-open-browser.png'
 import dragToApplications from '@/assets/docs/install-and-setup/01-drag-to-applications.png'
 
-typo 是一款 Tauri + Vue 桌面应用，用 AI 优化选中文本并在光标处替换。
+typo 采用 **CLI-forward** 架构：核心能力由独立的 **Rust CLI**（`typo`）驱动，桌面端提供各平台原生体验 —— macOS 为 **SwiftUI** 原生菜单栏应用，Linux 为 **Qt 6**（`typo-gui`），Windows 目前使用过渡版 **Tauri** 客户端。
 
-## 下载
+## 一行命令快速安装
 
-请前往 [typo 官方下载页面](/zh/downloads) 获取最新版本。如需历史版本，请参阅 [Releases 页面](/zh/releases)。
+一条命令自动识别系统并安装桌面端与 `typo` CLI：
+
+- **macOS 与 Linux**：`curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`
+- **Windows (PowerShell)**：`irm https://typo.yuler.cc/install.ps1 | iex`
+- **仅安装 CLI（macOS / Linux）**：`curl -fsSL https://typo.yuler.cc/install.sh | sh`
+
+## 手动下载
+
+前往 [typo 官方下载页面](/zh/downloads) 可直接下载对应系统的最新二进制安装包。如需历史版本，请参阅 [Releases 页面](/zh/releases)。
 
 <Tabs>
 
   <Tab label="macOS">
 
-  1. 打开 `typo.dmg`。
-  2. 将 typo 图标拖入「应用程序」文件夹。
+  1. 打开 `typo-macos.dmg`（或直接运行 `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`）。
+  2. 将 `Typo.app` 拖入「应用程序」文件夹。
 
   <DocImage
     src={dragToApplications}
@@ -29,7 +37,7 @@ typo 是一款 Tauri + Vue 桌面应用，用 AI 优化选中文本并在光标�
     caption="将应用拖入“应用程序”以安装 typo。"
   />
 
-  3. 从「应用程序」中打开 typo。若出现安全提示，点击「打开」。
+  3. 从「应用程序」中打开 **Typo**。若出现安全提示，点击「打开」。
 
   <DocImage
     src={clickOpen}
@@ -37,25 +45,24 @@ typo 是一款 Tauri + Vue 桌面应用，用 AI 优化选中文本并在光标�
     caption="如果 macOS 要求确认，请选择“打开”。"
   />
 
-  4. 登录你的账户。
-  5. 在**系统设置**中为 typo 启用**辅助功能**，以便获取选中文本并在处理后替换。
-  6. 设置自定义快捷键，默认为 `Ctrl + Shift + X`。
+  4. 如果尚未安装 `typo` CLI，在菜单栏引导卡片中点击 **Install CLI** 即可自动下载校验并安装到 `~/.local/bin/typo`。
+  5. 在**系统设置**中启用**辅助功能**，以便获取选中文本并在处理后粘贴替换。
+  6. 登录账户并按需调整快捷键（默认 `⇧⌘X`）。
 
   </Tab>
 
   <Tab label="Linux">
 
-  1. 按发行版下载 `typo-cli` 和 `typo-gui`（`.deb` 或 `.rpm`）。
-  2. 同时安装两者，例如 `sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb`。见[常见问题 — Linux 安装](./faq#linux-installation)。
-  3. 从应用菜单启动 typo。
-  4. 登录你的账户。
-  5. 将 `typo refine -s -p` 绑定到系统快捷键（默认 `Ctrl + Shift + X`），typo 的 **设置 → 快捷键** 中有现成配置。见[常见问题 — Linux Wayland 兼容性](./faq#linux-wayland-compatibility)。
+  1. 运行 `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`，或在[下载页](/zh/downloads)直接下载 `typo-gui`（`.deb` / `.rpm`）。
+  2. 从应用菜单启动 **Typo**（`typo-gui`）。如果未安装 CLI 或版本过旧，可直接在窗口内点击 **Install CLI** / **Update CLI** 一键完成安装与更新。
+  3. 登录你的账户。
+  4. 将 `typo refine -s -p` 绑定到系统快捷键（默认 `Ctrl + Shift + X`），typo 的 **设置 → 快捷键** 中有现成配置。见[常见问题 — Linux Wayland 兼容性](./faq#linux-wayland-compatibility)。
 
   </Tab>
 
   <Tab label="Windows">
 
-  1. 双击 `typo_x64-setup.exe` 安装程序。
+  1. 在 PowerShell 中运行 `irm https://typo.yuler.cc/install.ps1 | iex`，或从[下载页](/zh/downloads)下载并双击 `typo-windows-x64-setup.exe`。
   2. 按向导完成安装，从开始菜单或桌面快捷方式启动 typo。
   3. 登录你的账户。
   4. 设置自定义快捷键，默认为 `Ctrl + Shift + X`。

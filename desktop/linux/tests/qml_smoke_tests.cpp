@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "authcontroller.h"
+#include "cliinstaller.h"
 #include "clirunner.h"
 #include "doctormodel.h"
 #include "historymodel.h"
@@ -37,6 +38,7 @@ struct App {
         root->setContextProperty("theme", &theme);
         root->setContextProperty("translator", &translator);
         root->setContextProperty("cli", &cli);
+        root->setContextProperty("cliInstaller", &cliInstaller);
         root->setContextProperty("settings", &settings);
         root->setContextProperty("prompts", &prompts);
         root->setContextProperty("history", &history);
@@ -65,6 +67,7 @@ struct App {
     SystemTheme theme;
     Translator translator;
     CliRunner cli;
+    CliInstaller cliInstaller;
     SettingsModel settings;
     PromptsModel prompts;
     HistoryModel history;

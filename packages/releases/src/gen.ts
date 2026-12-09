@@ -97,7 +97,7 @@ async function generateReleaseNotes(commits: string, envKey: string): Promise<De
 }
 
 async function getReleaseAssets(version: string): Promise<ReleaseAsset[]> {
-  const tauriConfigPath = path.resolve(__dirname, '../../../desktop/src-tauri/tauri.conf.json')
+  const tauriConfigPath = path.resolve(__dirname, '../../../desktop/tauri/src-tauri/tauri.conf.json')
   const tauriConfig = JSON.parse(await fs.readFile(tauriConfigPath, 'utf-8'))
   const productName = (tauriConfig.productName || 'typo') as string
   const targets = (tauriConfig.bundle?.targets || []) as string[]

@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import TypoKit
 
 /// When the status capsule at the top of the screen is visible.
 enum IndicatorMode: String, CaseIterable, Identifiable {
@@ -65,7 +66,18 @@ final class Preferences {
   /// Last successful CLI probe (not persisted).
   var cliPath = ""
   var cliAvailable = false
+  var cliVersion: SemanticVersion?
   var cliError: String?
+
+  /// True when an installed CLI is older than this app or has a different major version.
+  /// Dev builds (`0.0.0`) skip the warning.
+  var cliNeedsUpdate: Bool {
+    guard cliAvailable,
+          let appVersion = SemanticVersion(AppEnvironment.version),
+          appVersion != SemanticVersion(0, 0, 0),
+          let installed = cliVersion else { return false }
+    return installed < appVersion || installed.major != appVersion.major
+  }
 
   var needsRestartForLanguage: Bool { language != launchLanguage }
 

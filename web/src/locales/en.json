@@ -95,5 +95,9 @@
   "cli.install.copied": "Copied",
   "cli.install.view_script": "View install.sh",
   "cli.install.hint": "Supports Linux (x86_64 / arm64) and macOS (Apple Silicon / Intel).",
+  "install.tab.desktop": "Desktop + CLI",
+  "install.tab.cli": "CLI only",
+  "install.view_script": "View {script}",
+  "install.desktop.hint": "Detects your OS automatically: installs Typo.app + CLI on macOS, typo-gui + typo-cli on Linux, or launches the Windows installer.",
   "base.default_description": "typo — an AI-powered desktop tool that refines your selected text with smart suggestions and corrections."
 }

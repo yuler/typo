@@ -6,7 +6,22 @@
 
 > An AI-powered tool that refines your selected text with smart suggestions and corrections across desktop, CLI, and web.
 
-[Download](https://github.com/yuler/typo/releases)
+[Download](https://typo.yuler.cc/downloads) · [GitHub Releases](https://github.com/yuler/typo/releases)
+
+### Quick Install
+
+```sh
+# Desktop + CLI (macOS & Linux)
+curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh
+
+# CLI only (macOS & Linux)
+curl -fsSL https://typo.yuler.cc/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://typo.yuler.cc/install.ps1 | iex
+```
 
 ## Screenshots
 

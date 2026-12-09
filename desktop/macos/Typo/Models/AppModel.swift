@@ -3,6 +3,18 @@ import KeyboardShortcuts
 import Observation
 import TypoKit
 
+/// State of the in-app CLI downloader/installer.
+enum CliInstallState: Equatable {
+  case idle
+  case installing(status: String, progress: Double?)
+  case failed(String)
+
+  var isInstalling: Bool {
+    if case .installing = self { return true }
+    return false
+  }
+}
+
 /// Owns every model and overlay; injected into SwiftUI with `.environment`.
 @MainActor
 @Observable
@@ -16,10 +28,13 @@ final class AppModel {
 
   /// Polled, because macOS posts no notification when Accessibility access changes.
   private(set) var isAccessibilityTrusted = Accessibility.isTrusted
+  private(set) var cliInstall: CliInstallState = .idle
 
   @ObservationIgnored private(set) var indicator: IndicatorController!
   @ObservationIgnored private(set) var quickPick: QuickPickController!
   @ObservationIgnored private var trustTask: Task<Void, Never>?
+  @ObservationIgnored private var activationObserver: NSObjectProtocol?
+  @ObservationIgnored private var isRefreshingCLI = false
 
   init() {
     let preferences = Preferences()
@@ -62,28 +77,84 @@ final class AppModel {
     indicator.start()
     watchAccessibility()
 
+    // Pure event-driven CLI recheck whenever the app becomes active.
+    activationObserver = NotificationCenter.default.addObserver(
+      forName: NSApplication.didBecomeActiveNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor in await self?.refreshCLI() }
+    }
+
     Task {
       await refreshCLI()
-      if preferences.cliAvailable {
+    }
+  }
+
+  func refreshCLI() async {
+    guard !isRefreshingCLI else { return }
+    isRefreshingCLI = true
+    defer { isRefreshingCLI = false }
+
+    let wasAvailable = preferences.cliAvailable
+    let previousPath = preferences.cliPath
+    let previousVersion = preferences.cliVersion
+
+    do {
+      let url = try await cli.resolve(customPath: preferences.customCliPath, forceRecheck: true)
+      let version = await cli.cliVersion()
+      preferences.cliPath = url.path
+      preferences.cliVersion = version
+      preferences.cliAvailable = true
+      preferences.cliError = nil
+
+      if !wasAvailable || previousPath != url.path || previousVersion != version {
         await account.refresh()
         await pushPreferencesToCLI()
         await sync()
       }
     }
-  }
-
-  func refreshCLI() async {
-    do {
-      let url = try await cli.resolve(customPath: preferences.customCliPath)
-      preferences.cliPath = url.path
-      preferences.cliAvailable = true
-      preferences.cliError = nil
-    }
     catch {
       preferences.cliPath = ""
+      preferences.cliVersion = nil
       preferences.cliAvailable = false
       preferences.cliError = ErrorText.describe(error)
       Log.error("CLI probe failed: \(error)")
+    }
+  }
+
+  func installOrUpdateCLI() async {
+    guard !cliInstall.isInstalling else { return }
+    let appVersion = AppEnvironment.version
+    let targetVersion = appVersion == "0.0.0" ? nil : appVersion
+    cliInstall = .installing(status: String(localized: "Downloading typo CLI…"), progress: nil)
+
+    do {
+      let installedURL = try await CliInstaller.install(version: targetVersion) { [weak self] step in
+        Task { @MainActor [weak self] in
+          guard let self else { return }
+          switch step {
+          case let .downloading(fraction):
+            self.cliInstall = .installing(status: String(localized: "Downloading typo CLI…"), progress: fraction)
+          case .verifying:
+            self.cliInstall = .installing(status: String(localized: "Verifying checksum…"), progress: nil)
+          case .extracting:
+            self.cliInstall = .installing(status: String(localized: "Installing…"), progress: nil)
+          case .done:
+            break
+          }
+        }
+      }
+      Log.info("Installed typo CLI to \(installedURL.path)")
+      if !preferences.customCliPath.isEmpty {
+        preferences.customCliPath = ""
+      }
+      cliInstall = .idle
+      await refreshCLI()
+    }
+    catch {
+      Log.error("CLI install failed: \(error)")
+      cliInstall = .failed(error.localizedDescription)
     }
   }
 

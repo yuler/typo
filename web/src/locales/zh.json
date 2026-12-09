@@ -94,5 +94,9 @@
   "cli.install.copied": "已复制",
   "cli.install.view_script": "查看 install.sh",
   "cli.install.hint": "支持 Linux (x86_64 / arm64) 与 macOS (Apple Silicon / Intel)。",
+  "install.tab.desktop": "桌面端 + CLI",
+  "install.tab.cli": "仅 CLI",
+  "install.view_script": "查看 {script}",
+  "install.desktop.hint": "自动识别系统：macOS 安装 Typo.app + CLI，Linux 安装 typo-gui + typo-cli，Windows 下载并启动安装器。",
   "base.default_description": "typo — 是一款 AI 驱动的桌面工具，为您选中的文本提供智能建议和纠错。"
 }

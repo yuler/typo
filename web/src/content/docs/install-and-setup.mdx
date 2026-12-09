@@ -10,18 +10,26 @@ import clickOpen from '@/assets/docs/install-and-setup/02-click-open.png'
 import clickOpenBrowser from '@/assets/docs/install-and-setup/03-click-open-browser.png'
 import dragToApplications from '@/assets/docs/install-and-setup/01-drag-to-applications.png'
 
-typo is a Tauri + Vue desktop app that refines selected text with AI and replaces it at your cursor.
+typo is a CLI-forward AI text refinement tool powered by a standalone **Rust CLI** (`typo`), paired with native desktop clients: **SwiftUI** on macOS, **Qt 6** (`typo-gui`) on Linux, and a transitional **Tauri** app on Windows.
 
-## Download
+## Quick install (one command)
 
-Get the latest build from the [typo download page](/downloads). For older builds, see the [Releases page](/releases).
+Install both the desktop app and the `typo` CLI with a single command:
+
+- **macOS & Linux**: `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`
+- **Windows (PowerShell)**: `irm https://typo.yuler.cc/install.ps1 | iex`
+- **CLI only (macOS & Linux)**: `curl -fsSL https://typo.yuler.cc/install.sh | sh`
+
+## Manual download
+
+Direct latest binary downloads are available on the [typo download page](/downloads). For older builds, see the [Releases page](/releases).
 
 <Tabs>
 
   <Tab label="macOS">
 
-  1. Open `typo.dmg`.
-  2. Drag the typo icon into the **Applications** folder.
+  1. Open `typo-macos.dmg` (or run `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`).
+  2. Drag `Typo.app` into the **Applications** folder.
   
 
   <DocImage
@@ -30,7 +38,7 @@ Get the latest build from the [typo download page](/downloads). For older builds
     caption="Install typo by dragging the app into Applications."
   />
 
-  3. Launch typo from **Applications**. If you see a security prompt, click **Open**.
+  3. Launch **Typo** from **Applications**. If you see a security prompt, click **Open**.
 
   <DocImage
     src={clickOpen}
@@ -38,25 +46,24 @@ Get the latest build from the [typo download page](/downloads). For older builds
     caption="If macOS asks for confirmation, choose Open."
   />
 
-  4. Sign in to your account.
-  5. In **System Settings**, enable **Accessibility** for typo so it can read the selection and replace it after processing.
-  6. Set a custom hotkey; the default is `Ctrl + Shift + X`.
+  4. In the menu bar onboarding card, click **Install CLI** if the `typo` CLI is not installed yet — Typo downloads and verifies it automatically to `~/.local/bin/typo`.
+  5. In **System Settings**, enable **Accessibility** so typo can read the selection and paste the result.
+  6. Sign in to your account and customize your shortcut (default `⇧⌘X`).
 
   </Tab>
 
   <Tab label="Linux">
 
-  1. Download `typo-cli` and `typo-gui` for your distribution (`.deb` or `.rpm`).
-  2. Install both, e.g. `sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb`. See [FAQ — Linux installation](./faq#linux-installation).
-  3. Start typo from the app menu.
-  4. Sign in to your account.
-  5. Bind `typo refine -s -p` to a system shortcut (default `Ctrl + Shift + X`); **Settings → Shortcuts** in typo shows the snippets. See [FAQ — Linux Wayland compatibility](./faq#linux-wayland-compatibility).
+  1. Run `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`, or download `typo-gui` (`.deb` / `.rpm`) from [Downloads](/downloads).
+  2. Start **Typo** (`typo-gui`) from the app menu. If the `typo` CLI is missing or outdated, click **Install CLI** / **Update CLI** right inside the window.
+  3. Sign in to your account.
+  4. Bind `typo refine -s -p` to a system shortcut (default `Ctrl + Shift + X`); **Settings → Shortcuts** in typo shows the snippets. See [FAQ — Linux Wayland compatibility](./faq#linux-wayland-compatibility).
 
   </Tab>
 
   <Tab label="Windows">
 
-  1. Double-click the `typo_x64-setup.exe` installer.
+  1. Run `irm https://typo.yuler.cc/install.ps1 | iex` in PowerShell, or double-click the `typo-windows-x64-setup.exe` installer from [Downloads](/downloads).
   2. Follow the wizard, then launch typo from the Start menu or desktop shortcut.
   3. Sign in to your account.
   4. Set a custom hotkey; the default is `Ctrl + Shift + X`.
