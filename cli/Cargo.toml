@@ -1,6 +1,6 @@
 [package]
 name = "typo-cli"
-version = "1.7.2"
+version = "0.0.0"
 description = "AI-powered text refinement CLI engine for typo"
 edition = "2021"
 rust-version = "1.88"

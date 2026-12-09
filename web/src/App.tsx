@@ -1,57 +1,58 @@
-import { Button } from '@base-ui/react/button'
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { Footer } from '@/components/Footer'
+import { Header } from '@/components/Header'
+import { extractLocaleFromPath } from '@/lib/i18n'
+import { resolvePageMeta } from '@/lib/meta'
+import { RouterProvider } from '@/lib/router'
+import { useRouter } from '@/lib/router-context'
+import { BlogPage } from '@/pages/BlogPage'
+import { DocsPage } from '@/pages/DocsPage'
+import { DownloadsPage } from '@/pages/DownloadsPage'
+import { HomePage } from '@/pages/HomePage'
+import { ReleasesPage } from '@/pages/ReleasesPage'
 
-const INSTALL_CMD = 'curl -fsSL https://typo.yuler.cc/install.sh | sh'
+function AppShell() {
+  const { pathname } = useRouter()
+  const { locale, routePath } = extractLocaleFromPath(pathname)
 
-export function App() {
-  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    const meta = resolvePageMeta(pathname)
+    document.title = meta.title
+    document.documentElement.lang = meta.lang
+    const desc = document.querySelector('meta[name="description"]')
+    if (desc)
+      desc.setAttribute('content', meta.description)
+  }, [pathname])
 
-  async function handleCopy() {
-    await navigator.clipboard.writeText(INSTALL_CMD)
-    setCopied(true)
-    window.setTimeout(setCopied, 2000, false)
+  function renderPage() {
+    if (routePath === '/downloads')
+      return <DownloadsPage locale={locale} />
+    if (routePath === '/releases')
+      return <ReleasesPage locale={locale} />
+    if (routePath === '/docs')
+      return <DocsPage locale={locale} />
+    if (routePath.startsWith('/docs/'))
+      return <DocsPage locale={locale} slug={routePath.slice('/docs/'.length)} />
+    if (routePath === '/blog')
+      return <BlogPage locale={locale} />
+    if (routePath.startsWith('/blog/'))
+      return <BlogPage locale={locale} slug={routePath.slice('/blog/'.length)} />
+    return <HomePage locale={locale} />
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-neutral-50 px-6 text-neutral-900">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <img src="/logo.png" alt="Typo" className="h-14 w-14" />
-        <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Typo</h1>
-          <p className="max-w-md text-sm text-neutral-600">
-            AI-powered text refinement across desktop, CLI, and web.
-          </p>
-        </div>
-      </div>
+    <div className="flex min-h-screen flex-col">
+      <Header locale={locale} />
+      <div className="flex-1">{renderPage()}</div>
+      <Footer locale={locale} />
+    </div>
+  )
+}
 
-      <section className="w-full max-w-xl space-y-2.5">
-        <div className="flex items-center justify-between text-xs text-neutral-500">
-          <span className="font-medium text-neutral-700">Install CLI</span>
-          <a
-            href="/install.sh"
-            target="_blank"
-            rel="noreferrer"
-            className="underline decoration-neutral-300 underline-offset-4 transition hover:text-neutral-900"
-          >
-            View install.sh
-          </a>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-950 px-4 py-3 text-neutral-100 shadow-xs">
-          <code className="overflow-x-auto font-mono text-xs sm:text-sm whitespace-nowrap">
-            <span className="select-none text-neutral-500">$ </span>
-            {INSTALL_CMD}
-          </code>
-
-          <Button
-            type="button"
-            onClick={handleCopy}
-            className="shrink-0 rounded-md bg-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-100 transition hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-400"
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </div>
-      </section>
-    </main>
+export function App({ initialPath }: { initialPath?: string }) {
+  return (
+    <RouterProvider initialPath={initialPath}>
+      <AppShell />
+    </RouterProvider>
   )
 }

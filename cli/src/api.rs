@@ -165,7 +165,7 @@ fn build_user_agent() -> String {
 
     format!(
         "Typo CLI/{} ({}; {})",
-        env!("CARGO_PKG_VERSION"),
+        env!("TYPO_APP_VERSION"),
         platform,
         host
     )

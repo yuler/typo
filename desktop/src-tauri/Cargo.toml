@@ -1,6 +1,6 @@
 [package]
 name = "typo"
-version = "1.7.2"
+version = "0.0.0"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"

@@ -77,7 +77,7 @@ pub fn init(app: &tauri::App) -> tauri::Result<()> {
     let about = MenuItem::with_id(
         handle,
         ID_ABOUT,
-        format!("About typo v{}", env!("CARGO_PKG_VERSION")),
+        format!("About typo v{}", env!("TYPO_APP_VERSION")),
         true,
         None::<&str>,
     )?;
@@ -166,7 +166,7 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
             crate::windows::create_upgrade_window(app);
         }
         ID_ABOUT => {
-            let releases_url = format!("{}{}", RELEASES_URL_BASE, env!("CARGO_PKG_VERSION"));
+            let releases_url = format!("{}{}", RELEASES_URL_BASE, env!("TYPO_APP_VERSION"));
             if let Err(err) = app.opener().open_url(&releases_url, None::<&str>) {
                 log::error!("failed to open {}: {}", releases_url, err);
             }
