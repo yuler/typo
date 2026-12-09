@@ -18,10 +18,15 @@ struct QuickPickView: View {
     .frame(width: QuickPickController.panelSize.width, height: QuickPickController.panelSize.height)
   }
 
+  private static let rowHeight: CGFloat = 31
+  private static let rowSpacing: CGFloat = 2
+  private static let maxListHeight: CGFloat = 268
+
   private var card: some View {
-    VStack(spacing: 0) {
+    let cardShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    return VStack(spacing: 0) {
       header
-      Divider().opacity(0.6)
+      Divider().opacity(0.45)
       switch state.stage {
       case .picking:
         list
@@ -34,9 +39,8 @@ struct QuickPickView: View {
       }
     }
     .frame(maxWidth: .infinity)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator.opacity(0.6), lineWidth: 0.5))
-    .shadow(color: .black.opacity(0.22), radius: 24, y: 12)
+    .liquidGlassSurface(in: cardShape)
+    .shadow(color: .black.opacity(0.22), radius: 22, y: 10)
     .animation(.snappy(duration: 0.2), value: state.stage)
   }
 
@@ -55,27 +59,56 @@ struct QuickPickView: View {
       }
     }
     .padding(.horizontal, 12)
-    .frame(height: 40)
-    .onAppear { queryFocused = true }
+    .frame(height: 38)
+    .onAppear { focusQuery() }
+    .onChange(of: state.openCount) { _, _ in focusQuery() }
     .onChange(of: state.stage) { _, stage in
-      if stage == .picking { queryFocused = true }
+      if stage == .picking { focusQuery() }
+    }
+  }
+
+  private func focusQuery() {
+    DispatchQueue.main.async {
+      queryFocused = true
     }
   }
 
   private var list: some View {
-    VStack(spacing: 2) {
-      let rows = state.rows
+    let rows = state.rows
+    let contentHeight = rows.isEmpty
+      ? 44
+      : CGFloat(rows.count) * Self.rowHeight + CGFloat(max(rows.count - 1, 0)) * Self.rowSpacing
+
+    return VStack(spacing: 0) {
       if rows.isEmpty {
         Text("No matching prompts")
           .font(.system(size: 12))
           .foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity, minHeight: 44)
+          .frame(maxWidth: .infinity)
+          .frame(height: 44)
       }
-      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-        QuickPickRow(row: row, isSelected: index == state.selection)
-          .contentShape(Rectangle())
-          .onHover { hovering in if hovering { state.selection = index } }
-          .onTapGesture { controller.run(row) }
+      else {
+        ScrollViewReader { proxy in
+          ScrollView(.vertical, showsIndicators: contentHeight > Self.maxListHeight) {
+            LazyVStack(spacing: Self.rowSpacing) {
+              ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                QuickPickRow(row: row, isSelected: index == state.selection)
+                  .frame(height: Self.rowHeight)
+                  .id(row.id)
+                  .contentShape(Rectangle())
+                  .onHover { hovering in if hovering { state.selection = index } }
+                  .onTapGesture { controller.run(row) }
+              }
+            }
+          }
+          .frame(height: min(contentHeight, Self.maxListHeight))
+          .onChange(of: state.selection) { _, newSelection in
+            guard rows.indices.contains(newSelection) else { return }
+            withAnimation(.snappy(duration: 0.14)) {
+              proxy.scrollTo(rows[newSelection].id)
+            }
+          }
+        }
       }
       footer(String(localized: "↑↓ choose · ↵ run · esc close"))
     }
@@ -108,7 +141,7 @@ struct QuickPickView: View {
       .background(Color.accentColor.opacity(0.06))
       Divider().opacity(0.6)
       HStack(spacing: 14) {
-        hint("Tab", String(localized: "accept"), primary: true) { controller.accept() }
+        hint("↵", String(localized: "replace"), primary: true) { controller.accept() }
         hint("⌘C", String(localized: "copy")) { controller.copyResult() }
         hint("Esc", String(localized: "discard")) { controller.close() }
         Spacer()
@@ -159,25 +192,37 @@ private struct QuickPickRow: View {
   let isSelected: Bool
 
   var body: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: 8) {
       leading
-      VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
-        if let subtitle {
-          Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-        }
+      Text(summary)
+        .font(.system(size: 12, weight: isCustom ? .medium : .regular))
+        .foregroundStyle(isCustom ? .primary : .secondary)
+        .lineLimit(1)
+        .truncationMode(.tail)
+      Spacer(minLength: 4)
+      if let aliases {
+        Text(verbatim: aliases)
+          .font(.system(size: 10.5, design: .monospaced))
+          .foregroundStyle(.tertiary)
+          .lineLimit(1)
       }
-      Spacer(minLength: 0)
       if isSelected {
-        Text(verbatim: "↵").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+        Text(verbatim: "↵")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(.secondary)
       }
     }
     .padding(.horizontal, 8)
-    .padding(.vertical, 6)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(
       RoundedRectangle(cornerRadius: 8, style: .continuous)
         .fill(isSelected ? Color.accentColor.opacity(0.16) : .clear)
     )
+  }
+
+  private var isCustom: Bool {
+    if case .custom = row { return true }
+    return false
   }
 
   @ViewBuilder
@@ -192,19 +237,16 @@ private struct QuickPickRow: View {
     }
   }
 
-  private var title: String {
+  private var summary: String {
     switch row {
     case .defaultPrompt: String(localized: "Default prompt")
-    case let .slash(prompt): prompt.aliases.isEmpty ? prompt.key : "\(prompt.key)  \(prompt.aliases.joined(separator: ", "))"
+    case let .slash(prompt): prompt.summary
     case let .custom(text): String(localized: "Run “\(text)” as a prompt")
     }
   }
 
-  private var subtitle: String? {
-    switch row {
-    case .defaultPrompt: String(localized: "Uses a /key in the selection when there is one")
-    case let .slash(prompt): prompt.summary
-    case .custom: nil
-    }
+  private var aliases: String? {
+    guard case let .slash(prompt) = row, !prompt.aliases.isEmpty else { return nil }
+    return prompt.aliases.joined(separator: ", ")
   }
 }

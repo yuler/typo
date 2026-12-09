@@ -137,3 +137,27 @@ extension Date {
   /// "14:58"
   var shortTime: String { formatted(date: .omitted, time: .shortened) }
 }
+
+extension View {
+  /// Native Liquid Glass on macOS 26+, falling back to ultra-thin material with a subtle specular border on macOS 14–15.
+  @ViewBuilder
+  func liquidGlassSurface<S: InsettableShape>(in shape: S) -> some View {
+    if #available(macOS 26.0, *) {
+      self.glassEffect(.regular, in: shape)
+    }
+    else {
+      self
+        .background(.ultraThinMaterial, in: shape)
+        .overlay(
+          shape.strokeBorder(
+            LinearGradient(
+              colors: [.white.opacity(0.32), .white.opacity(0.08), .black.opacity(0.12)],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            ),
+            lineWidth: 0.75
+          )
+        )
+    }
+  }
+}

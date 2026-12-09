@@ -6,7 +6,7 @@ import TypoKit
 /// into the app that was frontmost before.
 @MainActor
 final class QuickPickController {
-  static let panelSize = CGSize(width: 380, height: 440)
+  static let panelSize = CGSize(width: 400, height: 372)
 
   let state = QuickPickState()
 
@@ -187,6 +187,11 @@ final class QuickPickController {
       state.move(1)
       return true
     case kVK_Return, kVK_ANSI_KeypadEnter:
+      if state.stage == .picking,
+         let textView = panel?.firstResponder as? NSTextView,
+         textView.hasMarkedText() {
+        return false
+      }
       switch state.stage {
       case .picking:
         if let row = state.selectedRow { run(row) }

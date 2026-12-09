@@ -43,7 +43,7 @@ final class IndicatorLayout {
 /// The SwiftUI view decides what to draw from `Refiner.phase` and `Preferences.indicatorMode`.
 @MainActor
 final class IndicatorController {
-  static let panelSize = CGSize(width: 520, height: 110)
+  static let panelSize = CGSize(width: 520, height: 120)
 
   private let model: AppModel
   private let layout = IndicatorLayout()
@@ -69,7 +69,7 @@ final class IndicatorController {
 
   private func observePhase() {
     withObservationTracking {
-      _ = model.refiner.isWorking
+      _ = model.refiner.phase
     } onChange: { [weak self] in
       Task { @MainActor in
         self?.reposition()
