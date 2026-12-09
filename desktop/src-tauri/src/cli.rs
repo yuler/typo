@@ -45,7 +45,7 @@ pub fn handle_single_instance_event(
     quick_pick_handler: fn(&tauri::AppHandle),
 ) {
     if has_version_flag(argv.iter().map(|arg| arg.as_str())) {
-        println!("typo {}", env!("CARGO_PKG_VERSION"));
+        println!("typo {}", env!("TYPO_APP_VERSION"));
         return;
     }
 

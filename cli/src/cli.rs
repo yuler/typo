@@ -3,7 +3,7 @@ use clap::{Args, Parser, Subcommand};
 #[derive(Debug, Parser)]
 #[command(
     name = "typo",
-    version,
+    version = env!("TYPO_APP_VERSION"),
     about = "AI-powered text refinement CLI engine for typo",
     propagate_version = true
 )]

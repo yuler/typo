@@ -1,0 +1,65 @@
+name: web-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'packages/releases/**'
+      - '.github/workflows/web-deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web
+        run: pnpm --filter @typo/web run build
+
+      - name: Deploy via SSH rsync
+        env:
+          WWW_SERVER_HOST: ${{ secrets.WWW_SERVER_HOST }}
+          WWW_SERVER_HOST_USERNAME: ${{ secrets.WWW_SERVER_HOST_USERNAME }}
+          WWW_SERVER_HOST_TARGET: ${{ secrets.WWW_SERVER_HOST_TARGET }}
+          WWW_SERVER_SSH_KEY: ${{ secrets.WWW_SERVER_SSH_KEY }}
+          WWW_SERVER_PORT: ${{ secrets.WWW_SERVER_PORT }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${WWW_SERVER_HOST}" || -z "${WWW_SERVER_HOST_USERNAME}" || -z "${WWW_SERVER_HOST_TARGET}" || -z "${WWW_SERVER_SSH_KEY}" ]]; then
+            echo "Missing required WWW_SERVER_* secrets. Configure WWW_SERVER_HOST, WWW_SERVER_HOST_USERNAME, WWW_SERVER_HOST_TARGET, and WWW_SERVER_SSH_KEY." >&2
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${WWW_SERVER_SSH_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          PORT_OPT=""
+          if [[ -n "${WWW_SERVER_PORT:-}" ]]; then
+            PORT_OPT="-p ${WWW_SERVER_PORT}"
+          fi
+
+          rsync -az --delete web/dist/ "${WWW_SERVER_HOST_USERNAME}@${WWW_SERVER_HOST}:${WWW_SERVER_HOST_TARGET}/" \
+            -e "ssh ${PORT_OPT} -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
