@@ -1,0 +1,107 @@
+import AppKit
+import Observation
+
+/// When the status capsule at the top of the screen is visible.
+enum IndicatorMode: String, CaseIterable, Identifiable {
+  /// Always visible, showing Ready when idle.
+  case pinned
+  /// Only while working, and briefly after.
+  case auto
+  /// Never; only the menu bar icon changes.
+  case silent
+
+  var id: String { rawValue }
+}
+
+enum AppLanguage: String, CaseIterable, Identifiable {
+  case system
+  case english = "en"
+  case chinese = "zh-Hans"
+
+  var id: String { rawValue }
+}
+
+/// Local, per-Mac settings backed by `UserDefaults`.
+@MainActor
+@Observable
+final class Preferences {
+  @ObservationIgnored private let defaults: UserDefaults
+  /// The language the process started with, to tell whether a restart is pending.
+  @ObservationIgnored private let launchLanguage: AppLanguage
+
+  var autoSelectAll: Bool {
+    didSet { defaults.set(autoSelectAll, forKey: Key.autoSelectAll) }
+  }
+
+  var copyResult: Bool {
+    didSet { defaults.set(copyResult, forKey: Key.copyResult) }
+  }
+
+  var indicatorMode: IndicatorMode {
+    didSet { defaults.set(indicatorMode.rawValue, forKey: Key.indicatorMode) }
+  }
+
+  var language: AppLanguage {
+    didSet { Self.apply(language, to: defaults) }
+  }
+
+  /// Read from and written to `SMAppService`, so it reflects changes made in System Settings.
+  var launchAtLogin: Bool {
+    didSet {
+      if launchAtLogin != LaunchAtLogin.isEnabled { LaunchAtLogin.set(launchAtLogin) }
+    }
+  }
+
+  /// The user chose "Not now" on the sign-in step of onboarding.
+  var skippedSignIn: Bool {
+    didSet { defaults.set(skippedSignIn, forKey: Key.skippedSignIn) }
+  }
+
+  var needsRestartForLanguage: Bool { language != launchLanguage }
+
+  init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
+    defaults.register(defaults: [
+      Key.autoSelectAll: true,
+      Key.copyResult: false,
+      Key.indicatorMode: IndicatorMode.auto.rawValue,
+    ])
+    autoSelectAll = defaults.bool(forKey: Key.autoSelectAll)
+    copyResult = defaults.bool(forKey: Key.copyResult)
+    indicatorMode = IndicatorMode(rawValue: defaults.string(forKey: Key.indicatorMode) ?? "") ?? .auto
+    skippedSignIn = defaults.bool(forKey: Key.skippedSignIn)
+    launchAtLogin = LaunchAtLogin.isEnabled
+    let language = Self.currentLanguage(defaults)
+    self.language = language
+    launchLanguage = language
+  }
+
+  func refreshLaunchAtLogin() {
+    let enabled = LaunchAtLogin.isEnabled
+    if launchAtLogin != enabled { launchAtLogin = enabled }
+  }
+
+  private enum Key {
+    static let autoSelectAll = "autoSelectAll"
+    static let copyResult = "copyResult"
+    static let indicatorMode = "indicatorMode"
+    static let skippedSignIn = "skippedSignIn"
+    static let appleLanguages = "AppleLanguages"
+  }
+
+  /// An app-level `AppleLanguages` override; Foundation reads it at launch.
+  private static func currentLanguage(_ defaults: UserDefaults) -> AppLanguage {
+    guard defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Key.appleLanguages] != nil,
+          let first = defaults.stringArray(forKey: Key.appleLanguages)?.first else { return .system }
+    return AppLanguage(rawValue: first) ?? .system
+  }
+
+  private static func apply(_ language: AppLanguage, to defaults: UserDefaults) {
+    if language == .system {
+      defaults.removeObject(forKey: Key.appleLanguages)
+    }
+    else {
+      defaults.set([language.rawValue], forKey: Key.appleLanguages)
+    }
+  }
+}
