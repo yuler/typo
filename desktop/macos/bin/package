@@ -63,6 +63,9 @@ xcodebuild_args=(
 if [[ -n "${TEAM_ID:-}" ]]; then
   xcodebuild_args+=(DEVELOPMENT_TEAM="$TEAM_ID")
 fi
+if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
+  xcodebuild_args+=(OTHER_CODE_SIGN_FLAGS="--keychain ${SIGN_KEYCHAIN}")
+fi
 
 xcodebuild "${xcodebuild_args[@]}" archive
 
@@ -83,6 +86,9 @@ if [[ "$SIGN_IDENTITY" != "-" ]]; then
     --force --deep --options runtime --timestamp
     --sign "$SIGN_IDENTITY"
   )
+  if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
+    codesign_args+=(--keychain "$SIGN_KEYCHAIN")
+  fi
   if [[ -f "$ENTITLEMENTS" ]]; then
     codesign_args+=(--entitlements "$ENTITLEMENTS")
   fi
