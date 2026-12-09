@@ -43,12 +43,12 @@ Debug builds are ad-hoc signed, so macOS may ask for Accessibility access again 
 
 ## Data
 
-| What | Where |
-| --- | --- |
-| Access token | Keychain, service `cc.yuler.typo.macos` |
-| Prompts, local history, identity | `~/Library/Application Support/Typo/` |
-| Preferences | `UserDefaults` (`cc.yuler.typo.macos`) |
-| Logs | `~/Library/Logs/Typo/typo.log` |
+| What                             | Where                                   |
+| -------------------------------- | --------------------------------------- |
+| Access token                     | Keychain, service `cc.yuler.typo.macos` |
+| Prompts, local history, identity | `~/Library/Application Support/Typo/`   |
+| Preferences                      | `UserDefaults` (`cc.yuler.typo.macos`)  |
+| Logs                             | `~/Library/Logs/Typo/typo.log`          |
 
 Signed in, prompts and history come from Typo Cloud. Signed out, prompts are local and the last 200 refinements are kept on this Mac; anonymous use is limited to 5 refinements every 15 minutes.
 
