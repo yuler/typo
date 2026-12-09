@@ -21,6 +21,12 @@ pub enum Commands {
     /// Refine text from argument, stdin, or current OS selection
     Refine(RefineArgs),
 
+    /// Capture the selection, choose a prompt in a dmenu-style picker, then refine and paste
+    Pick(PickArgs),
+
+    /// Check that this desktop has what typo needs (clipboard, key injection, picker, sign-in)
+    Doctor,
+
     /// Manage authentication with typo server (device flow)
     Auth {
         #[command(subcommand)]
@@ -85,7 +91,26 @@ pub struct RefineArgs {
     #[arg(long)]
     pub provider: Option<String>,
 
-    /// Disable omarchy-shell status notifications
+    /// Disable status reporting (Omarchy bar / desktop notifications)
+    #[arg(long)]
+    pub no_notify: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct PickArgs {
+    /// If selection is empty, trigger Ctrl/Cmd+A and retry selection capture
+    #[arg(long)]
+    pub autoselect: bool,
+
+    /// Override configured AI provider (typo | deepseek | ollama)
+    #[arg(long)]
+    pub provider: Option<String>,
+
+    /// Override the configured picker command (dmenu protocol; `{prompt}` is the context label)
+    #[arg(long)]
+    pub picker: Option<String>,
+
+    /// Disable status reporting (Omarchy bar / desktop notifications)
     #[arg(long)]
     pub no_notify: bool,
 }
@@ -120,7 +145,7 @@ pub enum ConfigCommands {
 
     /// Get a single configuration value by key
     Get {
-        /// Setting key (e.g. ai_provider, default_prompt, autoselect, copy_result, deepseek_api_key, ollama_model, locale)
+        /// Setting key (e.g. ai_provider, default_prompt, autoselect, copy_result, deepseek_api_key, ollama_model, locale, picker, status)
         key: String,
     },
 

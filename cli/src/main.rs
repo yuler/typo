@@ -2,9 +2,13 @@ mod ai;
 mod api;
 mod auth;
 mod cli;
+mod desktop;
+mod doctor;
 mod error;
 mod history;
+mod notify;
 mod output;
+mod pick;
 mod prompts;
 mod refine;
 mod slash_prompts;
@@ -18,7 +22,7 @@ use crate::cli::{
     AuthCommands, Cli, Commands, ConfigCommands, HistoryCommands, OllamaCommands, PromptsCommands,
 };
 use crate::error::Result;
-use crate::output::{emit_error, emit_json};
+use crate::output::{emit_error, emit_json, emit_local_banner};
 use crate::storage::{
     config_list_value, is_secret_config_key, redact_secret_value, Storage,
 };
@@ -27,6 +31,8 @@ use crate::storage::{
 async fn main() {
     let cli = Cli::parse();
     let json = cli.json;
+
+    emit_local_banner(json);
 
     if let Err(err) = run(cli).await {
         emit_error(&err, json);
@@ -41,6 +47,8 @@ async fn run(cli: Cli) -> Result<()> {
 
     match cli.command {
         Commands::Refine(args) => refine::run(&storage, &api, args, json).await,
+        Commands::Pick(args) => pick::run(&storage, &api, args, json).await,
+        Commands::Doctor => doctor::run(&storage, json),
 
         Commands::Auth { command } => match command {
             AuthCommands::Login { no_open } => auth::login(&storage, &api, no_open, json).await,
