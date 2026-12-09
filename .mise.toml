@@ -98,6 +98,19 @@ run = "swift test --package-path desktop/macos/TypoKit"
 description = "Build universal Release DMG (set VERSION or TYPO_VERSION; optional SIGN_IDENTITY / NOTARIZE=1)"
 run = "./desktop/macos/bin/package"
 
+# CI (GitHub Actions macOS runner toggle)
+[tasks."ci:mac:local"]
+description = "Route GitHub Actions macOS jobs to local Mac mini runner (updates repo var + .env)"
+run = "./scripts/ci-mac-runner.sh local"
+
+[tasks."ci:mac:hosted"]
+description = "Route GitHub Actions macOS jobs to GitHub-hosted macos-latest (updates repo var + .env)"
+run = "./scripts/ci-mac-runner.sh hosted"
+
+[tasks."ci:mac:status"]
+description = "Show CI_USE_SELF_HOSTED_MAC state (remote + .env) and Mac mini runner status"
+run = "./scripts/ci-mac-runner.sh status"
+
 # Desktop (Tauri + Vue 3)
 [tasks."desktop:dev"]
 description = "Run the desktop app in dev mode"

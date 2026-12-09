@@ -187,7 +187,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if command -v xcodegen >/dev/null 2>&1; then
+          if xcodegen --version >/dev/null 2>&1; then
             echo "Using preinstalled xcodegen: $(command -v xcodegen)"
             exit 0
           fi
