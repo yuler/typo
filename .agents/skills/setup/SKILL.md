@@ -80,7 +80,7 @@ Never hardcode versions in the skill output. Read them from the files above when
 
 - Prefer mise over standalone installers; `.mise.toml` is the single entry point.
 - Always derive versions from `.mise.toml` / `package.json` / `core/.ruby-version`; do not invent versions.
-- Do not install Rust unless the user is touching `desktop/`, `cli/`, or Tauri build output.
+- Do not install Rust unless the user is touching `desktop/tauri/`, `cli/`, or Tauri build output.
 - Do not skip `mise run setup` when the user needs Rails/`core/` — it prepares gems and the database.
 - Do not attempt to install OS-level Tauri prerequisites automatically — point the user to the official prerequisites page.
 - Run commands from the repo root unless a step explicitly requires a subdirectory.

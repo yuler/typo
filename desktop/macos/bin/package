@@ -2,19 +2,19 @@
 # Build a universal Typo.app (Release), optionally codesign, and wrap a DMG.
 #
 # Env:
-#   VERSION          Marketing version (required), e.g. 1.8.0
+#   VERSION          Marketing version (default: TYPO_VERSION or latest Git tag)
 #   BUILD_NUMBER     CFBundleVersion (default: semver → MMmmpp, e.g. 1.8.0 → 1008000)
 #   SIGN_IDENTITY    codesign identity (default: ad-hoc "-")
 #   TEAM_ID          Apple Team ID (optional; passed as DEVELOPMENT_TEAM when set)
 #   NOTARIZE         If "1", submit the DMG to notarytool and staple (requires API key env)
 #   APPLE_API_KEY_ID / APPLE_API_ISSUER_ID / APPLE_API_KEY_P8
-#   DIST_DIR         Output directory (default: macos/dist)
+#   DIST_DIR         Output directory (default: desktop/macos/dist)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-repo_root="$(cd "$root/.." && pwd)"
+repo_root="$(cd "$root/../.." && pwd)"
 
-VERSION="${VERSION:?VERSION is required (e.g. 1.8.0)}"
+VERSION="${VERSION:-${TYPO_VERSION:-$("$repo_root/scripts/resolve-version.sh")}}"
 VERSION="${VERSION#v}"
 
 if [[ -z "${BUILD_NUMBER:-}" ]]; then

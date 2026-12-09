@@ -29,26 +29,24 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
             qml6-module-qtquick-layouts qml6-module-qtquick-window
 
-      - name: Sync CMake version
-        run: |
-          sed -i -E "s/project\\(typo-gui VERSION [0-9.]+/project(typo-gui VERSION ${{ inputs.version }}/" \
-            linux/CMakeLists.txt
-          grep -q "project(typo-gui VERSION ${{ inputs.version }}" linux/CMakeLists.txt
-
       - name: Build and test
-        working-directory: linux
+        working-directory: desktop/linux
+        env:
+          TYPO_VERSION: ${{ inputs.version }}
         run: |
           ./bin/build
           dbus-run-session -- ./bin/test
 
       - name: Package .deb and .rpm
-        working-directory: linux
+        working-directory: desktop/linux
+        env:
+          TYPO_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           ./bin/package
-          mkdir -p ../linux-dist
-          cp build/typo-gui*.deb build/typo-gui*.rpm ../linux-dist/
-          cd ../linux-dist
+          mkdir -p ../../linux-dist
+          cp build/typo-gui*.deb build/typo-gui*.rpm ../../linux-dist/
+          cd ../../linux-dist
           for f in *.deb *.rpm; do
             sha256sum "$f" >"$f.sha256"
           done

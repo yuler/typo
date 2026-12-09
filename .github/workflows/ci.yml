@@ -59,7 +59,7 @@ jobs:
 
           echo "core=$(has_match '^(core/|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/(ci|cli-release)\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "desktop=$(has_match '^(desktop/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|desktop-release)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "desktop=$(has_match '^(desktop/tauri/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|desktop-release)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "web=$(has_match '^(web/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|web-deploy)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
 
@@ -159,7 +159,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: desktop/src-tauri
+          workspaces: desktop/tauri/src-tauri
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       - name: Build tauri app
@@ -167,7 +167,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          projectPath: desktop
+          projectPath: desktop/tauri
           args: --no-bundle
 
   web:

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
-project(typo-gui VERSION 0.1.0 LANGUAGES CXX)
+set(TYPO_VERSION "0.0.0" CACHE STRING "Application version (injected from Git tag)")
+project(typo-gui VERSION ${TYPO_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -35,9 +35,10 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 .
 ├── core/                # Rails 8 API
 ├── cli/                 # Standalone Rust CLI
-├── desktop/             # Tauri + Vue 3 desktop app (Windows)
-├── linux/               # typo-gui: Qt 6 Linux window over the typo CLI
-├── macos/               # SwiftUI macOS menu bar app
+├── desktop/             # Desktop clients
+│   ├── linux/           # typo-gui: Qt 6 Linux window over the typo CLI
+│   ├── macos/           # SwiftUI macOS menu bar app
+│   └── tauri/           # Legacy Tauri + Vue 3 app (transitional Windows only)
 ├── web/                 # React + Base UI + Tailwind CSS web app (Vite)
 ├── plugins/             # Platform/environment plugins (e.g. omarchy)
 ├── tools/               # Standalone creative/build tools (e.g. intro-video)
@@ -48,7 +49,7 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 └── README.md
 ```
 
-Further native clients will live at the root as they are introduced (`windows/` .NET, `ios/` Swift).
+Further native clients will be added as they are introduced (`desktop/windows/`, `ios/`).
 
 ## Setup
 
@@ -59,7 +60,7 @@ mise install
 mise run setup
 ```
 
-For `desktop/` and `cli/`, also install [Rust](https://rustup.rs) (1.88+ MSRV for `cli/`) and the [Tauri platform prerequisites](https://tauri.app/start/prerequisites/).
+For `desktop/tauri/` and `cli/`, also install [Rust](https://rustup.rs) (1.88+ MSRV for `cli/`) and the [Tauri platform prerequisites](https://tauri.app/start/prerequisites/).
 
 ## Development
 

@@ -2,7 +2,7 @@ import antfu from '@antfu/eslint-config'
 
 export default antfu({
   vue: {
-    files: ['desktop/**/*.vue', 'packages/ui/**/*.vue'],
+    files: ['desktop/tauri/**/*.vue', 'packages/ui/**/*.vue'],
   },
   react: {
     files: ['web/**/*.{tsx,jsx}', 'tools/intro-video/**/*.tsx'],

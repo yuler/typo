@@ -5,7 +5,7 @@
   "private": true,
   "packageManager": "bun@1.4.5",
   "workspaces": [
-    "desktop",
+    "desktop/tauri",
     "web",
     "tools/intro-video",
     "packages/*"

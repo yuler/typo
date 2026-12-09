@@ -14,9 +14,10 @@ Guidelines for coding agents for this repo
 ├── .github/workflows/   # CI pipelines
 ├── core/                # Rails 8 monolith (backend API)
 ├── cli/                 # Standalone Rust CLI
-├── desktop/             # Tauri + Vue 3 desktop app (Windows)
-├── linux/               # typo-gui: Qt 6 window over the typo CLI
-├── macos/               # Native SwiftUI macOS menu bar app
+├── desktop/             # Desktop clients
+│   ├── linux/           # typo-gui: Qt 6 window over the typo CLI
+│   ├── macos/           # Native SwiftUI macOS menu bar app
+│   └── tauri/           # Legacy Tauri + Vue 3 app (transitional Windows only)
 ├── web/                 # React + Base UI + Tailwind (Vite)
 ├── plugins/omarchy/     # Omarchy topbar plugin (QML)
 ├── tools/intro-video/   # Remotion intro (renders into web/public)
@@ -26,7 +27,7 @@ Guidelines for coding agents for this repo
 └── bunfig.toml          # Bun runtime config (workspaces in package.json)
 ```
 
-New native clients live at the repo root when implementation begins (`windows/`, `ios/`) — not as empty placeholders.
+New native clients live under `desktop/` (`desktop/windows/`) or at the repo root (`ios/`) when implementation begins — not as empty placeholders.
 
 Desktop clients are UI shells over the `cli/` engine (**CLI-forward**): selection capture, rewriting, paste, auth, config, prompts and history go through `typo … --json` (NDJSON events for long-running commands). Clients must not call `core/` HTTP directly or keep a parallel auth/data store. Add missing capabilities to the CLI instead of reimplementing them in a client. GUIs show an install entry for the CLI (primary: GitHub Releases) when it is missing from `PATH`.
 
@@ -45,7 +46,7 @@ Desktop clients are UI shells over the `cli/` engine (**CLI-forward**): selectio
 - **Commit & PR title format**: `emoji [scope]: The main change` — example: `✨ [core]: Adopt shared account slug tenancy for personal and team`. PR title follows the exact same format.
 - **No agent trailers**: Do not add agent trailers to commits (`Made-with:`, `Co-Authored-By: Claude`, Cursor, etc.). Message body only when it adds real context.
 - **Auto-PR on completion**: Once a feature or bugfix is implemented and verified (checks/tests pass), commit, push the branch, create a PR, and remove the worktree automatically unless the user explicitly says not to.
-- **Automated trunk release**: Merge to `main` can auto-tag a release when `cli/` / `desktop/` / `macos/` / `linux/` (and related) paths change — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Put `[skip release]` in the commit subject when a merge must not cut a release. Prefer existing release/bump tasks over hand-editing published versions. macOS installers come from native `macos-release`, Linux packages from Qt `linux-release`; Tauri ships Windows only.
+- **Automated trunk release**: Merge to `main` can auto-tag a release when `cli/` / `desktop/` (and related) paths change — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Put `[skip release]` in the commit subject when a merge must not cut a release. Git tags (`vX.Y.Z`) are the single version source of truth; repo files stay at `0.0.0`. macOS installers come from native `desktop/macos/`, Linux packages from Qt `desktop/linux/`; transitional Tauri (`desktop/tauri/`) ships Windows only.
 
 ### Code & Architecture
 

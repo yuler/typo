@@ -1,6 +1,6 @@
 # Maintainer: Yu Le <is.yuler@gmail.com>
 pkgname=typo-gui
-pkgver=0.1.0
+pkgver=0.0.0
 pkgrel=1
 pkgdesc='Desktop window for the typo CLI: history, prompts, settings and a quick-pick panel'
 arch=('x86_64' 'aarch64')
@@ -13,9 +13,10 @@ source=("typo-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cmake -S "typo-$pkgver/linux" -B build \
+  cmake -S "typo-$pkgver/desktop/linux" -B build \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DTYPO_VERSION="$pkgver"
   cmake --build build
 }
 
