@@ -35,7 +35,7 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 .
 ├── core/                # Rails 8 API
 ├── cli/                 # Standalone Rust CLI
-├── desktop/             # Tauri + Vue 3 desktop app
+├── desktop/             # Tauri + Vue 3 desktop app (Windows)
 ├── linux/               # typo-gui: Qt 6 Linux window over the typo CLI
 ├── macos/               # SwiftUI macOS menu bar app
 ├── web/                 # React + Base UI + Tailwind CSS web app (Vite)

@@ -15,42 +15,20 @@ sidebar:
 
 - **システム設定** でtypoの **アクセシビリティ**（および関連する権限）を有効にし、選択と自動貼り付けが確実に機能するようにします。
 
-<h2 id="linux-installation-appimage">Linux インストール (AppImage)</h2>
+<h2 id="linux-installation">Linux インストール</h2>
 
-インストールと自動更新のために、**AppImage** ビルドをお勧めします：
-
-```bash
-# ダウンロードしたAppImageを永続的な場所に移動します
-mv ~/Downloads/typo_*.AppImage ~/Applications/typo.appimage
-# 実行可能にします
-chmod +x ~/Applications/typo.appimage
-```
-
-### デスクトップエントリ
-
-`~/.local/share/applications/typo.desktop` を作成します（`<$USER>` をユーザー名に置き換えてください）。ユーザーのローカルパスを使用することで、`sudo` を避け、ランチャーのスコープをアカウントに限定できます：
-
-```ini
-[Desktop Entry]
-Name=Typo
-Comment=AIを利用したテキスト最適化ツール
-Exec=/home/<$USER>/Applications/typo.appimage --no-sandbox
-Icon=typo
-Type=Application
-Categories=Utility;TextEditor;
-Terminal=false
-```
-
-### アプリケーションアイコン
-
-ユーザーのアイコンテーマの下にアイコンをインストールします（`sudo` は不要です）：
+Linux 版は **typo-gui** で、`typo` CLI の上で動く Qt 6 ウィンドウです。リリースから 2 つのパッケージをダウンロードし、CLI とウィンドウを一緒にインストールします：
 
 ```bash
-mkdir -p ~/.local/share/icons/hicolor/256x256/apps
-curl -L -o ~/.local/share/icons/hicolor/256x256/apps/typo.png https://raw.githubusercontent.com/yuler/typo/main/resources/logo.png
+# Debian / Ubuntu
+sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb
+# Fedora / openSUSE
+sudo dnf install ./typo-cli-*.x86_64.rpm ./typo-gui-*.x86_64.rpm
 ```
 
-デスクトップが `Icon=typo` を認識しない場合は、`.desktop` ファイル内の `Icon` をそのPNGの絶対パスに設定するか、`gtk-update-icon-cache ~/.local/share/icons/hicolor` を実行してください。
+### 旧 Tauri 版からの移行
+
+v1.7.9 以前は Tauri アプリ（`typo_*.deb` と `typo_*.AppImage`）を配布していましたが、今後は更新されません。上記をインストールする前に削除してください：`sudo apt remove typo` を実行するか、AppImage と作成した `typo.desktop` ファイルを削除します。
 
 <h2 id="linux-wayland-compatibility">Linux Wayland の互換性</h2>
 
@@ -59,7 +37,7 @@ Waylandはセキュリティのためにグローバルホットキーリスナ�
 ### 1. カスタムショートカットの追加
 
 1. **設定 → キーボード → カスタムショートカット** を開きます。
-2. コマンドを追加します：`typo --selection`（またはAppImageの完全パス）。
+2. コマンドを追加します：`typo refine -s -p`。
 3. キーを割り当てます：**Ctrl + Shift + X**（またはお好みのバインディング）。
 
 ### 2. 拡張クリップボードサポート（推奨）

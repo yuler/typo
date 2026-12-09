@@ -1,0 +1,62 @@
+name: linux-release
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+
+jobs:
+  # typo-gui (Qt 6) .deb/.rpm, built against Ubuntu 24.04's Qt 6.4 (the supported floor).
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.sha }}
+
+      - name: Install Qt build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ rpm dbus \
+            qt6-base-dev qt6-declarative-dev qt6-wayland \
+            libgl1-mesa-dev libegl1-mesa-dev \
+            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window
+
+      - name: Sync CMake version
+        run: |
+          sed -i -E "s/project\\(typo-gui VERSION [0-9.]+/project(typo-gui VERSION ${{ inputs.version }}/" \
+            linux/CMakeLists.txt
+          grep -q "project(typo-gui VERSION ${{ inputs.version }}" linux/CMakeLists.txt
+
+      - name: Build and test
+        working-directory: linux
+        run: |
+          ./bin/build
+          dbus-run-session -- ./bin/test
+
+      - name: Package .deb and .rpm
+        working-directory: linux
+        run: |
+          set -euo pipefail
+          ./bin/package
+          mkdir -p ../linux-dist
+          cp build/typo-gui*.deb build/typo-gui*.rpm ../linux-dist/
+          cd ../linux-dist
+          for f in *.deb *.rpm; do
+            sha256sum "$f" >"$f.sha256"
+          done
+          ls -lh
+
+      - name: Upload typo-gui packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-gui
+          path: linux-dist/*
+          if-no-files-found: error

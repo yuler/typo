@@ -115,5 +115,10 @@ linux/
   `typo-cli` and the Qt 6 QML runtime modules.
 - `pkgbuild/PKGBUILD` builds `typo-gui` for Arch from the GitHub release tarball.
 - CI: `.github/workflows/linux-ci.yml` builds and tests on Ubuntu 24.04 (Qt 6.4)
-  and Arch (latest Qt). `desktop-release.yml` attaches the `.deb` and `.rpm` to
-  each release.
+  and Arch (latest Qt). `linux-release.yml` (called from `Release`) attaches
+  `typo-gui_<version>_amd64.deb`, `typo-gui-<version>-1.x86_64.rpm` and their
+  `.sha256` files to each release. A failed Linux build blocks the release.
+- This replaces the Tauri Linux build (`typo_*.deb`, `typo_*.AppImage`), which
+  stopped shipping after v1.7.9. Users remove the old `typo` package (or
+  AppImage) before installing `typo-cli` and `typo-gui`. There is no in-app
+  updater; new versions come from GitHub Releases.

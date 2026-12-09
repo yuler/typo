@@ -103,8 +103,6 @@ async function getReleaseAssets(version: string): Promise<ReleaseAsset[]> {
   const targets = (tauriConfig.bundle?.targets || []) as string[]
 
   const targetToAssets: Record<string, (name: string, ver: string) => Omit<ReleaseAsset, 'url'>[]> = {
-    deb: (name, ver) => [{ name: `${name}_${ver}_amd64.deb`, platform: 'linux' }],
-    appimage: (name, ver) => [{ name: `${name}_${ver}_amd64.AppImage`, platform: 'linux' }],
     nsis: (name, ver) => [{ name: `${name}_${ver}_x64-setup.exe`, platform: 'windows' }],
   }
 
@@ -116,6 +114,9 @@ async function getReleaseAssets(version: string): Promise<ReleaseAsset[]> {
   const assets: ReleaseAsset[] = [
     // Native Swift menu bar app (universal DMG from macos-release)
     withUrl({ name: `typo_${version}_macos.dmg`, platform: 'macos' }),
+    // Qt typo-gui (linux-release); requires the typo-cli package
+    withUrl({ name: `typo-gui_${version}_amd64.deb`, platform: 'linux' }),
+    withUrl({ name: `typo-gui-${version}-1.x86_64.rpm`, platform: 'linux' }),
   ]
 
   for (const target of targets) {

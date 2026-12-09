@@ -23,6 +23,7 @@
   "page.downloads.platform.linux": "Linux",
   "page.downloads.download_button": "下载 {platform} 版",
   "page.downloads.other_platforms": "全部平台版本",
+  "page.downloads.linux_requires_cli": "typo-gui 是 typo CLI 的图形窗口，请先安装 typo-cli 包。",
   "page.downloads.recent_releases": "最近发布",
   "page.home.title": "typo — 桌面端 AI 文本润色工具",
   "hero.badge": "Alpha — 内部测试进行中",
