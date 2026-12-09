@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -18,7 +18,7 @@ function parseArgs(argv) {
 const { version, dir, repo = 'yuler/typo', out } = parseArgs(process.argv)
 
 if (!version || !dir || !out) {
-  console.error('Usage: node scripts/generate-tauri-latest-json.mjs --version <X.Y.Z> --dir <assets_dir> --out <latest.json> [--repo <owner/repo>]')
+  console.error('Usage: bun scripts/generate-tauri-latest-json.mjs --version <X.Y.Z> --dir <assets_dir> --out <latest.json> [--repo <owner/repo>]')
   process.exit(1)
 }
 

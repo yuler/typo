@@ -15,8 +15,8 @@
     "scripts"
   ],
   "scripts": {
-    "build": "node --experimental-strip-types scripts/build.ts",
-    "sync": "pnpm build && node --experimental-strip-types scripts/sync.ts",
+    "build": "bun scripts/build.ts",
+    "sync": "bun run build && bun scripts/sync.ts",
     "clean": "rm -rf dist"
   },
   "devDependencies": {

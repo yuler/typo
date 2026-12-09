@@ -1,12 +1,11 @@
 [tools]
-node = "{{ read_file(path='.nvmrc') | trim }}"
+bun = "{{ exec(command='jq -r .packageManager package.json | cut -d@ -f2') }}"
 ruby = "{{ read_file(path='core/.ruby-version') | trim }}"
-pnpm = "{{ exec(command='jq -r .packageManager package.json | cut -d@ -f2') }}"
 
 [tasks.setup]
 description = "Install workspace and Rails dependencies"
 run = [
-  "pnpm install",
+  "bun install",
   "./core/bin/setup --skip-server",
 ]
 
@@ -102,23 +101,23 @@ run = "./macos/bin/package"
 # Desktop (Tauri + Vue 3)
 [tasks."desktop:dev"]
 description = "Run the desktop app in dev mode"
-run = "pnpm --filter @typo/desktop dev"
+run = "bun --filter @typo/desktop dev"
 
 [tasks."desktop:dev:x11"]
 description = "Run the desktop app in dev mode (X11)"
-run = "pnpm --filter @typo/desktop dev:x11"
+run = "bun --filter @typo/desktop dev:x11"
 
 [tasks."desktop:build"]
 description = "Build the desktop app"
-run = "pnpm --filter @typo/desktop build"
+run = "bun --filter @typo/desktop build"
 
 [tasks."desktop:preview"]
 description = "Preview the desktop app build"
-run = "pnpm --filter @typo/desktop preview"
+run = "bun --filter @typo/desktop preview"
 
 [tasks."desktop:tauri"]
 description = "Run tauri CLI commands"
-run = "pnpm --filter @typo/desktop tauri"
+run = "bun --filter @typo/desktop tauri"
 
 [tasks."desktop:ubuntu-shortcut"]
 description = "Configure Ubuntu custom shortcuts for Typo"
@@ -154,23 +153,23 @@ run = "rm -rf linux/build"
 # Web (React + Base UI)
 [tasks."web:dev"]
 description = "Run the web app in dev mode"
-run = "pnpm --filter @typo/web dev"
+run = "bun --filter @typo/web dev"
 
 [tasks."web:build"]
 description = "Build the web app"
-run = "pnpm --filter @typo/web build"
+run = "bun --filter @typo/web build"
 
 [tasks."web:preview"]
 description = "Preview the web app build"
-run = "pnpm --filter @typo/web preview"
+run = "bun --filter @typo/web preview"
 
 [tasks."web:typecheck"]
 description = "Typecheck the web app"
-run = "pnpm --filter @typo/web typecheck"
+run = "bun --filter @typo/web typecheck"
 
 [tasks."web:deploy"]
 description = "Build and deploy the web app"
-run = "pnpm --filter @typo/web build && ./scripts/web-deploy.sh"
+run = "bun --filter @typo/web build && ./scripts/web-deploy.sh"
 
 # Plugins (Omarchy)
 [tasks."omarchy:plugin:install"]
@@ -192,87 +191,88 @@ run = "./scripts/omarchy-indicator.sh"
 # Tools (Intro Video)
 [tasks."intro-video:studio"]
 description = "Open Remotion Studio for the intro video"
-run = "pnpm --filter @typo/intro-video studio"
+run = "bun --filter @typo/intro-video studio"
 
 [tasks."intro-video:render"]
 description = "Render intro.mp4 into web/public/"
-run = "pnpm --filter @typo/intro-video render"
+run = "bun --filter @typo/intro-video render"
 
 [tasks."intro-video:poster"]
 description = "Render intro-poster.jpg into web/public/"
-run = "pnpm --filter @typo/intro-video poster"
+run = "bun --filter @typo/intro-video poster"
 
 [tasks."intro-video:audio"]
 description = "Synthesize intro video soundtrack and UI SFX"
-run = "pnpm --filter @typo/intro-video audio"
+run = "bun --filter @typo/intro-video audio"
 
 [tasks."intro-video:voice"]
 description = "Generate intro video voiceover"
-run = "pnpm --filter @typo/intro-video voice"
+run = "bun --filter @typo/intro-video voice"
 
 [tasks."intro-video:typecheck"]
 description = "Typecheck the intro video project"
-run = "pnpm --filter @typo/intro-video typecheck"
+run = "bun --filter @typo/intro-video typecheck"
 
 # Shared Packages
 [tasks."languages:build"]
 description = "Build @typo/languages"
-run = "pnpm --filter @typo/languages build"
+run = "bun --filter @typo/languages build"
 
 [tasks."languages:test"]
 description = "Test @typo/languages"
-run = "pnpm --filter @typo/languages test"
+run = "bun --filter @typo/languages test"
 
 [tasks."logo:build"]
 description = "Build brand logo assets"
-run = "pnpm --filter @typo/logo build"
+run = "bun --filter @typo/logo build"
 
 [tasks."logo:sync"]
 description = "Sync logo assets across apps and update Tauri icons"
-run = "pnpm --filter @typo/logo sync && pnpm --filter @typo/desktop app:icon:update"
+run = "bun --filter @typo/logo sync && bun --filter @typo/desktop app:icon:update"
 
 [tasks."releases:gen"]
 description = "Generate release notes for a version"
-run = "pnpm --filter @typo/releases gen"
+run = "bun --filter @typo/releases gen"
 
 # Workspace-wide
 [tasks.lint]
 description = "Lint JS/TS and Rails"
 run = [
-  "pnpm exec eslint .",
+  "bunx --bun eslint .",
   "cd core && bin/rubocop",
 ]
 
 [tasks."lint:fix"]
 description = "Auto-fix lint issues across JS/TS and Rails"
 run = [
-  "pnpm exec eslint --fix .",
+  "bunx --bun eslint --fix .",
   "cd core && bin/rubocop -A",
 ]
 
 [tasks.format]
 description = "Format JS/TS and Rails"
 run = [
-  "pnpm exec eslint --fix .",
+  "bunx --bun eslint --fix .",
   "cd core && bin/rubocop -A",
 ]
 
 [tasks.clean]
 description = "Clean JS workspace build artifacts"
-run = 'pnpm --filter ./desktop --filter ./web --filter ./tools/intro-video --filter "./packages/**" clean'
+run = 'bun --filter ./desktop --filter ./web --filter ./tools/intro-video --filter "./packages/*" clean'
 
 [tasks.bump]
 description = "Bump version and tag a release"
 run = "./scripts/bump.sh"
 
 [tasks."deps:up"]
-description = "Interactively update Node.js dependencies"
-run = "npx taze -I"
+description = "Interactively update JS/TS dependencies"
+run = "bun update --interactive"
 
 [tasks.test]
 description = "Run all tests"
 run = [
-  "pnpm --filter @typo/languages test",
+  "bun --filter @typo/languages test",
+  "bun --filter @typo/ui test",
   "cd core && bin/rails test",
   "cargo test --manifest-path cli/Cargo.toml",
 ]

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 
 const SCRIPT = join(__dirname, '..', 'scripts', 'generate-types.ts')
 
@@ -34,8 +34,7 @@ describe('generate-types --verify', () => {
 
   function run(args: string[] = []): { code: number, stderr: string, stdout: string } {
     try {
-      const stdout = execFileSync('node', [
-        '--experimental-strip-types',
+      const stdout = execFileSync('bun', [
         join(dir, 'scripts', 'generate-types.ts'),
         ...args,
       ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })

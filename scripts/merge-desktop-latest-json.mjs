@@ -1,10 +1,10 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Merge platform entries into a Tauri-compatible latest.json without removing
  * existing Tauri keys. Used by desktop-release Qt/Swift jobs.
  *
  * Usage:
- *   node scripts/merge-desktop-latest-json.mjs \
+ *   bun scripts/merge-desktop-latest-json.mjs \
  *     --latest path/to/latest.json \
  *     --platform linux-x86_64-qt \
  *     --url https://.../typo-qt_0.1.0_linux_x86_64.tar.gz \

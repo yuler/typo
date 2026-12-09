@@ -29,7 +29,7 @@ For full usage instructions, authentication details, configuration guides, and F
 
 ## Structure
 
-Polyglot monorepo with top-level directories per product/platform, [mise](https://mise.jdx.dev) as the top-level task runner, and a slim `pnpm` workspace strictly for JS/TS projects.
+Polyglot monorepo with top-level directories per product/platform, [mise](https://mise.jdx.dev) as the top-level task runner, and a slim Bun workspace strictly for JS/TS projects.
 
 ```text
 .
@@ -44,7 +44,7 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 ├── packages/            # Shared JS/TS packages (languages, logo, releases, ui)
 ├── scripts/             # Repo-wide automation scripts
 ├── .mise.toml           # Polyglot toolchains and top-level tasks
-├── pnpm-workspace.yaml  # JS/TS workspace definition
+├── bunfig.toml          # Bun runtime configuration
 └── README.md
 ```
 
@@ -52,7 +52,7 @@ Further native clients will live at the root as they are introduced (`windows/` 
 
 ## Setup
 
-Requires [mise](https://mise.jdx.dev). Install toolchains (Node from `.nvmrc`, pnpm from `package.json`, Ruby from `core/.ruby-version`) and project dependencies:
+Requires [mise](https://mise.jdx.dev). Install toolchains (Bun from `package.json`, Ruby from `core/.ruby-version`) and project dependencies:
 
 ```bash
 mise install
