@@ -109,6 +109,9 @@ install_from_release() {
   fi
 
   mkdir -p "$INSTALL_DIR"
+  if [ -L "${INSTALL_DIR}/${BIN_NAME}" ]; then
+    rm -f "${INSTALL_DIR}/${BIN_NAME}"
+  fi
   install -m 755 "$bin_path" "${INSTALL_DIR}/${BIN_NAME}"
   info "Installed ${BIN_NAME} to ${INSTALL_DIR}/${BIN_NAME}"
   return 0
