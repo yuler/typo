@@ -15,6 +15,7 @@ Guidance for AI coding agents working in this repository. Prefer the conventions
 ├── core/                # Rails 8 monolith (backend API)
 ├── cli/                 # Standalone Rust CLI
 ├── desktop/             # Existing Tauri + Vue 3 desktop app
+├── macos/               # Native SwiftUI macOS menu bar app (XcodeGen + TypoKit package)
 ├── web/                 # React + Base UI + Tailwind CSS web app (Vite)
 ├── plugins/             # Platform/environment plugins
 │   └── omarchy/         # Omarchy topbar plugin (QML)
@@ -37,7 +38,6 @@ Guidance for AI coding agents working in this repository. Prefer the conventions
 New native clients live directly at the repository root (created when implementation begins, not as empty placeholders):
 
 - `linux/` — Linux native desktop client (Qt6)
-- `macos/` — macOS native desktop client (Swift)
 - `windows/` — Windows native desktop client (.NET / native)
 - `ios/` — iOS native app (Swift)
 
@@ -51,6 +51,7 @@ All top-level tasks live in [`.mise.toml`](.mise.toml) and are run from the repo
 
 - `mise run core:<cmd>` — Rails API in `core/` (`dev`, `setup`, `test`, `test:controller`, `lint`, `lint:fix`, `rails`).
 - `mise run cli:<cmd>` — Rust CLI in `cli/` (`build`, `build:release`, `test`, `run`).
+- `mise run macos:<cmd>` — SwiftUI app in `macos/` (`gen`, `build`, `dev`, `test`). Needs Xcode and XcodeGen; `test` runs the `TypoKit` package and also works on Linux with a Swift toolchain.
 - `mise run desktop:<cmd>` — Tauri app in `desktop/` (`dev`, `dev:x11`, `build`, `preview`, `tauri`, `ubuntu-shortcut`).
 - `mise run web:<cmd>` — React + Base UI app in `web/` (`dev`, `build`, `preview`, `typecheck`, `deploy`).
 - `mise run omarchy:<cmd>` — Omarchy plugin in `plugins/omarchy/` (`plugin:install`, `plugin:reload`, `plugin:config`, `indicator`).

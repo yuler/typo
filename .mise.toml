@@ -64,6 +64,25 @@ run = "cargo test --manifest-path cli/Cargo.toml"
 description = "Run the Rust CLI"
 run = "cargo run --manifest-path cli/Cargo.toml --"
 
+# macOS (SwiftUI, needs Xcode + XcodeGen)
+[tasks."macos:gen"]
+description = "Generate macos/Typo.xcodeproj from project.yml"
+run = "cd macos && xcodegen generate"
+
+[tasks."macos:build"]
+description = "Build the macOS app (Debug)"
+depends = [ "macos:gen" ]
+run = "xcodebuild -project macos/Typo.xcodeproj -scheme Typo -configuration Debug -derivedDataPath macos/build build"
+
+[tasks."macos:dev"]
+description = "Build and launch the macOS app (Debug)"
+depends = [ "macos:build" ]
+run = "pkill -x Typo; open macos/build/Build/Products/Debug/Typo.app"
+
+[tasks."macos:test"]
+description = "Run TypoKit unit tests"
+run = "swift test --package-path macos/TypoKit"
+
 # Desktop (Tauri + Vue 3)
 [tasks."desktop:dev"]
 description = "Run the desktop app in dev mode"

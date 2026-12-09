@@ -1,0 +1,72 @@
+# XcodeGen spec. Generate Typo.xcodeproj with `mise run macos:gen`; the .xcodeproj is not committed.
+name: Typo
+options:
+  bundleIdPrefix: cc.yuler
+  deploymentTarget:
+    macOS: '14.0'
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: '5.0'
+    MACOSX_DEPLOYMENT_TARGET: '14.0'
+
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: 2.2.0
+  TypoKit:
+    path: TypoKit
+
+targets:
+  Typo:
+    type: application
+    platform: macOS
+    sources:
+      - path: Typo
+    dependencies:
+      - package: TypoKit
+      - package: KeyboardShortcuts
+    info:
+      path: Typo/Info.plist
+      properties:
+        CFBundleDisplayName: Typo
+        CFBundleName: Typo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans]
+        CFBundleDevelopmentRegion: en
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        # Menu bar app: no Dock icon, no main menu.
+        LSUIElement: true
+        NSHumanReadableCopyright: © yuler
+    entitlements:
+      path: Typo/Typo.entitlements
+      properties:
+        # Selection capture and paste-back post keystrokes into other apps, which the sandbox forbids.
+        com.apple.security.app-sandbox: false
+    settings:
+      base:
+        PRODUCT_NAME: Typo
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.macos
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: '-'
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        COMBINE_HIDPI_IMAGES: YES
+
+schemes:
+  Typo:
+    build:
+      targets:
+        Typo: all
+    run:
+      config: Debug
+    archive:
+      config: Release
