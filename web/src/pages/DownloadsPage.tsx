@@ -30,17 +30,20 @@ function buildAssetsForVersion(version: string): Record<PlatformKey, DownloadAss
     for (const asset of matchingRelease.assets) {
       const p = asset.platform as PlatformKey
       if (grouped[p]) {
+        let label = asset.name
+          .split('_')
+          .pop()
+          ?.replace('.msi', '')
+          .replace('.exe', '')
+          .replace('.dmg', '')
+          .replace('.deb', '')
+          .replace('.AppImage', '') || asset.name
+        if (asset.name.endsWith('_macos.dmg'))
+          label = 'macOS (Universal)'
         grouped[p].push({
           name: asset.name,
           platform: p,
-          label: asset.name
-            .split('_')
-            .pop()
-            ?.replace('.msi', '')
-            .replace('.exe', '')
-            .replace('.dmg', '')
-            .replace('.deb', '')
-            .replace('.AppImage', '') || asset.name,
+          label,
           url: getAssetUrl(matchingRelease.version, asset.name),
         })
       }
@@ -58,8 +61,7 @@ function buildAssetsForVersion(version: string): Record<PlatformKey, DownloadAss
     })
     return {
       macos: [
-        mk('macos', 'Apple Silicon (aarch64)', `typo_${version}_aarch64.dmg`),
-        mk('macos', 'Intel (x64)', `typo_${version}_x64.dmg`),
+        mk('macos', 'macOS (Universal)', `typo_${version}_macos.dmg`),
       ],
       windows: [
         mk('windows', 'x64 Installer (.exe)', `typo_${version}_x64-setup.exe`),
@@ -102,7 +104,7 @@ export function DownloadsPage({ locale }: { locale: Locale }) {
   const bestAsset = detectedPlatform
     ? assetsByPlatform[detectedPlatform].find(
       a =>
-        (detectedPlatform === 'macos' && a.name.includes('aarch64'))
+        (detectedPlatform === 'macos' && a.name.includes('_macos.dmg'))
         || (detectedPlatform === 'windows' && (a.name.endsWith('.exe') || a.name.endsWith('.msi')))
         || (detectedPlatform === 'linux' && a.name.endsWith('.deb')),
     ) || assetsByPlatform[detectedPlatform][0]

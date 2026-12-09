@@ -16,14 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: macos-aarch64
-            platform: macos-latest
-            args: --target aarch64-apple-darwin
-            target_dir: desktop/src-tauri/target/aarch64-apple-darwin/release/bundle
-          - id: macos-x86_64
-            platform: macos-latest
-            args: --target x86_64-apple-darwin
-            target_dir: desktop/src-tauri/target/x86_64-apple-darwin/release/bundle
+          # macOS GUI ships from macos/ (native Swift); Tauri desktop covers Win/Linux only.
           - id: linux-x86_64
             platform: ubuntu-22.04
             args: ''
@@ -52,8 +45,6 @@ jobs:
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -88,11 +79,8 @@ jobs:
           mkdir -p desktop-dist
           BUNDLE_DIR="${{ matrix.target_dir }}"
 
-          # Copy installers and updater artifacts
+          # Copy installers and updater artifacts (Win/Linux only; macOS is macos-release)
           find "$BUNDLE_DIR" -maxdepth 3 -type f \( \
-            -name '*.dmg' -o \
-            -name '*.app.tar.gz' -o \
-            -name '*.app.tar.gz.sig' -o \
             -name '*.deb' -o \
             -name '*.AppImage' -o \
             -name '*.AppImage.sig' -o \
@@ -103,14 +91,7 @@ jobs:
             -name '*.msi' -o \
             -name '*.msi.sig' \
           \) -print0 | while IFS= read -r -d '' file; do
-            base="$(basename "$file")"
-            # Disambiguate macOS .app.tar.gz updater tarballs by architecture
-            if [[ "${{ matrix.id }}" == "macos-aarch64" && "$base" == *.app.tar.gz* && "$base" != *aarch64* ]]; then
-              base="${base/.app.tar.gz/_aarch64.app.tar.gz}"
-            elif [[ "${{ matrix.id }}" == "macos-x86_64" && "$base" == *.app.tar.gz* && "$base" != *x64* && "$base" != *x86_64* ]]; then
-              base="${base/.app.tar.gz/_x64.app.tar.gz}"
-            fi
-            cp "$file" "desktop-dist/$base"
+            cp "$file" "desktop-dist/$(basename "$file")"
           done
 
           ls -lh desktop-dist/

@@ -4,6 +4,8 @@ Typo/Info.plist
 Typo/Typo.entitlements
 
 build/
+build-release/
+dist/
 DerivedData/
 .build/
 .swiftpm/

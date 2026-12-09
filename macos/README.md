@@ -50,6 +50,20 @@ Debug builds are ad-hoc signed. Grant Accessibility to both **Typo** (overlay an
 | GUI-only prefs (indicator, launch at login, skipped sign-in, custom CLI path) | `UserDefaults` (`cc.yuler.typo.macos`)                |
 | Logs                                                                          | `~/Library/Logs/Typo/typo.log`                        |
 
+## Release package
+
+CI (`macos-release.yml`, called from `Release`) builds a **universal** Developer ID–signed, notarized DMG:
+
+`typo_<version>_macos.dmg`
+
+Local (unsigned / ad-hoc):
+
+```sh
+VERSION=1.8.0 mise run macos:package
+```
+
+With a local Developer ID identity and notarization secrets in the environment, set `SIGN_IDENTITY`, `TEAM_ID`, and `NOTARIZE=1` (see `DEV.md`).
+
 ## Not yet
 
-Auto-update, Developer ID signing and notarization, and a release job are planned for a follow-up.
+In-app auto-update (e.g. Sparkle) is still a follow-up; users install new versions from GitHub Releases / the downloads page.

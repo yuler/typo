@@ -144,7 +144,7 @@ jobs:
             skip_release "No non-skipped commits since ${HIGHEST_TAG:-start}"
           fi
 
-          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|linux/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|linux-ci)\.yml$)'; then
+          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|linux/|macos/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|macos-release|linux-ci|macos-ci)\.yml$)'; then
             skip_release "No release-triggering paths changed since ${HIGHEST_TAG:-start}"
           fi
 
@@ -179,8 +179,17 @@ jobs:
       version: ${{ needs.plan.outputs.version }}
     secrets: inherit
 
+  macos-release:
+    needs: plan
+    if: needs.plan.outputs.skip == 'false'
+    uses: ./.github/workflows/macos-release.yml
+    with:
+      sha: ${{ needs.plan.outputs.sha }}
+      version: ${{ needs.plan.outputs.version }}
+    secrets: inherit
+
   publish:
-    needs: [plan, cli-release, desktop-release]
+    needs: [plan, cli-release, desktop-release, macos-release]
     if: needs.plan.outputs.skip == 'false'
     runs-on: ubuntu-latest
     permissions:

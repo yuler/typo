@@ -105,21 +105,23 @@ async function getReleaseAssets(version: string): Promise<ReleaseAsset[]> {
   const targetToAssets: Record<string, (name: string, ver: string) => Omit<ReleaseAsset, 'url'>[]> = {
     deb: (name, ver) => [{ name: `${name}_${ver}_amd64.deb`, platform: 'linux' }],
     appimage: (name, ver) => [{ name: `${name}_${ver}_amd64.AppImage`, platform: 'linux' }],
-    dmg: (name, ver) => [
-      { name: `${name}_${ver}_aarch64.dmg`, platform: 'macos' },
-      { name: `${name}_${ver}_x64.dmg`, platform: 'macos' },
-    ],
     nsis: (name, ver) => [{ name: `${name}_${ver}_x64-setup.exe`, platform: 'windows' }],
   }
 
-  const assets: ReleaseAsset[] = []
+  const withUrl = (a: Omit<ReleaseAsset, 'url'>): ReleaseAsset => ({
+    ...a,
+    url: `https://github.com/yuler/typo/releases/download/v${version}/${a.name}`,
+  })
+
+  const assets: ReleaseAsset[] = [
+    // Native Swift menu bar app (universal DMG from macos-release)
+    withUrl({ name: `typo_${version}_macos.dmg`, platform: 'macos' }),
+  ]
+
   for (const target of targets) {
     const assetGenerator = targetToAssets[target]
     if (assetGenerator) {
-      assets.push(...assetGenerator(productName, version).map(a => ({
-        ...a,
-        url: `https://github.com/yuler/typo/releases/download/v${version}/${a.name}`,
-      })))
+      assets.push(...assetGenerator(productName, version).map(withUrl))
     }
   }
 
