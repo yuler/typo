@@ -60,8 +60,8 @@ public struct FoundationProcessRunner: ProcessRunning {
       }
 
       let queue = DispatchQueue(label: "typo.cli.stream")
-      var stdoutBuffer = Data()
-      var stderrBuffer = Data()
+      let stdoutLines = LineAccumulator()
+      let stderrLines = LineAccumulator()
 
       stdout.fileHandleForReading.readabilityHandler = { handle in
         let chunk = handle.availableData
@@ -70,7 +70,7 @@ public struct FoundationProcessRunner: ProcessRunning {
           return
         }
         queue.async {
-          Self.emitLines(chunk: chunk, buffer: &stdoutBuffer) { line in
+          for line in stdoutLines.append(chunk) {
             continuation.yield(.stdoutLine(line))
           }
         }
@@ -82,7 +82,7 @@ public struct FoundationProcessRunner: ProcessRunning {
           return
         }
         queue.async {
-          Self.emitLines(chunk: chunk, buffer: &stderrBuffer) { line in
+          for line in stderrLines.append(chunk) {
             continuation.yield(.stderrLine(line))
           }
         }
@@ -94,10 +94,10 @@ public struct FoundationProcessRunner: ProcessRunning {
           stderr.fileHandleForReading.readabilityHandler = nil
           let restOut = stdout.fileHandleForReading.readDataToEndOfFile()
           let restErr = stderr.fileHandleForReading.readDataToEndOfFile()
-          Self.emitLines(chunk: restOut, buffer: &stdoutBuffer, flush: true) { line in
+          for line in stdoutLines.append(restOut, flush: true) {
             continuation.yield(.stdoutLine(line))
           }
-          Self.emitLines(chunk: restErr, buffer: &stderrBuffer, flush: true) { line in
+          for line in stderrLines.append(restErr, flush: true) {
             continuation.yield(.stderrLine(line))
           }
           continuation.yield(.exited(proc.terminationStatus))
@@ -144,21 +144,28 @@ public struct FoundationProcessRunner: ProcessRunning {
       stderr: stderr.fileHandleForReading.readDataToEndOfFile()
     )
   }
+}
 
-  private static func emitLines(chunk: Data, buffer: inout Data, flush: Bool = false, yield: (String) -> Void) {
+/// Mutable line splitter shared only on a serial DispatchQueue.
+private final class LineAccumulator: @unchecked Sendable {
+  private var buffer = Data()
+
+  func append(_ chunk: Data, flush: Bool = false) -> [String] {
     buffer.append(chunk)
+    var lines: [String] = []
     while let range = buffer.range(of: Data([0x0A])) {
       let lineData = buffer.subdata(in: buffer.startIndex..<range.lowerBound)
       buffer.removeSubrange(buffer.startIndex..<range.upperBound)
       if let line = String(data: lineData, encoding: .utf8) {
         let trimmed = line.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
-        if !trimmed.isEmpty { yield(trimmed) }
+        if !trimmed.isEmpty { lines.append(trimmed) }
       }
     }
     if flush, !buffer.isEmpty, let line = String(data: buffer, encoding: .utf8) {
       let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
       buffer.removeAll()
-      if !trimmed.isEmpty { yield(trimmed) }
+      if !trimmed.isEmpty { lines.append(trimmed) }
     }
+    return lines
   }
 }

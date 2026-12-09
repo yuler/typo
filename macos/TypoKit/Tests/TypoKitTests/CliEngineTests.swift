@@ -3,9 +3,8 @@ import Testing
 @testable import TypoKit
 
 final class FakeRunner: ProcessRunning, @unchecked Sendable {
-  var results: [ProcessResult]
-  var streams: [[ProcessEvent]]
-  private let lock = NSLock()
+  private let results: [ProcessResult]
+  private let streams: [[ProcessEvent]]
   private var resultIndex = 0
   private var streamIndex = 0
 
@@ -15,9 +14,8 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
   }
 
   func run(executable: URL, arguments: [String], stdin: Data?) async throws -> ProcessResult {
-    lock.lock()
-    defer { lock.unlock() }
-    guard resultIndex < results.count else {
+    // Tests drive the runner serially; no lock needed.
+    if resultIndex >= results.count {
       return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("no fixture".utf8))
     }
     let result = results[resultIndex]
@@ -26,14 +24,14 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
   }
 
   func stream(executable: URL, arguments: [String], stdin: Data?) -> AsyncThrowingStream<ProcessEvent, Error> {
-    let events: [ProcessEvent] = {
-      lock.lock()
-      defer { lock.unlock() }
-      guard streamIndex < streams.count else { return [.exited(1)] }
-      let value = streams[streamIndex]
+    let events: [ProcessEvent]
+    if streamIndex >= streams.count {
+      events = [.exited(1)]
+    }
+    else {
+      events = streams[streamIndex]
       streamIndex += 1
-      return value
-    }()
+    }
     return AsyncThrowingStream { continuation in
       for event in events {
         continuation.yield(event)
@@ -93,7 +91,6 @@ struct CliEngineTests {
     let runner = FakeRunner(results: [
       ProcessResult(exitCode: 1, stdout: Data(), stderr: Data()),
     ])
-    // No pre-set executable: resolve walks candidates and calls the fake runner.
     let engine = CliEngine(runner: runner)
     do {
       _ = try await engine.resolve(customPath: "/usr/bin/true")
