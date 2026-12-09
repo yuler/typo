@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths: &linux_paths
-      - 'linux/**'
+      - 'desktop/linux/**'
       - .github/workflows/linux-ci.yml
   pull_request:
     branches: [main]
@@ -30,15 +30,15 @@ jobs:
             qml6-module-qtquick-layouts qml6-module-qtquick-window
 
       - name: Build
-        working-directory: linux
+        working-directory: desktop/linux
         run: ./bin/build
 
       - name: Test
-        working-directory: linux
+        working-directory: desktop/linux
         run: dbus-run-session -- ./bin/test
 
       - name: Package
-        working-directory: linux
+        working-directory: desktop/linux
         run: ./bin/package
 
   arch:
@@ -69,9 +69,9 @@ jobs:
           locale-gen
 
       - name: Build
-        working-directory: linux
+        working-directory: desktop/linux
         run: su tester -c ./bin/build
 
       - name: Test
-        working-directory: linux
+        working-directory: desktop/linux
         run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- ./bin/test'

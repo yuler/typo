@@ -31,7 +31,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: desktop/src-tauri
+          workspaces: desktop/tauri/src-tauri
           key: desktop-release-windows-x86_64
 
       - name: Install frontend dependencies
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p desktop-dist
-          BUNDLE_DIR="desktop/src-tauri/target/release/bundle"
+          BUNDLE_DIR="desktop/tauri/src-tauri/target/release/bundle"
 
           # Copy installers and updater artifacts
           find "$BUNDLE_DIR" -maxdepth 3 -type f \( \

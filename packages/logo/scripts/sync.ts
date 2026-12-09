@@ -9,13 +9,13 @@ const copies = [
   ['www/favicon-light.png', 'web/public/favicon-light.png'],
   ['www/favicon-dark.png', 'web/public/favicon-dark.png'],
   ['www/favicon.png', 'core/public/icon.png'],
-  ['desktop/icon.png', 'desktop/resources/logo.png'],
-  ['desktop/icon.png', 'desktop/src/assets/logo.png'],
-  ['desktop/icon-dark.png', 'desktop/src/assets/logo-dark.png'],
-  ['logo.svg', 'desktop/src/assets/logo.svg'],
-  ['logo-dark.svg', 'desktop/src/assets/logo-dark.svg'],
+  ['desktop/icon.png', 'desktop/tauri/resources/logo.png'],
+  ['desktop/icon.png', 'desktop/tauri/src/assets/logo.png'],
+  ['desktop/icon-dark.png', 'desktop/tauri/src/assets/logo-dark.png'],
+  ['logo.svg', 'desktop/tauri/src/assets/logo.svg'],
+  ['logo-dark.svg', 'desktop/tauri/src/assets/logo-dark.svg'],
   ['desktop/icon.png', 'core/app/assets/images/logo.png'],
-  ['desktop/tray.png', 'desktop/src-tauri/icons/trayTemplate.png'],
+  ['desktop/tray.png', 'desktop/tauri/src-tauri/icons/trayTemplate.png'],
 ] as const
 
 await Promise.all(copies.map(async ([from, to]) => {

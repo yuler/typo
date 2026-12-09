@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths: &macos_paths
-      - 'macos/**'
+      - 'desktop/macos/**'
       - .github/workflows/macos-ci.yml
   pull_request:
     branches: [main]
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Test
-        run: swift test --package-path macos/TypoKit
+        run: swift test --package-path desktop/macos/TypoKit
 
   macos-build:
     name: Build and test (macOS)
@@ -37,19 +37,19 @@ jobs:
         run: xcodebuild -version && swift --version
 
       - name: TypoKit tests
-        run: swift test --package-path macos/TypoKit
+        run: swift test --package-path desktop/macos/TypoKit
 
       - name: Generate project
-        working-directory: macos
+        working-directory: desktop/macos
         run: xcodegen generate
 
       - name: Build app
         run: >
           xcodebuild
-          -project macos/Typo.xcodeproj
+          -project desktop/macos/Typo.xcodeproj
           -scheme Typo
           -configuration Debug
-          -derivedDataPath macos/build
+          -derivedDataPath desktop/macos/build
           -skipPackagePluginValidation
           -skipMacroValidation
           CODE_SIGNING_ALLOWED=NO

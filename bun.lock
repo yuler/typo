@@ -16,7 +16,7 @@
         "typescript": "^6.0.3",
       },
     },
-    "desktop": {
+    "desktop/tauri": {
       "name": "@typo/desktop",
       "version": "0.0.0",
       "dependencies": {
@@ -815,7 +815,7 @@
 
     "@typescript-eslint/visitor-keys": ["@typescript-eslint/visitor-keys@8.75.0", "", { "dependencies": { "@typescript-eslint/types": "8.75.0", "eslint-visitor-keys": "^5.0.0" } }, "sha512-uuz/zMKujKQzgU4k5ehS/H85l1tWgRq6W4Lk2YsQqPeNwM4YuiP1ri/jlhow3UZvGOdbVuphzKLojMml5YTEJQ=="],
 
-    "@typo/desktop": ["@typo/desktop@workspace:desktop"],
+    "@typo/desktop": ["@typo/desktop@workspace:desktop/tauri"],
 
     "@typo/intro-video": ["@typo/intro-video@workspace:tools/intro-video"],
 

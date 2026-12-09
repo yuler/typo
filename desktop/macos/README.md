@@ -14,7 +14,7 @@ Primary channel: [GitHub Releases](https://github.com/yuler/typo/releases) (`typ
 ## Layout
 
 ```
-macos/
+desktop/macos/
 ├── project.yml       # XcodeGen spec; Typo.xcodeproj is generated, not committed
 ├── TypoKit/          # SwiftPM: CLI process bridge, slash prompts, history helpers, diff
 └── Typo/

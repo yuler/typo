@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$root/../.." && pwd)"
+version="${TYPO_VERSION:-$("$repo_root/scripts/resolve-version.sh")}"
+version="${version#v}"
+cmake -S "$root" -B "$root/build" -DCMAKE_BUILD_TYPE=Release -DTYPO_VERSION="$version" >/dev/null
+cmake --build "$root/build" -j"$(nproc)"

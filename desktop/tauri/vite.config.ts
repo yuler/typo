@@ -12,7 +12,7 @@ export default defineConfig(async () => ({
   plugins: [Vue(), Tailwindcss()],
 
   define: {
-    __APP_VERSION__: JSON.stringify(packageJson.version),
+    __APP_VERSION__: JSON.stringify(process.env.TYPO_VERSION?.replace(/^v/, '') || packageJson.version),
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
