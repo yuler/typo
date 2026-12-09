@@ -23,6 +23,7 @@
   "page.downloads.platform.linux": "Linux",
   "page.downloads.download_button": "{platform} 版をダウンロード",
   "page.downloads.other_platforms": "すべてのプラットフォーム",
+  "page.downloads.linux_requires_cli": "typo-gui は typo CLI のウィンドウです。先に typo-cli パッケージをインストールしてください。",
   "page.downloads.recent_releases": "最近のリリース",
   "page.home.title": "typo — デスクトップ向けAIテキスト校正ツール",
   "hero.badge": "アルファ版 — 内部テスト実施中",

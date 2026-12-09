@@ -24,6 +24,7 @@
   "page.downloads.platform.linux": "Linux",
   "page.downloads.download_button": "Download for {platform}",
   "page.downloads.other_platforms": "All Platforms",
+  "page.downloads.linux_requires_cli": "typo-gui is a window over the typo CLI. Install the typo-cli package first.",
   "page.downloads.recent_releases": "Recent Releases",
   "page.home.title": "typo — AI text refinement for your desktop",
   "hero.badge": "Alpha — internal testing in progress",

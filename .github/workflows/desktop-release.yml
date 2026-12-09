@@ -1,5 +1,7 @@
 name: desktop-release
 
+# Tauri desktop ships Windows only. macOS comes from macos-release (native Swift),
+# Linux from linux-release (Qt typo-gui).
 on:
   workflow_call:
     inputs:
@@ -12,21 +14,7 @@ on:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # macOS GUI ships from macos/ (native Swift); Tauri desktop covers Win/Linux only.
-          - id: linux-x86_64
-            platform: ubuntu-22.04
-            args: ''
-            target_dir: desktop/src-tauri/target/release/bundle
-          - id: windows-x86_64
-            platform: windows-latest
-            args: ''
-            target_dir: desktop/src-tauri/target/release/bundle
-
-    runs-on: ${{ matrix.platform }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
         with:
@@ -49,13 +37,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri
-          key: desktop-release-${{ matrix.id }}
-
-      - name: Install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
+          key: desktop-release-windows-x86_64
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -70,20 +52,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pnpm --filter @typo/desktop tauri build --config "{\"version\":\"${{ inputs.version }}\"}" ${{ matrix.args }}
+          pnpm --filter @typo/desktop tauri build --config "{\"version\":\"${{ inputs.version }}\"}"
 
       - name: Collect desktop artifacts
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p desktop-dist
-          BUNDLE_DIR="${{ matrix.target_dir }}"
+          BUNDLE_DIR="desktop/src-tauri/target/release/bundle"
 
-          # Copy installers and updater artifacts (Win/Linux only; macOS is macos-release)
+          # Copy installers and updater artifacts
           find "$BUNDLE_DIR" -maxdepth 3 -type f \( \
-            -name '*.deb' -o \
-            -name '*.AppImage' -o \
-            -name '*.AppImage.sig' -o \
             -name '*.exe' -o \
             -name '*.exe.sig' -o \
             -name '*.nsis.zip' -o \
@@ -99,54 +78,6 @@ jobs:
       - name: Upload Desktop artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.id }}
+          name: desktop-windows-x86_64
           path: desktop-dist/*
-          if-no-files-found: error
-
-  # typo-gui (Qt 6) .deb/.rpm, built against Ubuntu 24.04's Qt 6.4 (the supported floor).
-  # Soft-fail so a Qt packaging hiccup cannot block CLI / Tauri publish.
-  build-linux-gui:
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ inputs.sha }}
-
-      - name: Install Qt build deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake g++ rpm dbus \
-            qt6-base-dev qt6-declarative-dev qt6-wayland \
-            libgl1-mesa-dev libegl1-mesa-dev \
-            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
-            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
-            qml6-module-qtquick-layouts qml6-module-qtquick-window
-
-      - name: Sync CMake version
-        run: |
-          sed -i -E "s/project\\(typo-gui VERSION [0-9.]+/project(typo-gui VERSION ${{ inputs.version }}/" \
-            linux/CMakeLists.txt
-          grep -q "project(typo-gui VERSION ${{ inputs.version }}" linux/CMakeLists.txt
-
-      - name: Build and test
-        working-directory: linux
-        run: |
-          ./bin/build
-          dbus-run-session -- ./bin/test
-
-      - name: Package .deb and .rpm
-        working-directory: linux
-        run: |
-          set -euo pipefail
-          ./bin/package
-          mkdir -p ../linux-dist
-          cp build/typo-gui*.deb build/typo-gui*.rpm ../linux-dist/
-          ls -lh ../linux-dist
-
-      - name: Upload typo-gui packages
-        uses: actions/upload-artifact@v4
-        with:
-          name: desktop-linux-gui
-          path: linux-dist/*
           if-no-files-found: error

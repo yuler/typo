@@ -144,31 +144,11 @@ jobs:
       - name: Build CLI
         run: cargo build --locked --manifest-path cli/Cargo.toml
 
-  desktop-matrix-prep:
+  # Tauri ships Windows only (macOS: macos-ci, Linux: linux-ci).
+  desktop-build:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.set-matrix.outputs.matrix }}
-    steps:
-      - id: set-matrix
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = "pull_request" ]; then
-            echo 'matrix={"include":[{"platform":"ubuntu-22.04","args":""}]}' >> "$GITHUB_OUTPUT"
-          else
-            # Native macOS app is built by macos-ci / macos-release; Tauri covers Win/Linux.
-            echo 'matrix={"include":[{"platform":"ubuntu-22.04","args":""},{"platform":"windows-latest","args":""}]}' >> "$GITHUB_OUTPUT"
-          fi
-
-  desktop-build:
-    needs: [changes, desktop-matrix-prep]
-    if: needs.changes.outputs.desktop == 'true'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.desktop-matrix-prep.outputs.matrix) }}
-    runs-on: ${{ matrix.platform }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
         with:
@@ -183,11 +163,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri
-      - name: Install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
       - name: Build tauri app
@@ -196,7 +171,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: desktop
-          args: ${{ matrix.args }} --no-bundle
+          args: --no-bundle
 
   web:
     needs: changes

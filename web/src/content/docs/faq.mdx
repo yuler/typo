@@ -15,42 +15,20 @@ sidebar:
 
 - Enable **Accessibility** (and related permissions) for typo in **System Settings** so selection and paste automation work reliably.
 
-<h2 id="linux-installation-appimage">Linux installation (AppImage)</h2>
+<h2 id="linux-installation">Linux installation</h2>
 
-For installation and auto-updates, we recommend the **AppImage** build:
-
-```bash
-# Move the downloaded AppImage to a permanent location
-mv ~/Downloads/typo_*.AppImage ~/Applications/typo.appimage
-# Make it executable
-chmod +x ~/Applications/typo.appimage
-```
-
-### Desktop entry
-
-Create `~/.local/share/applications/typo.desktop` (replace `<$USER>` with your username). A user-local path avoids `sudo` and scopes the launcher to your account:
-
-```ini
-[Desktop Entry]
-Name=Typo
-Comment=AI-powered text improvement tool
-Exec=/home/<$USER>/Applications/typo.appimage --no-sandbox
-Icon=typo
-Type=Application
-Categories=Utility;TextEditor;
-Terminal=false
-```
-
-### Application icon
-
-Install the icon under your user icon theme (no `sudo`):
+The Linux app is **typo-gui**, a Qt 6 window over the `typo` CLI. Download both packages from the release, then install the CLI and the window together:
 
 ```bash
-mkdir -p ~/.local/share/icons/hicolor/256x256/apps
-curl -L -o ~/.local/share/icons/hicolor/256x256/apps/typo.png https://raw.githubusercontent.com/yuler/typo/main/resources/logo.png
+# Debian / Ubuntu
+sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb
+# Fedora / openSUSE
+sudo dnf install ./typo-cli-*.x86_64.rpm ./typo-gui-*.x86_64.rpm
 ```
 
-If your desktop does not pick up `Icon=typo`, set `Icon` to the absolute path of that PNG in the `.desktop` file, or run `gtk-update-icon-cache ~/.local/share/icons/hicolor`.
+### Moving from the old Tauri build
+
+v1.7.9 and earlier shipped a Tauri app as `typo_*.deb` and `typo_*.AppImage`. It no longer receives updates. Remove it before installing the packages above: run `sudo apt remove typo`, or delete the AppImage and the `typo.desktop` file you created for it.
 
 <h2 id="linux-wayland-compatibility">Linux Wayland compatibility</h2>
 
@@ -59,7 +37,7 @@ Wayland restricts global hotkey listeners for security. Use a **system shortcut*
 ### 1. Add a custom shortcut
 
 1. Open **Settings → Keyboard → Custom Shortcuts**.
-2. Add a command: `typo --selection` (or the full path to your AppImage).
+2. Add a command: `typo refine -s -p`.
 3. Assign **Ctrl + Shift + X** (or your preferred binding).
 
 ### 2. Enhanced clipboard support (recommended)

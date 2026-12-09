@@ -45,14 +45,11 @@ typo は Tauri + Vue のデスクトップアプリで、選択テキストを A
 
   <Tab label="Linux">
 
-  1. ダウンロードした `typo.deb` を開きます。
-  2. ソフトウェアインストーラーでインストールするか、ターミナルで `sudo dpkg -i typo_*.deb` を実行します。
+  1. ディストリビューションに合わせて `typo-cli` と `typo-gui`（`.deb` または `.rpm`）をダウンロードします。
+  2. 両方をインストールします。例：`sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb`。[よくある質問 — Linux インストール](./faq#linux-installation) を参照。
   3. アプリメニューから typo を起動します。
   4. アカウントにサインインします。
-  5. Linux Wayland では選択範囲を取得するためシステムショートカットの設定が必要です — [よくある質問 — Linux Wayland 互換性](./faq#linux-wayland-compatibility) を参照。
-  6. カスタムショートカットを設定します。既定は `Ctrl + Shift + X` です。
-
-  AppImage も利用できます。手順は [よくある質問 — Linux インストール（AppImage）](./faq#linux-installation-appimage) を参照してください。
+  5. `typo refine -s -p` をシステムショートカットに割り当てます（既定は `Ctrl + Shift + X`）。typo の **設定 → ショートカット** に設定例があります。[よくある質問 — Linux Wayland 互換性](./faq#linux-wayland-compatibility) を参照。
 
   </Tab>
 

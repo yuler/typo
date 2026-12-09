@@ -40,6 +40,10 @@ function buildAssetsForVersion(version: string): Record<PlatformKey, DownloadAss
           .replace('.AppImage', '') || asset.name
         if (asset.name.endsWith('_macos.dmg'))
           label = 'macOS (Universal)'
+        else if (asset.name.startsWith('typo-gui') && asset.name.endsWith('.deb'))
+          label = 'Debian / Ubuntu (.deb)'
+        else if (asset.name.startsWith('typo-gui') && asset.name.endsWith('.rpm'))
+          label = 'Fedora / openSUSE (.rpm)'
         grouped[p].push({
           name: asset.name,
           platform: p,
@@ -67,8 +71,8 @@ function buildAssetsForVersion(version: string): Record<PlatformKey, DownloadAss
         mk('windows', 'x64 Installer (.exe)', `typo_${version}_x64-setup.exe`),
       ],
       linux: [
-        mk('linux', 'Debian / Ubuntu (.deb)', `typo_${version}_amd64.deb`),
-        mk('linux', 'AppImage', `typo_${version}_amd64.AppImage`),
+        mk('linux', 'Debian / Ubuntu (.deb)', `typo-gui_${version}_amd64.deb`),
+        mk('linux', 'Fedora / openSUSE (.rpm)', `typo-gui-${version}-1.x86_64.rpm`),
       ],
     }
   }
@@ -222,6 +226,11 @@ export function DownloadsPage({ locale }: { locale: Locale }) {
                   </a>
                 ))}
               </div>
+              {platform === 'linux' && (
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {tr('page.downloads.linux_requires_cli')}
+                </p>
+              )}
             </div>
           ))}
         </div>

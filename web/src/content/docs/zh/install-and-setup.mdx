@@ -45,14 +45,11 @@ typo 是一款 Tauri + Vue 桌面应用，用 AI 优化选中文本并在光标�
 
   <Tab label="Linux">
 
-  1. 打开下载的 `typo.deb`。
-  2. 在软件安装器中完成安装，或在终端执行：`sudo dpkg -i typo_*.deb`。
+  1. 按发行版下载 `typo-cli` 和 `typo-gui`（`.deb` 或 `.rpm`）。
+  2. 同时安装两者，例如 `sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb`。见[常见问题 — Linux 安装](./faq#linux-installation)。
   3. 从应用菜单启动 typo。
   4. 登录你的账户。
-  5. 在 Linux Wayland 上需配置系统快捷键以捕获选区 — 见[常见问题 — Linux Wayland 兼容性](./faq#linux-wayland-compatibility)。
-  6. 设置自定义快捷键，默认为 `Ctrl + Shift + X`。
-
-  也可使用 AppImage，流程见[常见问题 — Linux 安装（AppImage）](./faq#linux-installation-appimage)。
+  5. 将 `typo refine -s -p` 绑定到系统快捷键（默认 `Ctrl + Shift + X`），typo 的 **设置 → 快捷键** 中有现成配置。见[常见问题 — Linux Wayland 兼容性](./faq#linux-wayland-compatibility)。
 
   </Tab>
 
