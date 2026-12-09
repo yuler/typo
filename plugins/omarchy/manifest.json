@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "typo",
   "name": "Typo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Yu Le",
   "license": "MIT",
-  "description": "Typo desktop status bar widget with active state runner.",
+  "description": "Standalone Omarchy plugin for Typo powered directly by the typo CLI.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,9 +14,21 @@
   },
   "barWidget": {
     "displayName": "Typo",
-    "description": "Typo desktop status bar widget with active state runner.",
+    "description": "Typo status bar indicator, QuickPick, history, prompts, and settings powered by typo CLI.",
     "category": "Productivity",
     "defaultSection": "right",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaults": {
+      "cliPath": ""
+    },
+    "schema": [
+      {
+        "key": "cliPath",
+        "type": "string",
+        "label": "Custom typo CLI path",
+        "defaultValue": "",
+        "description": "Optional path to the typo CLI binary. Leave empty to auto-detect from PATH."
+      }
+    ]
   }
 }
