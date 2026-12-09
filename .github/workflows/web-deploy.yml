@@ -6,7 +6,7 @@ on:
     paths:
       - 'web/**'
       - 'packages/releases/**'
-      - '.github/workflows/web-deploy.yml'
+      - .github/workflows/web-deploy.yml
   workflow_dispatch:
 
 concurrency:

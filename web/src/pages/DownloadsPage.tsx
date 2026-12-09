@@ -1,9 +1,9 @@
 import type { Locale } from '@/lib/i18n'
-import { getAssetUrl, releases } from '@/lib/releases'
 import { useEffect, useState } from 'react'
 import { CliInstallBlock } from '@/components/CliInstallBlock'
 import { PlatformIcon } from '@/components/PlatformIcons'
 import { $t, getLocalizedPath } from '@/lib/i18n'
+import { getAssetUrl, releases } from '@/lib/releases'
 import { Link } from '@/lib/router'
 
 type PlatformKey = 'macos' | 'windows' | 'linux'
@@ -124,8 +124,14 @@ export function DownloadsPage({ locale }: { locale: Locale }) {
         </p>
         {version !== '0.0.0' && (
           <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-            <span>{tr('page.downloads.latest_version')}:</span>
-            <span className="font-mono text-zinc-900 dark:text-zinc-50">v{version}</span>
+            <span>
+              {tr('page.downloads.latest_version')}
+              :
+            </span>
+            <span className="font-mono text-zinc-900 dark:text-zinc-50">
+              v
+              {version}
+            </span>
           </div>
         )}
       </div>

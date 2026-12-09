@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { App, resolvePageMeta } from '@/App'
+import { App } from '@/App'
 import { getAllPrerenderRoutes } from '@/lib/content'
+import { resolvePageMeta } from '@/lib/meta'
 
 export function getRoutes(): string[] {
   return getAllPrerenderRoutes()

@@ -1,15 +1,6 @@
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from 'react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-
-interface RouterContextValue {
-  pathname: string
-  navigate: (to: string) => void
-}
-
-const RouterContext = createContext<RouterContextValue>({
-  pathname: '/',
-  navigate: () => {},
-})
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { RouterContext, useRouter } from '@/lib/router-context'
 
 function normalizePathname(raw: string): string {
   const [pathOnly] = raw.split(/[?#]/)
@@ -68,11 +59,7 @@ export function RouterProvider({
 
   const value = useMemo(() => ({ pathname, navigate }), [pathname, navigate])
 
-  return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>
-}
-
-export function useRouter() {
-  return useContext(RouterContext)
+  return <RouterContext value={value}>{children}</RouterContext>
 }
 
 export function Link({

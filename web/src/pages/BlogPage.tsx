@@ -1,6 +1,6 @@
 import type { Locale } from '@/lib/i18n'
 import { MDXProvider } from '@mdx-js/react'
-import { mdxComponents } from '@/components/mdx/MdxComponents'
+import { mdxComponents } from '@/components/mdx'
 import { getBlogPostBySlug, getLocalizedBlogPosts } from '@/lib/content'
 import { $t, formatDateLong, getLocalizedPath } from '@/lib/i18n'
 import { Link } from '@/lib/router'
@@ -25,7 +25,9 @@ export function BlogPage({ locale, slug }: { locale: Locale, slug?: string }) {
             href={getLocalizedPath('/blog', locale)}
             className="text-sm text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
-            ← {tr('header.nav.blog')}
+            ←
+            {' '}
+            {tr('header.nav.blog')}
           </Link>
         </div>
         <article>
@@ -110,7 +112,9 @@ export function BlogPage({ locale, slug }: { locale: Locale, slug?: string }) {
                     )}
                   </div>
                   <span className="mt-6 text-xs font-medium text-zinc-500 group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-100">
-                    {tr('page.blog.card.read_label')} →
+                    {tr('page.blog.card.read_label')}
+                    {' '}
+                    →
                   </span>
                 </Link>
               ))}

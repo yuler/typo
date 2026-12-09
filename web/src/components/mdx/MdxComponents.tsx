@@ -70,9 +70,3 @@ export function DocImage({
     </figure>
   )
 }
-
-export const mdxComponents = {
-  Tabs,
-  Tab,
-  DocImage,
-}

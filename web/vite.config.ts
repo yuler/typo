@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import mdx from '@mdx-js/rollup'
 import tailwindcss from '@tailwindcss/vite'

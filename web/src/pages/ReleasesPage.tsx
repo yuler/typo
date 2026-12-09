@@ -1,7 +1,7 @@
 import type { Locale } from '@/lib/i18n'
-import { getAssetUrl, releases } from '@/lib/releases'
 import { PlatformIcon } from '@/components/PlatformIcons'
 import { $t, formatDateLong } from '@/lib/i18n'
+import { getAssetUrl, releases } from '@/lib/releases'
 
 export function ReleasesPage({ locale }: { locale: Locale }) {
   const tr = $t(locale)
@@ -53,7 +53,8 @@ export function ReleasesPage({ locale }: { locale: Locale }) {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <h2 className="flex items-center text-2xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50">
-                    v{release.version}
+                    v
+                    {release.version}
                     {isLatest && (
                       <span className="ml-3 inline-flex items-center rounded-full bg-zinc-900 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-zinc-50 shadow-sm dark:bg-zinc-100 dark:text-zinc-900">
                         {tr('page.releases.latest')}

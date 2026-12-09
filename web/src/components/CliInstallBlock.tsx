@@ -3,7 +3,7 @@ import { Button } from '@base-ui/react/button'
 import { useState } from 'react'
 import { $t } from '@/lib/i18n'
 
-export const CLI_INSTALL_CMD = 'curl -fsSL https://typo.yuler.cc/install.sh | sh'
+const CLI_INSTALL_CMD = 'curl -fsSL https://typo.yuler.cc/install.sh | sh'
 
 export function CliInstallBlock({
   locale,
@@ -19,7 +19,7 @@ export function CliInstallBlock({
     try {
       await navigator.clipboard.writeText(CLI_INSTALL_CMD)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      window.setTimeout(setCopied, 2000, false)
     }
     catch {
       // Ignore clipboard errors

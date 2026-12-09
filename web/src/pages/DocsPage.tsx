@@ -1,6 +1,6 @@
 import type { Locale } from '@/lib/i18n'
 import { MDXProvider } from '@mdx-js/react'
-import { mdxComponents } from '@/components/mdx/MdxComponents'
+import { mdxComponents } from '@/components/mdx'
 import { getDocBySlug, getDocOverview, getLocalizedDocs } from '@/lib/content'
 import { $t, getLocalizedPath } from '@/lib/i18n'
 import { Link } from '@/lib/router'
@@ -25,7 +25,7 @@ export function DocsPage({ locale, slug }: { locale: Locale, slug?: string }) {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-12">
       {/* Mobile horizontal nav */}
       <nav aria-label={tr('docs.mobile_nav_aria')} className="mb-8 flex gap-2 overflow-x-auto pb-2 lg:hidden no-scrollbar">
-        {navItems.map(item => {
+        {navItems.map((item) => {
           const isActive = item.slug === activeSlug
           return (
             <Link
@@ -47,7 +47,7 @@ export function DocsPage({ locale, slug }: { locale: Locale, slug?: string }) {
         {/* Desktop sidebar */}
         <aside className="hidden lg:block">
           <nav aria-label={tr('docs.nav_aria')} className="sticky top-24 space-y-1">
-            {navItems.map(item => {
+            {navItems.map((item) => {
               const isActive = item.slug === activeSlug
               return (
                 <Link
@@ -125,7 +125,9 @@ export function DocsPage({ locale, slug }: { locale: Locale, slug?: string }) {
                           )}
                         </div>
                         <span className="mt-4 text-xs font-medium text-zinc-500 group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-100">
-                          {tr('page.docs.card.read_label')} →
+                          {tr('page.docs.card.read_label')}
+                          {' '}
+                          →
                         </span>
                       </Link>
                     ))}

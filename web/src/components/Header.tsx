@@ -2,7 +2,8 @@ import type { Locale } from '@/lib/i18n'
 import { LanguageDropdown } from '@/components/LanguageDropdown'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { $t, getLocalizedPath, localeFlags, localeNames, locales } from '@/lib/i18n'
-import { Link, useRouter } from '@/lib/router'
+import { Link } from '@/lib/router'
+import { useRouter } from '@/lib/router-context'
 
 export function Header({ locale }: { locale: Locale }) {
   const { pathname } = useRouter()
