@@ -6,12 +6,21 @@ import Carbon.HIToolbox
 /// Prefers the Accessibility API and falls back to synthetic ⌘C / ⌘V with the clipboard restored afterwards.
 @MainActor
 enum TextBridge {
+  struct Capture {
+    let text: String
+    /// typo pressed ⌘A itself because nothing was selected.
+    let selectedAll: Bool
+  }
+
+  /// Longest selection `restoreSelection` re-selects with arrow keys; one keystroke per character.
+  static let maxReselectLength = 500
+
   /// The selected text in the frontmost app, or nil when nothing could be read.
-  static func captureSelection(selectAllIfEmpty: Bool) async -> String? {
+  static func captureSelection(selectAllIfEmpty: Bool) async -> Capture? {
     await Keystroke.waitForModifierRelease()
 
     if let text = Accessibility.selectedText(), !text.isEmpty {
-      return text
+      return Capture(text: text, selectedAll: false)
     }
 
     let pasteboard = NSPasteboard.general
@@ -19,12 +28,41 @@ enum TextBridge {
     defer { snapshot.restore(to: pasteboard) }
 
     if let text = await copySelection(pasteboard), !text.isEmpty {
-      return text
+      return Capture(text: text, selectedAll: false)
     }
     guard selectAllIfEmpty else { return nil }
     Keystroke.press(kVK_ANSI_A, flags: .maskCommand)
     try? await Task.sleep(for: .milliseconds(80))
-    return await copySelection(pasteboard)
+    return await copySelection(pasteboard).map { Capture(text: $0, selectedAll: true) }
+  }
+
+  /// Selects `capture` again in an app that dropped its selection when Quick Pick took focus (WeChat 4.x).
+  /// The caret is left at one end of the lost selection, so extend backward, then forward, by its length.
+  /// Every attempt is checked with ⌘C; keys only move the caret, so a miss never edits text.
+  static func restoreSelection(_ capture: Capture) async -> Bool {
+    let pasteboard = NSPasteboard.general
+    let snapshot = PasteboardSnapshot(pasteboard)
+    defer { snapshot.restore(to: pasteboard) }
+
+    if await copySelection(pasteboard) == capture.text { return true }
+    if capture.selectedAll {
+      Keystroke.press(kVK_ANSI_A, flags: .maskCommand)
+      try? await Task.sleep(for: .milliseconds(80))
+      return await copySelection(pasteboard) == capture.text
+    }
+    guard capture.text.count <= maxReselectLength else { return false }
+
+    for (extend, collapse) in [(kVK_LeftArrow, kVK_RightArrow), (kVK_RightArrow, kVK_LeftArrow)] {
+      for _ in 0..<capture.text.count {
+        Keystroke.press(extend, flags: .maskShift)
+        try? await Task.sleep(for: .milliseconds(2))
+      }
+      try? await Task.sleep(for: .milliseconds(60))
+      if await copySelection(pasteboard) == capture.text { return true }
+      Keystroke.press(collapse, flags: [])
+      try? await Task.sleep(for: .milliseconds(60))
+    }
+    return false
   }
 
   /// Replaces the current selection with `text` by pasting it.
