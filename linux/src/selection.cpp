@@ -60,13 +60,13 @@ void setClipboardText(const QString &text) {
 
 QString captureWayland() {
     const QString previous = clipboardText();
-    setClipboardText(QString(kSentinel));
+    setClipboardText(QString::fromUtf16(kSentinel));
     QThread::msleep(40);
 
     if (ydotoolCopy()) {
         QThread::msleep(100);
         const QString text = clipboardText();
-        if (!text.isEmpty() && text != QString(kSentinel)) {
+        if (!text.isEmpty() && text != QString::fromUtf16(kSentinel)) {
             if (!previous.isEmpty())
                 setClipboardText(previous);
             return text;
