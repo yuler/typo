@@ -65,7 +65,7 @@ struct AccountTab: View {
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
       HStack(spacing: 10) {
-        Button("Manage on the web") { NSWorkspace.shared.open(AppEnvironment.apiBaseURL) }
+        Button("Manage on the web") { NSWorkspace.shared.open(AppEnvironment.cloudURL) }
         Button("Sign out") { Task { await model.account.signOut() } }
       }
     }

@@ -28,7 +28,7 @@ Guidelines for coding agents for this repo
 
 New native clients live at the repo root when implementation begins (`windows/`, `ios/`) — not as empty placeholders.
 
-Desktop clients are UI shells over the `cli/` engine: selection capture, rewriting, paste, auth, config, prompts and history go through `typo … --json` (NDJSON events for long-running commands). Add missing capabilities to the CLI instead of reimplementing them in a client.
+Desktop clients are UI shells over the `cli/` engine (**CLI-forward**): selection capture, rewriting, paste, auth, config, prompts and history go through `typo … --json` (NDJSON events for long-running commands). Clients must not call `core/` HTTP directly or keep a parallel auth/data store. Add missing capabilities to the CLI instead of reimplementing them in a client. GUIs show an install entry for the CLI (primary: GitHub Releases) when it is missing from `PATH`.
 
 ### Setup & tasks
 

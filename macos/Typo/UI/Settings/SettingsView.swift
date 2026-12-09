@@ -52,6 +52,37 @@ struct GeneralTab: View {
 
     SettingsForm {
       Section {
+        LabeledContent("CLI engine:") {
+          VStack(alignment: .leading, spacing: 6) {
+            if preferences.cliAvailable {
+              Text(verbatim: preferences.cliPath)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            }
+            else {
+              Text(verbatim: preferences.cliError ?? String(localized: "typo CLI not found"))
+                .foregroundStyle(.orange)
+              Link("Install from GitHub Releases", destination: AppEnvironment.cliReleasesURL)
+            }
+            HStack(spacing: 8) {
+              Button("Recheck CLI") {
+                Task {
+                  await model.refreshCLI()
+                  if model.preferences.cliAvailable {
+                    await model.account.refresh()
+                    await model.pushPreferencesToCLI()
+                    await model.sync()
+                  }
+                }
+              }
+              Link("Releases", destination: AppEnvironment.cliReleasesURL)
+            }
+            TextField("Custom CLI path (optional)", text: $preferences.customCliPath)
+              .textFieldStyle(.roundedBorder)
+              .frame(maxWidth: 360)
+          }
+        }
         LabeledContent("Startup:") {
           Toggle("Launch typo at login", isOn: $preferences.launchAtLogin)
         }
@@ -61,6 +92,12 @@ struct GeneralTab: View {
         LabeledContent("Result:") {
           Toggle("Copy result to clipboard", isOn: $preferences.copyResult)
         }
+      }
+      .onChange(of: preferences.autoSelectAll) { _, _ in
+        Task { await model.pushPreferencesToCLI() }
+      }
+      .onChange(of: preferences.copyResult) { _, _ in
+        Task { await model.pushPreferencesToCLI() }
       }
 
       Section {

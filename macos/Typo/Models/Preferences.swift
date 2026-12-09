@@ -57,6 +57,16 @@ final class Preferences {
     didSet { defaults.set(skippedSignIn, forKey: Key.skippedSignIn) }
   }
 
+  /// Absolute path override when `typo` is not on PATH.
+  var customCliPath: String {
+    didSet { defaults.set(customCliPath, forKey: Key.customCliPath) }
+  }
+
+  /// Last successful CLI probe (not persisted).
+  var cliPath = ""
+  var cliAvailable = false
+  var cliError: String?
+
   var needsRestartForLanguage: Bool { language != launchLanguage }
 
   init(defaults: UserDefaults = .standard) {
@@ -70,6 +80,7 @@ final class Preferences {
     copyResult = defaults.bool(forKey: Key.copyResult)
     indicatorMode = IndicatorMode(rawValue: defaults.string(forKey: Key.indicatorMode) ?? "") ?? .auto
     skippedSignIn = defaults.bool(forKey: Key.skippedSignIn)
+    customCliPath = defaults.string(forKey: Key.customCliPath) ?? ""
     launchAtLogin = LaunchAtLogin.isEnabled
     let language = Self.currentLanguage(defaults)
     self.language = language
@@ -86,6 +97,7 @@ final class Preferences {
     static let copyResult = "copyResult"
     static let indicatorMode = "indicatorMode"
     static let skippedSignIn = "skippedSignIn"
+    static let customCliPath = "customCliPath"
     static let appleLanguages = "AppleLanguages"
   }
 

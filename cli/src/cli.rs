@@ -27,6 +27,9 @@ pub enum Commands {
     /// Check that this desktop has what typo needs (clipboard, key injection, picker, sign-in)
     Doctor,
 
+    /// Paste text into the focused window (no AI). Used by desktop GUIs after a preview.
+    Paste(PasteArgs),
+
     /// Manage authentication with typo server (device flow)
     Auth {
         #[command(subcommand)]
@@ -94,6 +97,20 @@ pub struct RefineArgs {
     /// Disable status reporting (Omarchy bar / desktop notifications)
     #[arg(long)]
     pub no_notify: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct PasteArgs {
+    /// Text to paste (if omitted, reads from stdin unless --input is set)
+    pub text: Option<String>,
+
+    /// Explicit text input (alternative to positional argument)
+    #[arg(long)]
+    pub input: Option<String>,
+
+    /// Also leave the text on the clipboard after pasting
+    #[arg(long, short = 'c')]
+    pub copy: bool,
 }
 
 #[derive(Debug, Args)]

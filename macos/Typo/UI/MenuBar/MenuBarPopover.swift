@@ -51,7 +51,10 @@ struct MenuBarPopover: View {
 
   @ViewBuilder
   private var status: some View {
-    if !model.isAccessibilityTrusted {
+    if !model.preferences.cliAvailable {
+      StatusDot(color: .orange, text: String(localized: "Needs CLI"))
+    }
+    else if !model.isAccessibilityTrusted {
       StatusDot(color: .orange, text: String(localized: "Needs access"))
     }
     else if model.refiner.isWorking {

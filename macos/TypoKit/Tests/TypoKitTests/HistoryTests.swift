@@ -55,7 +55,7 @@ struct HistoryQueryTests {
     [{"id":"0193","input":"teh cat","output":"The cat.","prompt":"Fix","prompt_key":"/fix","duration_ms":1234,"status":"success","created_at":"2026-12-08T06:02:00.123Z"},
      {"id":"0194","input":"x","output":null,"prompt":null,"prompt_key":"/default","duration_ms":null,"status":"pending","created_at":"2026-12-08T06:03:00Z"}]
     """
-    let entries = try TypoAPI.decoder.decode([HistoryEntry].self, from: Data(json.utf8))
+    let entries = try CLIJSON.decoder.decode([HistoryEntry].self, from: Data(json.utf8))
     #expect(entries.count == 2)
     #expect(entries[0].promptKey == "/fix")
     #expect(entries[0].durationLabel == "1.2s")
@@ -76,14 +76,5 @@ struct SemanticVersionTests {
   @Test func ordering() {
     #expect(SemanticVersion(1, 10, 0) > SemanticVersion(1, 9, 9))
     #expect(SemanticVersion(0, 1, 0) < SemanticVersion(1, 6, 0))
-  }
-}
-
-struct APIErrorTests {
-  @Test func mapsStatusCodes() {
-    #expect(TypoAPI.error(status: 401, data: Data()) == .unauthorized)
-    #expect(TypoAPI.error(status: 426, data: Data(#"{"error":"Upgrade required","minimum_version":"1.6.0"}"#.utf8)) == .upgradeRequired(minimum: "1.6.0"))
-    #expect(TypoAPI.error(status: 429, data: Data(#"{"error":"Slow down"}"#.utf8)) == .rateLimited("Slow down"))
-    #expect(TypoAPI.error(status: 422, data: Data(#"{"errors":["a","b"]}"#.utf8)) == .server(status: 422, message: "a\nb"))
   }
 }
