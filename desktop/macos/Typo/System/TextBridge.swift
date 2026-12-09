@@ -6,12 +6,21 @@ import Carbon.HIToolbox
 /// Prefers the Accessibility API and falls back to synthetic ⌘C / ⌘V with the clipboard restored afterwards.
 @MainActor
 enum TextBridge {
+  struct Capture {
+    let text: String
+    /// typo pressed ⌘A itself because nothing was selected.
+    let selectedAll: Bool
+  }
+
+  /// Longest selection `restoreSelection` re-selects with arrow keys; one keystroke per character.
+  static let maxReselectLength = 500
+
   /// The selected text in the frontmost app, or nil when nothing could be read.
-  static func captureSelection(selectAllIfEmpty: Bool) async -> String? {
+  static func captureSelection(selectAllIfEmpty: Bool) async -> Capture? {
     await Keystroke.waitForModifierRelease()
 
     if let text = Accessibility.selectedText(), !text.isEmpty {
-      return text
+      return Capture(text: text, selectedAll: false)
     }
 
     let pasteboard = NSPasteboard.general
@@ -19,12 +28,80 @@ enum TextBridge {
     defer { snapshot.restore(to: pasteboard) }
 
     if let text = await copySelection(pasteboard), !text.isEmpty {
-      return text
+      return Capture(text: text, selectedAll: false)
     }
     guard selectAllIfEmpty else { return nil }
     Keystroke.press(kVK_ANSI_A, flags: .maskCommand)
     try? await Task.sleep(for: .milliseconds(80))
-    return await copySelection(pasteboard)
+    return await copySelection(pasteboard).map { Capture(text: $0, selectedAll: true) }
+  }
+
+  /// Selects `capture` again in an app that dropped its selection when Quick Pick took focus (WeChat 4.x).
+  /// The caret is left at one end of the lost selection, so extend backward and forward by its length.
+  /// Both sides are checked with ⌘C before either is accepted.
+  /// Only a single matching side is selected again; if both sides match (adjacent duplicate) or neither
+  /// does, returns false. A probe whose ⌘C copied nothing formed no selection, so the plain arrow key that
+  /// would collapse it is skipped: with no selection it would move the caret instead. The side that is
+  /// finally selected is checked with ⌘C once more. Keys only move the caret, so a miss never edits text.
+  static func restoreSelection(_ capture: Capture) async -> Bool {
+    let pasteboard = NSPasteboard.general
+    let snapshot = PasteboardSnapshot(pasteboard)
+    defer { snapshot.restore(to: pasteboard) }
+
+    if await copySelection(pasteboard) == capture.text { return true }
+    if capture.selectedAll {
+      Keystroke.press(kVK_ANSI_A, flags: .maskCommand)
+      try? await Task.sleep(for: .milliseconds(80))
+      return await copySelection(pasteboard) == capture.text
+    }
+    guard capture.text.count <= maxReselectLength else { return false }
+
+    // Probe backward (Shift-Left) and check with Cmd-C. A nil copy means no selection was formed.
+    await extendSelection(kVK_LeftArrow, by: capture.text.count)
+    let backwardCopy = await copySelection(pasteboard)
+    let backwardMatches = backwardCopy == capture.text
+    // Collapse the backward probe back to the caret, unless it formed no selection.
+    if backwardCopy != nil {
+      await collapseSelection(kVK_RightArrow)
+    }
+
+    // Probe forward (Shift-Right) and check with Cmd-C.
+    await extendSelection(kVK_RightArrow, by: capture.text.count)
+    let forwardCopy = await copySelection(pasteboard)
+    let forwardMatches = forwardCopy == capture.text
+
+    if backwardMatches, !forwardMatches {
+      // Only the backward side matched: collapse the forward probe unless it formed no selection,
+      // select backward again, and verify the final selection with Cmd-C.
+      if forwardCopy != nil {
+        await collapseSelection(kVK_LeftArrow)
+      }
+      await extendSelection(kVK_LeftArrow, by: capture.text.count)
+      return await copySelection(pasteboard) == capture.text
+    }
+    if forwardMatches, !backwardMatches {
+      // Only the forward side matched, and its selection is still in place. Verify it once more.
+      return await copySelection(pasteboard) == capture.text
+    }
+    // Both sides match (e.g. hellohello) or neither does: the original side is unknown, so fall back.
+    // Collapse the forward probe unless it formed no selection.
+    if forwardCopy != nil {
+      await collapseSelection(kVK_LeftArrow)
+    }
+    return false
+  }
+
+  private static func extendSelection(_ key: Int, by count: Int) async {
+    for _ in 0..<count {
+      Keystroke.press(key, flags: .maskShift)
+      try? await Task.sleep(for: .milliseconds(2))
+    }
+    try? await Task.sleep(for: .milliseconds(60))
+  }
+
+  private static func collapseSelection(_ key: Int) async {
+    Keystroke.press(key, flags: [])
+    try? await Task.sleep(for: .milliseconds(60))
   }
 
   /// Replaces the current selection with `text` by pasting it.

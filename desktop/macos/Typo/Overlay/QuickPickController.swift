@@ -7,6 +7,7 @@ import TypoKit
 @MainActor
 final class QuickPickController {
   static let panelSize = CGSize(width: 400, height: 372)
+  private static let weChatBundleID = "com.tencent.xinWeChat"
 
   let state = QuickPickState()
 
@@ -15,6 +16,7 @@ final class QuickPickController {
   private var keyMonitor: Any?
   private var resignObserver: Any?
   private var sourceApp: NSRunningApplication?
+  private var capture: TextBridge.Capture?
   private var runTask: Task<Void, Never>?
 
   init(model: AppModel) {
@@ -45,13 +47,14 @@ final class QuickPickController {
 
     sourceApp = NSWorkspace.shared.frontmostApplication
     let anchor = Accessibility.selectionBounds()
-    guard let text = await TextBridge.captureSelection(selectAllIfEmpty: model.preferences.autoSelectAll),
-          !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    guard let capture = await TextBridge.captureSelection(selectAllIfEmpty: model.preferences.autoSelectAll),
+          !capture.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
       model.refiner.fail(RefineError.noSelection)
       return
     }
 
-    state.reset(selectedText: text, sourceAppName: sourceApp?.localizedName, prompts: model.prompts.slashPrompts)
+    self.capture = capture
+    state.reset(selectedText: capture.text, sourceAppName: sourceApp?.localizedName, prompts: model.prompts.slashPrompts)
     show(anchor: anchor)
   }
 
@@ -91,10 +94,18 @@ final class QuickPickController {
   func accept() {
     guard case let .result(output) = state.stage else { return }
     let app = sourceApp
+    let capture = capture
     close()
     Task {
       app?.activate()
       try? await Task.sleep(for: .milliseconds(120))
+      // WeChat 4.x clears its selection when the panel takes focus; pasting now would insert, not replace.
+      if app?.bundleIdentifier == Self.weChatBundleID, let capture,
+         await !TextBridge.restoreSelection(capture) {
+        TextBridge.copyToClipboard(output)
+        model.refiner.notify(String(localized: "Selection lost · result copied, press ⌘V"))
+        return
+      }
       do {
         try await model.refiner.pasteResult(output)
       }

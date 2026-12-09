@@ -1112,6 +1112,17 @@
         }
       }
     },
+    "Selection lost · result copied, press ⌘V": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选区已丢失 · 结果已复制，请按 ⌘V 粘贴"
+          }
+        }
+      }
+    },
     "Selection:": {
       "extractionState": "manual",
       "localizations": {
