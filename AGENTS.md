@@ -15,7 +15,7 @@ Guidance for AI coding agents working in this repository. Prefer the conventions
 ├── core/                # Rails 8 monolith (backend API)
 ├── cli/                 # Standalone Rust CLI
 ├── desktop/             # Existing Tauri + Vue 3 desktop app
-├── linux/               # Native Qt 6 Linux desktop client (Omarchy / Hyprland)
+├── linux/               # typo-gui: Qt 6 Linux window over the typo CLI
 ├── macos/               # Native SwiftUI macOS menu bar app (XcodeGen + TypoKit package)
 ├── web/                 # React + Base UI + Tailwind CSS web app (Vite)
 ├── plugins/             # Platform/environment plugins
@@ -52,7 +52,7 @@ All top-level tasks live in [`.mise.toml`](.mise.toml) and are run from the repo
 - `mise run core:<cmd>` — Rails API in `core/` (`dev`, `setup`, `test`, `test:controller`, `lint`, `lint:fix`, `rails`).
 - `mise run cli:<cmd>` — Rust CLI in `cli/` (`build`, `build:release`, `test`, `run`).
 - `mise run macos:<cmd>` — SwiftUI app in `macos/` (`gen`, `build`, `dev`, `test`). Needs Xcode and XcodeGen; `test` runs the `TypoKit` package and also works on Linux with a Swift toolchain.
-- `mise run linux:<cmd>` — Qt 6 Linux app in `linux/` (`build`, `dev`, `test`, `package`, `clean`).
+- `mise run linux:<cmd>` — `typo-gui`, the Qt 6 window over `typo --json`, in `linux/` (`build`, `dev`, `test`, `package` for .deb/.rpm, `clean`). Qt floor is 6.4.
 - `mise run desktop:<cmd>` — Tauri app in `desktop/` (`dev`, `dev:x11`, `build`, `preview`, `tauri`, `ubuntu-shortcut`).
 - `mise run web:<cmd>` — React + Base UI app in `web/` (`dev`, `build`, `preview`, `typecheck`, `deploy`).
 - `mise run omarchy:<cmd>` — Omarchy plugin in `plugins/omarchy/` (`plugin:install`, `plugin:reload`, `plugin:config`, `indicator`).
