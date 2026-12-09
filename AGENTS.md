@@ -45,7 +45,7 @@ Desktop clients are UI shells over the `cli/` engine (**CLI-forward**): selectio
 - **Commit & PR title format**: `emoji [scope]: The main change` — example: `✨ [core]: Adopt shared account slug tenancy for personal and team`. PR title follows the exact same format.
 - **No agent trailers**: Do not add agent trailers to commits (`Made-with:`, `Co-Authored-By: Claude`, Cursor, etc.). Message body only when it adds real context.
 - **Auto-PR on completion**: Once a feature or bugfix is implemented and verified (checks/tests pass), commit, push the branch, create a PR, and remove the worktree automatically unless the user explicitly says not to.
-- **Automated trunk release**: Merge to `main` can auto-tag a release when `cli/` / `desktop/` (and related) paths change — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Put `[skip release]` in the commit subject when a merge must not cut a release. Prefer existing release/bump tasks over hand-editing published versions.
+- **Automated trunk release**: Merge to `main` can auto-tag a release when `cli/` / `desktop/` / `macos/` / `linux/` (and related) paths change — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Put `[skip release]` in the commit subject when a merge must not cut a release. Prefer existing release/bump tasks over hand-editing published versions. macOS installers come from native `macos-release` (not Tauri).
 
 ### Code & Architecture
 
