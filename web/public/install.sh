@@ -174,12 +174,49 @@ print_libxkbcommon_fix() {
   fi
 }
 
+print_missing_lib_fix() {
+  lib="$1"
+  case "$lib" in
+    libxdo.so.*)
+      if command -v pacman >/dev/null 2>&1; then
+        printf '  sudo pacman -S --needed xdotool\n'
+      elif command -v apt-get >/dev/null 2>&1; then
+        printf '  sudo apt install libxdo3\n'
+      elif command -v dnf >/dev/null 2>&1; then
+        printf '  sudo dnf install libxdo\n'
+      elif command -v zypper >/dev/null 2>&1; then
+        printf '  sudo zypper install xdotool\n'
+      else
+        printf '  Install xdotool / libxdo with your package manager\n'
+      fi
+      ;;
+    libxkbcommon.so.*)
+      print_libxkbcommon_fix
+      ;;
+    *)
+      printf '  Install the package that provides %s\n' "$lib"
+      ;;
+  esac
+}
+
 check_linux_runtime() {
   [ "$(uname -s)" = "Linux" ] || return 0
 
   bin="${INSTALL_DIR}/${BIN_NAME}"
   if [ -x "$bin" ] && "$bin" --help >/dev/null 2>&1; then
     :
+  elif [ -x "$bin" ] && command -v ldd >/dev/null 2>&1; then
+    missing="$(ldd "$bin" 2>/dev/null | awk '/not found/{print $1}' | sort -u | tr '\n' ' ')"
+    if [ -n "$missing" ]; then
+      printf '\n'
+      warn "${BIN_NAME} is missing shared libraries: ${missing}"
+      for lib in $missing; do
+        print_missing_lib_fix "$lib"
+      done
+    else
+      printf '\n'
+      warn "${BIN_NAME} could not start. Run \`ldd ${bin}\` for details."
+    fi
   elif ! have_libxkbcommon; then
     printf '\n'
     warn "libxkbcommon is required to run ${BIN_NAME} but was not found. Install it:"

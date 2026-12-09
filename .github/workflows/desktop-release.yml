@@ -143,8 +143,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ ninja-build \
-            qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
-            minisign
+            qt6-base-dev qt6-declarative-dev qt6-wayland-dev
+          # minisign is not packaged on Ubuntu 22.04; use the upstream binary.
+          curl -fsSL "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin --strip-components=2 minisign-linux/x86_64/minisign
+          minisign -v
 
       - name: Sync CMake version
         run: |
