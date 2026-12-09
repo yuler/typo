@@ -1,6 +1,11 @@
-name: core-push-image
+name: Deploy Core
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - .github/workflows/deploy-core.yml
   workflow_dispatch:
     inputs:
       ref:
@@ -8,17 +13,9 @@ on:
         required: true
         type: string
         default: main
-  push:
-    tags:
-      - 'v*'
-    branches:
-      - main
-    paths:
-      - core/**
-      - .github/workflows/core-push-image.yml
 
 concurrency:
-  group: publish-${{ github.workflow }}-${{ github.ref }}
+  group: deploy-core-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -28,6 +25,7 @@ permissions:
   attestations: write
 
 env:
+  REGISTRY: ghcr.io
   IMAGE_DESCRIPTION: 'typo: An AI-powered desktop tool that refines your selected text with smart suggestions and corrections.'
   SOURCE_URL: https://github.com/${{ github.repository }}
 
@@ -46,12 +44,11 @@ jobs:
           - runner: ubuntu-24.04-arm
             platform: linux/arm64
             arch: arm64
-    env:
-      REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-tags: true
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -63,14 +60,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compute canonical image name (lowercase)
+      - name: Compute canonical image name and version
         id: vars
         shell: bash
         run: |
-          set -eu
-          IMAGE_REF="${IMAGE_NAME:-$GITHUB_REPOSITORY}"
-          CANONICAL_IMAGE="${REGISTRY}/${IMAGE_REF,,}"
-          echo "canonical=${CANONICAL_IMAGE}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          echo "canonical=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$(./scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Extract Docker metadata (tags, labels) with arch suffix
         id: meta
@@ -81,18 +77,11 @@ jobs:
             type=ref,event=branch
             type=ref,event=tag
             type=sha,format=short,prefix=sha-
-            type=semver,pattern={{version}},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=semver,pattern={{major}}.{{minor}},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=semver,pattern={{major}},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
           flavor: |
             latest=false
             suffix=-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=${{ env.SOURCE_URL }}
-
-      - name: Extract package version
-        id: pkg
-        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
 
       - name: Build and push (${{ matrix.platform }})
         id: build
@@ -103,10 +92,10 @@ jobs:
           build-args: |
             OCI_SOURCE=${{ env.SOURCE_URL }}
             OCI_DESCRIPTION=${{ env.IMAGE_DESCRIPTION }}
-            APP_VERSION=${{ steps.pkg.outputs.version }}
+            APP_VERSION=${{ steps.vars.outputs.version }}
             GIT_REVISION=${{ github.sha }}
           platforms: ${{ matrix.platform }}
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.platform }}
@@ -115,7 +104,6 @@ jobs:
           provenance: false
 
       - name: Attest image provenance (per-arch)
-        if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@v4.1.0
         with:
           subject-name: ${{ steps.vars.outputs.canonical }}
@@ -125,12 +113,8 @@ jobs:
   manifest:
     name: Create multi-arch manifest and sign
     needs: build
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}
     steps:
       - name: Set up Docker Buildx (for imagetools)
         uses: docker/setup-buildx-action@v4
@@ -142,14 +126,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compute canonical image name (lowercase)
+      - name: Compute canonical image name
         id: vars
         shell: bash
-        run: |
-          set -eu
-          IMAGE_REF="${IMAGE_NAME:-$GITHUB_REPOSITORY}"
-          CANONICAL_IMAGE="${REGISTRY}/${IMAGE_REF,,}"
-          echo "canonical=${CANONICAL_IMAGE}" >> "$GITHUB_OUTPUT"
+        run: echo "canonical=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Compute base tags (no suffix)
         id: meta
@@ -160,10 +140,6 @@ jobs:
             type=ref,event=branch
             type=ref,event=tag
             type=sha,format=short,prefix=sha-
-            type=semver,pattern={{version}},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=semver,pattern={{major}}.{{minor}},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=semver,pattern={{major}},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
           flavor: |
             latest=false
           labels: |
@@ -172,31 +148,16 @@ jobs:
       - name: Create multi-arch manifests
         shell: bash
         run: |
-          set -eu
-          tags="${{ steps.meta.outputs.tags }}"
-          echo "Creating manifests for tags:"
-          printf '%s\n' "$tags"
+          set -euo pipefail
           while IFS= read -r tag; do
-            [ -z "$tag" ] && continue
+            [[ -z "$tag" ]] && continue
             echo "Creating manifest for $tag"
-            src_tag="$tag"
-            if [[ "$tag" == *:latest && "${GITHUB_REF}" == refs/tags/* ]]; then
-              ref="${GITHUB_REF#refs/tags/}"
-              src_tag="${tag%:latest}:$ref"
-            fi
-            if [ -n "${IMAGE_DESCRIPTION:-}" ]; then
-              docker buildx imagetools create \
-                --tag "$tag" \
-                --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
-                "${src_tag}-amd64" \
-                "${src_tag}-arm64"
-            else
-              docker buildx imagetools create \
-                --tag "$tag" \
-                "${src_tag}-amd64" \
-                "${src_tag}-arm64"
-            fi
-          done <<< "$tags"
+            docker buildx imagetools create \
+              --tag "$tag" \
+              --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
+              "${tag}-amd64" \
+              "${tag}-arm64"
+          done <<< "${{ steps.meta.outputs.tags }}"
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@v4.1.0
@@ -204,11 +165,30 @@ jobs:
       - name: Cosign sign all tags (keyless OIDC)
         shell: bash
         run: |
-          set -eu
-          tags="${{ steps.meta.outputs.tags }}"
-          printf '%s\n' "$tags"
+          set -euo pipefail
           while IFS= read -r tag; do
-            [ -z "$tag" ] && continue
+            [[ -z "$tag" ]] && continue
             echo "Signing $tag"
             cosign sign --yes "$tag"
-          done <<< "$tags"
+          done <<< "${{ steps.meta.outputs.tags }}"
+
+  deploy:
+    name: Trigger Dokploy deployment
+    needs: manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dokploy Web Deployment
+        uses: benbristow/dokploy-deploy-action@0.2.2
+        with:
+          api_token: ${{ secrets.DOKPLOY_API_KEY }}
+          application_id: ${{ secrets.DOKPLOY_CORE_WEB_APPLICATION_ID }}
+          dokploy_url: ${{ secrets.DOKPLOY_URL }}
+          service_type: application
+
+      - name: Dokploy JOB Deployment
+        uses: benbristow/dokploy-deploy-action@0.2.2
+        with:
+          api_token: ${{ secrets.DOKPLOY_API_KEY }}
+          application_id: ${{ secrets.DOKPLOY_CORE_JOB_APPLICATION_ID }}
+          dokploy_url: ${{ secrets.DOKPLOY_URL }}
+          service_type: application
