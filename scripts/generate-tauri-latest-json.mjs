@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { Buffer } from 'node:buffer'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -29,14 +28,12 @@ const files = fs.readdirSync(dir)
 
 const platforms = {}
 
-function registerPlatform(key, fileName, { base64Sig = false } = {}) {
+function registerPlatform(key, fileName) {
   const sigName = `${fileName}.sig`
   if (!files.includes(fileName) || !files.includes(sigName))
     return
   const sigPath = path.join(dir, sigName)
-  const signature = base64Sig
-    ? Buffer.from(fs.readFileSync(sigPath)).toString('base64')
-    : fs.readFileSync(sigPath, 'utf8').trim()
+  const signature = fs.readFileSync(sigPath, 'utf8').trim()
   if (!signature)
     return
   platforms[key] = {
@@ -49,14 +46,7 @@ for (const file of files) {
   if (file.endsWith('.sig'))
     continue
 
-  if (file.startsWith('typo-qt_') && file.endsWith('.tar.gz')) {
-    // Qt sideload: signature field is base64 of the minisign .sig file bytes.
-    if (file.includes('aarch64') || file.includes('arm64'))
-      registerPlatform('linux-aarch64-qt', file, { base64Sig: true })
-    else
-      registerPlatform('linux-x86_64-qt', file, { base64Sig: true })
-  }
-  else if (file.endsWith('.app.tar.gz')) {
+  if (file.endsWith('.app.tar.gz')) {
     if (file.includes('aarch64') || file.includes('arm64')) {
       registerPlatform('darwin-aarch64', file)
     }

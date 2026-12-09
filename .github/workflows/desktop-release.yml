@@ -122,66 +122,47 @@ jobs:
           path: desktop-dist/*
           if-no-files-found: error
 
-  # Qt Linux sideload artifact (linux-*-qt keys in latest.json).
-  build-qt:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - id: linux-x86_64-qt
-            os: ubuntu-22.04
-            platform_key: linux-x86_64-qt
-            arch_key: x86_64
-    runs-on: ${{ matrix.os }}
+  # typo-gui (Qt 6) .deb/.rpm, built against Ubuntu 24.04's Qt 6.4 (the supported floor).
+  build-linux-gui:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.sha }}
-          fetch-depth: 0
 
       - name: Install Qt build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ ninja-build \
-            qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
-            minisign
+          sudo apt-get install -y cmake g++ rpm dbus \
+            qt6-base-dev qt6-declarative-dev qt6-wayland \
+            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window
 
       - name: Sync CMake version
         run: |
-          sed -i -E "s/project\\(typo VERSION [0-9.]+/project(typo VERSION ${{ inputs.version }}/" \
+          sed -i -E "s/project\\(typo-gui VERSION [0-9.]+/project(typo-gui VERSION ${{ inputs.version }}/" \
             linux/CMakeLists.txt
+          grep -q "project(typo-gui VERSION ${{ inputs.version }}" linux/CMakeLists.txt
 
-      - name: Build and package
+      - name: Build and test
         working-directory: linux
-        run: ./bin/package
+        run: |
+          ./bin/build
+          dbus-run-session -- ./bin/test
 
-      - name: Sign artifact (minisign / Tauri key)
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Package .deb and .rpm
+        working-directory: linux
         run: |
           set -euo pipefail
-          ART="linux/build/typo-qt_${{ inputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
-          test -f "$ART"
-          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign Qt sideload artifacts" >&2
-            exit 1
-          fi
-          KEY="$RUNNER_TEMP/typo.minisign.key"
-          printf '%s\n' "$TAURI_SIGNING_PRIVATE_KEY" > "$KEY"
-          if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
-            minisign -S -s "$KEY" -m "$ART" -t "typo-qt ${{ inputs.version }}" <<< "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || \
-              minisign -S -s "$KEY" -m "$ART"
-          else
-            minisign -S -s "$KEY" -m "$ART"
-          fi
-          test -f "${ART}.sig"
-          mkdir -p linux-dist
-          cp "$ART" "${ART}.sig" linux-dist/
+          ./bin/package
+          mkdir -p ../linux-dist
+          cp build/typo-gui*.deb build/typo-gui*.rpm ../linux-dist/
+          ls -lh ../linux-dist
 
-      - name: Upload Qt artifacts
+      - name: Upload typo-gui packages
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.id }}
+          name: desktop-linux-gui
           path: linux-dist/*
           if-no-files-found: error
