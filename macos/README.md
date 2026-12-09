@@ -43,12 +43,12 @@ Debug builds are ad-hoc signed. Grant Accessibility to both **Typo** (overlay an
 
 ## Data
 
-| What | Where |
-|------|--------|
-| Access token, prompts, settings | CLI: `~/.config/typo/` (`auth.json`, `settings.json`) |
-| History | Typo Cloud via `typo history` (signed in) |
-| GUI-only prefs (indicator, launch at login, skipped sign-in, custom CLI path) | `UserDefaults` (`cc.yuler.typo.macos`) |
-| Logs | `~/Library/Logs/Typo/typo.log` |
+| What                                                                          | Where                                                 |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Access token, prompts, settings                                               | CLI: `~/.config/typo/` (`auth.json`, `settings.json`) |
+| History                                                                       | Typo Cloud via `typo history` (signed in)             |
+| GUI-only prefs (indicator, launch at login, skipped sign-in, custom CLI path) | `UserDefaults` (`cc.yuler.typo.macos`)                |
+| Logs                                                                          | `~/Library/Logs/Typo/typo.log`                        |
 
 ## Not yet
 
