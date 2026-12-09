@@ -29,6 +29,8 @@ pub struct Probe {
     pub env: Environment,
     pub distro: Distro,
     pub has: Box<dyn Fn(&str) -> bool>,
+    /// `None` on non-Linux (no DT_NEEDED for libxkbcommon). `Some(ok)` on Linux.
+    pub libxkbcommon: Option<bool>,
     pub ydotool_socket: bool,
     pub uinput_writable: bool,
     pub picker: String,
@@ -43,6 +45,7 @@ pub fn run(storage: &Storage, json: bool) -> Result<()> {
         env: Environment::current(),
         distro: Distro::current(),
         has: Box::new(desktop::has_program),
+        libxkbcommon: cfg!(target_os = "linux").then(libxkbcommon_present),
         ydotool_socket: desktop::ydotool_socket().exists(),
         uinput_writable: uinput_writable(),
         picker: settings.picker.clone(),
@@ -69,6 +72,25 @@ pub fn build(p: &Probe) -> Report {
     let hyprland = p.env.desktop.is_hyprland();
     let needs_ydotool = wayland && !hyprland;
     let mut checks = Vec::new();
+
+    if let Some(ok) = p.libxkbcommon {
+        let package = match pm {
+            PackageManager::Apt => "libxkbcommon0",
+            PackageManager::Zypper => "libxkbcommon0",
+            _ => "libxkbcommon",
+        };
+        checks.push(Check {
+            id: "libxkbcommon",
+            ok,
+            required: true,
+            detail: if ok {
+                "libxkbcommon found".into()
+            } else {
+                "Required shared library; without it typo cannot start".into()
+            },
+            fix: (!ok).then(|| install(package)).flatten(),
+        });
+    }
 
     if wayland {
         let ok = (p.has)("wl-copy") && (p.has)("wl-paste");
@@ -214,6 +236,26 @@ fn uinput_writable() -> bool {
         .is_ok()
 }
 
+fn libxkbcommon_present() -> bool {
+    if let Ok(output) = std::process::Command::new("ldconfig").arg("-p").output() {
+        let text = String::from_utf8_lossy(&output.stdout);
+        if text.contains("libxkbcommon.so") {
+            return true;
+        }
+    }
+
+    [
+        "/usr/lib/libxkbcommon.so.0",
+        "/usr/lib64/libxkbcommon.so.0",
+        "/usr/lib/x86_64-linux-gnu/libxkbcommon.so.0",
+        "/usr/lib/aarch64-linux-gnu/libxkbcommon.so.0",
+        "/lib/x86_64-linux-gnu/libxkbcommon.so.0",
+        "/lib/aarch64-linux-gnu/libxkbcommon.so.0",
+    ]
+    .iter()
+    .any(|path| std::path::Path::new(path).exists())
+}
+
 fn print_human(report: &Report) {
     let session = serde_json::to_value(report.session)
         .ok()
@@ -249,6 +291,7 @@ mod tests {
             env: Environment::from_vars(|k| vars.iter().find(|(key, _)| *key == k).map(|(_, v)| v.to_string())),
             distro: Distro::from_os_release("ID=ubuntu\nID_LIKE=debian\n"),
             has: Box::new(move |p| programs.contains(&p)),
+            libxkbcommon: Some(true),
             ydotool_socket: false,
             uinput_writable: false,
             picker: "typo-gui --pick -p {prompt}".into(),
@@ -299,5 +342,23 @@ mod tests {
         assert!(check(&report, "wl-clipboard").is_none());
         assert!(check(&report, "ydotool").is_none());
         assert!(check(&report, "notifications").is_some());
+    }
+
+    #[test]
+    fn missing_libxkbcommon_is_required_with_apt_fix() {
+        let mut p = probe(&[("DISPLAY", ":0")], &[]);
+        p.libxkbcommon = Some(false);
+        let report = build(&p);
+        let lib = check(&report, "libxkbcommon").unwrap();
+        assert!(!lib.ok && lib.required);
+        assert_eq!(lib.fix.as_deref(), Some("sudo apt install libxkbcommon0"));
+    }
+
+    #[test]
+    fn non_linux_skips_libxkbcommon_check() {
+        let mut p = probe(&[("DISPLAY", ":0")], &[]);
+        p.libxkbcommon = None;
+        let report = build(&p);
+        assert!(check(&report, "libxkbcommon").is_none());
     }
 }

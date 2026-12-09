@@ -6,7 +6,7 @@ pkgdesc='AI-powered text refinement CLI engine for typo'
 arch=('x86_64' 'aarch64')
 url='https://github.com/yuler/typo'
 license=('unknown')
-depends=('gcc-libs' 'glibc' 'libxkbcommon' 'xdotool')
+depends=('gcc-libs' 'glibc' 'libxkbcommon')
 makedepends=('cargo')
 optdepends=(
   'wl-clipboard: read the selection and write results on Wayland'

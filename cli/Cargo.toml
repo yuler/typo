@@ -16,11 +16,7 @@ clap = { version = "4", features = [
   "env"
 ] }
 dirs = "6"
-enigo = { version = "0.6.1", features = [
-  "wayland",
-  "xdo"
-] }
-get-selected-text = "0.1.6"
+enigo = { version = "0.6.1", features = ["wayland"] }
 hostname = "0.4"
 reqwest = { version = "0.12", default-features = false, features = [
   "json",
@@ -35,6 +31,11 @@ tokio = { version = "1", features = [
   "time",
   "io-util"
 ] }
+
+# Linux selection capture uses enigo 0.6 (x11rb) directly; this crate's Linux
+# path still pulls enigo 0.2 + libxdo, which breaks curl|sh installs.
+[target.'cfg(target_os = "macos")'.dependencies]
+get-selected-text = "0.1.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = "0.13"

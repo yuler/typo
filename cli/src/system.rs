@@ -517,6 +517,7 @@ fn hyprland_tap(mods: &str, key: &str) -> bool {
 // ---------- X11 / macOS / Windows ----------
 
 fn capture_non_wayland() -> Option<String> {
+    #[cfg(target_os = "macos")]
     if let Ok(text) = get_selected_text::get_selected_text() {
         if !text.trim().is_empty() {
             return Some(text);
