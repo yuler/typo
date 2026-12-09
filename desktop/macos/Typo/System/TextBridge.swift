@@ -37,8 +37,10 @@ enum TextBridge {
   }
 
   /// Selects `capture` again in an app that dropped its selection when Quick Pick took focus (WeChat 4.x).
-  /// The caret is left at one end of the lost selection, so extend backward, then forward, by its length.
-  /// Every attempt is checked with ⌘C; keys only move the caret, so a miss never edits text.
+  /// The caret is left at one end of the lost selection, so extend backward and forward by its length.
+  /// Both sides are checked with ⌘C before either is accepted.
+  /// Only a single matching side is selected again; if both sides match (adjacent duplicate) or neither
+  /// does, returns false. Keys only move the caret, so a miss never edits text.
   static func restoreSelection(_ capture: Capture) async -> Bool {
     let pasteboard = NSPasteboard.general
     let snapshot = PasteboardSnapshot(pasteboard)
@@ -52,17 +54,41 @@ enum TextBridge {
     }
     guard capture.text.count <= maxReselectLength else { return false }
 
-    for (extend, collapse) in [(kVK_LeftArrow, kVK_RightArrow), (kVK_RightArrow, kVK_LeftArrow)] {
-      for _ in 0..<capture.text.count {
-        Keystroke.press(extend, flags: .maskShift)
-        try? await Task.sleep(for: .milliseconds(2))
-      }
-      try? await Task.sleep(for: .milliseconds(60))
-      if await copySelection(pasteboard) == capture.text { return true }
-      Keystroke.press(collapse, flags: [])
-      try? await Task.sleep(for: .milliseconds(60))
+    // Probe backward (Shift-Left), check with Cmd-C, then collapse back to the caret.
+    await extendSelection(kVK_LeftArrow, by: capture.text.count)
+    let backwardMatches = await copySelection(pasteboard) == capture.text
+    await collapseSelection(kVK_RightArrow)
+
+    // Probe forward (Shift-Right) and check with Cmd-C.
+    await extendSelection(kVK_RightArrow, by: capture.text.count)
+    let forwardMatches = await copySelection(pasteboard) == capture.text
+
+    if backwardMatches, !forwardMatches {
+      // Only the backward side matched: collapse the forward probe and select backward again.
+      await collapseSelection(kVK_LeftArrow)
+      await extendSelection(kVK_LeftArrow, by: capture.text.count)
+      return true
     }
+    if forwardMatches, !backwardMatches {
+      // Only the forward side matched, and its selection is still in place.
+      return true
+    }
+    // Both sides match (e.g. hellohello) or neither does: the original side is unknown, so fall back.
+    await collapseSelection(kVK_LeftArrow)
     return false
+  }
+
+  private static func extendSelection(_ key: Int, by count: Int) async {
+    for _ in 0..<count {
+      Keystroke.press(key, flags: .maskShift)
+      try? await Task.sleep(for: .milliseconds(2))
+    }
+    try? await Task.sleep(for: .milliseconds(60))
+  }
+
+  private static func collapseSelection(_ key: Int) async {
+    Keystroke.press(key, flags: [])
+    try? await Task.sleep(for: .milliseconds(60))
   }
 
   /// Replaces the current selection with `text` by pasting it.
