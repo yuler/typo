@@ -21,8 +21,8 @@ Flickable {
   property bool copiedCode: false
 
   readonly property string hyprlandSnippet:
-    "bindd = CTRL SHIFT, X, Typo refine selection, exec, omarchy-shell -q typo refine\n"
-    + "bindd = CTRL SHIFT, SPACE, Typo quick pick, exec, omarchy-shell -q typo quickpick"
+    "o.bind(\"CTRL + SHIFT + X\", \"Typo: refine selection\", \"omarchy-shell -q typo refine\", { release = true })\n"
+    + "o.bind(\"CTRL + SHIFT + SLASH\", \"Typo: quick pick\", \"omarchy-shell -q typo quickpick\", { release = true })"
 
   readonly property string currentProvider: String((backend && backend.config && backend.config.ai_provider) || "typo")
 
@@ -627,7 +627,7 @@ Flickable {
 
       Text {
         Layout.fillWidth: true
-        text: "Add to ~/.config/hypr/bindings.conf:"
+        text: "Add to ~/.config/hypr/bindings.lua:"
         color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.6)
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
