@@ -41,6 +41,8 @@ New native clients live directly at the repository root (created when implementa
 - `windows/` — Windows native desktop client (.NET / native)
 - `ios/` — iOS native app (Swift)
 
+Desktop clients are UI shells over the `cli/` engine: selection capture, rewriting, paste, auth, config, prompts and history go through `typo … --json` (NDJSON events for long-running commands). Add missing capabilities to the CLI instead of reimplementing them in a client.
+
 ## Setup
 
 Follow [`.agents/skills/setup/SKILL.md`](.agents/skills/setup/SKILL.md) to bootstrap via mise (`mise install` + `mise run setup`). Tool versions come from `.mise.toml` (Node from `.nvmrc`, pnpm from `package.json#packageManager`, Ruby from `core/.ruby-version`). Rust for `desktop/` and `cli/` is installed separately via rustup.

@@ -2,9 +2,13 @@ mod ai;
 mod api;
 mod auth;
 mod cli;
+mod desktop;
+mod doctor;
 mod error;
 mod history;
+mod notify;
 mod output;
+mod pick;
 mod prompts;
 mod refine;
 mod slash_prompts;
@@ -43,6 +47,8 @@ async fn run(cli: Cli) -> Result<()> {
 
     match cli.command {
         Commands::Refine(args) => refine::run(&storage, &api, args, json).await,
+        Commands::Pick(args) => pick::run(&storage, &api, args, json).await,
+        Commands::Doctor => doctor::run(&storage, json),
 
         Commands::Auth { command } => match command {
             AuthCommands::Login { no_open } => auth::login(&storage, &api, no_open, json).await,

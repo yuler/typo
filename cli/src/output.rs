@@ -29,6 +29,12 @@ pub fn emit_json<T: Serialize>(value: &T) {
 }
 
 pub fn emit_error(err: &TypoError, json: bool) {
+    if matches!(err, TypoError::Cancelled) {
+        if json {
+            emit_json(&serde_json::json!({ "event": "cancelled" }));
+        }
+        return;
+    }
     if json {
         emit_json(&ErrorPayload {
             event: "error",

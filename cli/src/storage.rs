@@ -9,7 +9,41 @@ use crate::error::{Result, TypoError};
 
 pub const DEFAULT_GLOBAL_SHORTCUT: &str = "CommandOrControl+Shift+X";
 pub const DEFAULT_QUICK_PICK_SHORTCUT: &str = "CommandOrControl+Shift+Space";
+/// `{prompt}` is replaced with the shell-quoted context label (e.g. "Firefox · 3 lines").
+pub const DEFAULT_PICKER: &str = "typo-gui --pick -p {prompt}";
 const LEGACY_TAURI_IDENTIFIER: &str = "cc.yuler.typo";
+
+/// Where refine progress is reported while a selection is being rewritten.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StatusMode {
+    /// Omarchy status bar when available, desktop notifications otherwise.
+    #[default]
+    Auto,
+    Notify,
+    Off,
+}
+
+impl StatusMode {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            StatusMode::Auto => "auto",
+            StatusMode::Notify => "notify",
+            StatusMode::Off => "off",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Ok(StatusMode::Auto),
+            "notify" => Ok(StatusMode::Notify),
+            "off" => Ok(StatusMode::Off),
+            other => Err(TypoError::InvalidInput(format!(
+                "Invalid status '{other}'. Expected one of: auto, notify, off"
+            ))),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -74,6 +108,8 @@ pub struct Settings {
     pub global_shortcut: String,
     pub quick_pick_shortcut: String,
     pub locale: String,
+    pub picker: String,
+    pub status: StatusMode,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -92,7 +128,9 @@ impl Default for Settings {
             slash_prompts: Vec::new(),
             global_shortcut: DEFAULT_GLOBAL_SHORTCUT.to_string(),
             quick_pick_shortcut: DEFAULT_QUICK_PICK_SHORTCUT.to_string(),
-            locale: "en".to_string(),
+            locale: "auto".to_string(),
+            picker: DEFAULT_PICKER.to_string(),
+            status: StatusMode::Auto,
             extra: BTreeMap::new(),
         }
     }
@@ -112,6 +150,8 @@ impl Settings {
             "global_shortcut" => Value::String(self.global_shortcut.clone()),
             "quick_pick_shortcut" => Value::String(self.quick_pick_shortcut.clone()),
             "locale" => Value::String(self.locale.clone()),
+            "picker" => Value::String(self.picker.clone()),
+            "status" => Value::String(self.status.as_str().to_string()),
             other => {
                 if let Some(v) = self.extra.get(other) {
                     v.clone()
@@ -155,7 +195,18 @@ impl Settings {
                 self.quick_pick_shortcut = raw_value.to_string();
             }
             "locale" => {
-                self.locale = raw_value.to_string();
+                self.locale = raw_value.trim().to_string();
+            }
+            "picker" => {
+                let trimmed = raw_value.trim();
+                self.picker = if trimmed.is_empty() {
+                    DEFAULT_PICKER.to_string()
+                } else {
+                    trimmed.to_string()
+                };
+            }
+            "status" => {
+                self.status = StatusMode::parse(raw_value)?;
             }
             "slash_prompts" => {
                 let parsed: Vec<SlashPrompt> = serde_json::from_str(raw_value).map_err(|e| {
@@ -170,6 +221,25 @@ impl Settings {
             }
         }
         self.get_key(key)
+    }
+}
+
+/// Resolve the configured locale; `auto` follows LC_ALL / LC_MESSAGES / LANG.
+pub fn resolve_locale(configured: &str, env_var: impl Fn(&str) -> Option<String>) -> String {
+    let configured = configured.trim();
+    if !configured.is_empty() && !configured.eq_ignore_ascii_case("auto") {
+        return configured.to_string();
+    }
+    let system = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .find_map(|key| env_var(key).filter(|v| !v.is_empty() && v != "C" && v != "POSIX"))
+        .unwrap_or_default();
+    let tag = system.split(['.', '@']).next().unwrap_or("");
+    let language = tag.split(['_', '-']).next().unwrap_or("").to_ascii_lowercase();
+    match language.as_str() {
+        "" => "en".to_string(),
+        "zh" => "zh-CN".to_string(),
+        other => other.to_string(),
     }
 }
 
@@ -492,6 +562,43 @@ mod tests {
         let reloaded = storage.load_settings().unwrap();
         assert!(reloaded.copy_result);
         assert_eq!(reloaded.extra.get("custom_flag"), Some(&Value::from(42)));
+    }
+
+    #[test]
+    fn picker_and_status_keys() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.get_key("status").unwrap(), Value::from("auto"));
+        assert_eq!(settings.get_key("picker").unwrap(), Value::from(DEFAULT_PICKER));
+        assert_eq!(settings.get_key("locale").unwrap(), Value::from("auto"));
+
+        settings.set_key("status", "Notify").unwrap();
+        assert_eq!(settings.status, StatusMode::Notify);
+        assert!(settings.set_key("status", "loud").is_err());
+
+        settings.set_key("picker", "fuzzel --dmenu").unwrap();
+        assert_eq!(settings.picker, "fuzzel --dmenu");
+        settings.set_key("picker", "  ").unwrap();
+        assert_eq!(settings.picker, DEFAULT_PICKER);
+
+        let legacy: Settings = serde_json::from_str(r#"{"locale":"en"}"#).unwrap();
+        assert_eq!(legacy.status, StatusMode::Auto);
+        assert_eq!(legacy.picker, DEFAULT_PICKER);
+        assert_eq!(legacy.locale, "en");
+    }
+
+    #[test]
+    fn resolves_auto_locale_from_environment() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| {
+            move |key: &str| pairs.iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string())
+        };
+        assert_eq!(resolve_locale("auto", env(&[("LANG", "zh_CN.UTF-8")])), "zh-CN");
+        assert_eq!(
+            resolve_locale("auto", env(&[("LC_ALL", "de_DE.UTF-8"), ("LANG", "zh_CN.UTF-8")])),
+            "de"
+        );
+        assert_eq!(resolve_locale("auto", env(&[("LANG", "C")])), "en");
+        assert_eq!(resolve_locale("", env(&[])), "en");
+        assert_eq!(resolve_locale("zh-CN", env(&[("LANG", "en_US.UTF-8")])), "zh-CN");
     }
 
     #[test]

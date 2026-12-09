@@ -75,6 +75,26 @@ jobs:
           fi
           ls -lh dist/
 
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
+      - name: Package .deb and .rpm
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: cli
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          VERSION="${VERSION#v}"
+          cargo deb --no-build --no-strip --target ${{ matrix.target }} --deb-version "${VERSION}" --output ../dist/
+          cargo generate-rpm --target ${{ matrix.target }} --set-metadata "version = \"${VERSION}\"" --output ../dist/
+          cd ../dist
+          for pkg in *.deb *.rpm; do sha256sum "$pkg" > "$pkg.sha256"; done
+          ls -lh
+
       - name: Package Windows archive
         if: matrix.archive == 'zip'
         shell: pwsh

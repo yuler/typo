@@ -38,6 +38,9 @@ pub enum TypoError {
 
     #[error("Auth error: {0}")]
     Auth(String),
+
+    #[error("Cancelled")]
+    Cancelled,
 }
 
 impl TypoError {
@@ -55,6 +58,7 @@ impl TypoError {
             TypoError::Json(_) => "json_error",
             TypoError::System(_) => "system_error",
             TypoError::Auth(_) => "auth_error",
+            TypoError::Cancelled => "cancelled",
         }
     }
 
@@ -65,6 +69,7 @@ impl TypoError {
             TypoError::InvalidInput(_) | TypoError::Config(_) => 4,
             TypoError::UpgradeRequired(_) => 5,
             TypoError::RateLimited(_) => 6,
+            TypoError::Cancelled => 130,
             _ => 1,
         }
     }
