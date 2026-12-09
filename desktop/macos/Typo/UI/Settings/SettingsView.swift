@@ -144,12 +144,20 @@ struct GeneralTab: View {
       }
 
       Section {
-        Picker("Indicator:", selection: $preferences.indicatorMode) {
+        Picker(selection: $preferences.indicatorMode) {
           Text("Pinned · always visible").tag(IndicatorMode.pinned)
           Text("Auto · while working").tag(IndicatorMode.auto)
           Text("Silent · menu bar only").tag(IndicatorMode.silent)
+        } label: {
+          Text("Indicator:")
+            .onTapGesture {
+              guard NSEvent.modifierFlags.contains(.option) else { return }
+              let on = preferences.toggleForceNotchPreview()
+              PreviewToast.show(on ? "Notch preview on" : "Notch preview off")
+            }
         }
         .pickerStyle(.radioGroup)
+        .help("Option-click the label to preview the notch indicator on non-notched displays.")
       }
 
       Section {

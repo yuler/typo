@@ -27,6 +27,9 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 @Observable
 final class Preferences {
   @ObservationIgnored private let defaults: UserDefaults
+  /// KVO on the `forceNotchPreview` defaults key. Unlike `UserDefaults.didChangeNotification`,
+  /// KVO also fires when another process (for example `defaults write`) changes the key.
+  @ObservationIgnored private var forceNotchPreviewObservation: NSKeyValueObservation?
   /// The language the process started with, to tell whether a restart is pending.
   @ObservationIgnored private let launchLanguage: AppLanguage
 
@@ -40,6 +43,13 @@ final class Preferences {
 
   var indicatorMode: IndicatorMode {
     didSet { defaults.set(indicatorMode.rawValue, forKey: Key.indicatorMode) }
+  }
+
+  /// Hidden preview: draw the notch silhouette on displays without a physical notch.
+  /// Toggle via Option-click on Settings → Indicator, or:
+  /// `defaults write cc.yuler.typo.macos forceNotchPreview -bool true`
+  var forceNotchPreview: Bool {
+    didSet { defaults.set(forceNotchPreview, forKey: Key.forceNotchPreview) }
   }
 
   var language: AppLanguage {
@@ -87,16 +97,27 @@ final class Preferences {
       Key.autoSelectAll: true,
       Key.copyResult: false,
       Key.indicatorMode: IndicatorMode.auto.rawValue,
+      Key.forceNotchPreview: false,
     ])
     autoSelectAll = defaults.bool(forKey: Key.autoSelectAll)
     copyResult = defaults.bool(forKey: Key.copyResult)
     indicatorMode = IndicatorMode(rawValue: defaults.string(forKey: Key.indicatorMode) ?? "") ?? .auto
+    forceNotchPreview = defaults.bool(forKey: Key.forceNotchPreview)
     skippedSignIn = defaults.bool(forKey: Key.skippedSignIn)
     customCliPath = defaults.string(forKey: Key.customCliPath) ?? ""
     launchAtLogin = LaunchAtLogin.isEnabled
     let language = Self.currentLanguage(defaults)
     self.language = language
     launchLanguage = language
+
+    forceNotchPreviewObservation = defaults.observe(\.forceNotchPreview, options: [.new]) { [weak self] _, _ in
+      if Thread.isMainThread {
+        MainActor.assumeIsolated { self?.refreshForceNotchPreview() }
+      }
+      else {
+        Task { @MainActor in self?.refreshForceNotchPreview() }
+      }
+    }
   }
 
   func refreshLaunchAtLogin() {
@@ -104,10 +125,24 @@ final class Preferences {
     if launchAtLogin != enabled { launchAtLogin = enabled }
   }
 
+  /// Copy the stored `forceNotchPreview` value into memory, for example after an external `defaults write`.
+  func refreshForceNotchPreview() {
+    let value = defaults.bool(forKey: Key.forceNotchPreview)
+    if forceNotchPreview != value { forceNotchPreview = value }
+  }
+
+  /// Flip the hidden notch preview and return the new value.
+  @discardableResult
+  func toggleForceNotchPreview() -> Bool {
+    forceNotchPreview.toggle()
+    return forceNotchPreview
+  }
+
   private enum Key {
     static let autoSelectAll = "autoSelectAll"
     static let copyResult = "copyResult"
     static let indicatorMode = "indicatorMode"
+    static let forceNotchPreview = "forceNotchPreview"
     static let skippedSignIn = "skippedSignIn"
     static let customCliPath = "customCliPath"
     static let appleLanguages = "AppleLanguages"
@@ -128,4 +163,10 @@ final class Preferences {
       defaults.set([language.rawValue], forKey: Key.appleLanguages)
     }
   }
+}
+
+private extension UserDefaults {
+  /// Exposes the `forceNotchPreview` defaults key as a KVO-compliant key path.
+  /// The property name must match the defaults key for KVO to observe it.
+  @objc dynamic var forceNotchPreview: Bool { bool(forKey: "forceNotchPreview") }
 }
