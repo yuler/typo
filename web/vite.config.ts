@@ -11,10 +11,11 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 import { defineConfig } from 'vite'
+import { isPlainTextScriptPath } from './src/lib/plain-text-scripts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
-const installShPath = path.resolve(__dirname, 'public/install.sh')
+const publicDir = path.resolve(__dirname, 'public')
 
 function resolveAppVersion(): string {
   const fromEnv = process.env.TYPO_VERSION?.trim().replace(/^v/, '')
@@ -41,16 +42,31 @@ function resolveAppVersion(): string {
   return '0.0.0'
 }
 
-/** Serve /install.sh as text/plain so browsers render it instead of downloading. */
-function installShPlainText(): Plugin {
+function resolvePublicScript(urlPath: string): string | null {
+  const pathname = decodeURIComponent(urlPath.split(/[?#]/)[0] || '')
+  if (!pathname.startsWith('/') || !isPlainTextScriptPath(pathname))
+    return null
+
+  const filePath = path.resolve(publicDir, pathname.slice(1))
+  const rel = path.relative(publicDir, filePath)
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel))
+    return null
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
+    return null
+  return filePath
+}
+
+/** Serve public shell scripts as text/plain so browsers render them instead of downloading. */
+function publicScriptsPlainText(): Plugin {
   function attach(server: ViteDevServer | PreviewServer) {
     server.middlewares.use((req, res, next) => {
-      if (req.url?.split('?')[0] !== '/install.sh') {
+      const filePath = req.url ? resolvePublicScript(req.url) : null
+      if (!filePath) {
         next()
         return
       }
       try {
-        const body = fs.readFileSync(installShPath)
+        const body = fs.readFileSync(filePath)
         res.statusCode = 200
         res.setHeader('Content-Type', 'text/plain; charset=utf-8')
         res.setHeader('Content-Length', String(body.byteLength))
@@ -63,7 +79,7 @@ function installShPlainText(): Plugin {
   }
 
   return {
-    name: 'install-sh-plain-text',
+    name: 'public-scripts-plain-text',
     configureServer: attach,
     configurePreviewServer: attach,
   }
@@ -85,7 +101,7 @@ export default defineConfig({
     },
     react(),
     tailwindcss(),
-    installShPlainText(),
+    publicScriptsPlainText(),
   ],
   resolve: {
     alias: {
