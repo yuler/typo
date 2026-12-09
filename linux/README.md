@@ -1,124 +1,119 @@
-# Typo Linux (Qt)
+# typo-gui (Linux, Qt 6)
 
-Qt 6 + C++ + QML client for Omarchy / Hyprland. Lives at repo-root `linux/`
-(alongside `macos/` and the Vue + Tauri app in `desktop/`). The Tauri client
-remains the cross-platform product default and is untouched.
+`typo-gui` is the desktop window for the [`typo` CLI](../cli). Every action runs
+`typo --json …` and the window renders the result: Home, History, Prompts and
+Settings tabs, plus a small dmenu-style quick-pick panel (`typo-gui --pick`).
 
-Typo is a **selected-text AI helper**: capture a selection, rewrite it with Typo
-Cloud, paste it back. It is not a document editor.
+The CLI does the actual work (selection capture, AI calls, pasting, sign-in).
+There is no daemon and no tray: global shortcuts are bound by your desktop
+straight to the CLI, and this window opens on demand. A second launch raises the
+running window.
 
 ## Requirements
 
-- Qt 6: `qt6-base`, `qt6-declarative`, `qt6-wayland`
-- `xdg-desktop-portal` (+ a portal backend)
-- Wayland selection/paste helpers: `wl-clipboard`, `ydotool` (optional `copyq`)
+- Qt 6.4 or newer: Core, Gui, Network, Qml, Quick, QuickControls2, DBus
+- The `typo` CLI on `PATH` (package `typo-cli`), or `TYPO_CLI=/path/to/typo`
+- Optional: `xdg-desktop-portal` to follow the system colour scheme and accent
 
-## Build & test
+## Build, test and run
 
 ```sh
 cd linux
-./bin/test
-./build/typo
+./bin/build              # cmake configure + build into build/
+./bin/test               # QtTest suites + offscreen QML smoke test (fake CLI)
+./bin/package            # .deb, plus .rpm when rpmbuild is installed
+./build/typo-gui
 ```
 
-Or from the repo root: `mise run linux:test` / `mise run linux:dev`.
-
-`bin/test` configures a Release build and runs the offscreen Qt tests.
-
-## Run
+From the repo root: `mise run linux:build`, `linux:dev`, `linux:test`,
+`linux:package`, `linux:clean`.
 
 ```sh
-./build/typo                 # resident background app
-./build/typo --settings      # open settings
-./build/typo --selection     # capture selection → cloud rewrite → paste
-./build/typo --quick-pick    # capture selection → Quick Pick slash menu
-./build/typo --version
-./build/typo --help
+typo-gui                         # open the window (or raise the running one)
+typo-gui --pick -p "Firefox"     # read lines on stdin, print the chosen one
+typo-gui --version
 ```
 
-A second invocation talks to the already-running instance (single-instance socket).
+## Shortcuts
 
-## Hyprland binds (recommended on Wayland)
+Bind these in your desktop; Settings → Shortcuts shows the same snippets and,
+on GNOME, can add them for you through `gsettings`.
 
-In-process global shortcuts use the XDG GlobalShortcuts portal when available, but
-on Hyprland they are often flaky. Prefer CLI binds:
+| Action | Command | Default keys |
+| --- | --- | --- |
+| Refine the selection | `typo refine -s -p` | Ctrl+Shift+X |
+| Quick pick a prompt | `typo pick` | Ctrl+Shift+/ |
+
+Hyprland (`~/.config/hypr/bindings.lua` on Omarchy, or `hyprland.conf`):
+
+```lua
+o.bind("CTRL + SHIFT + X", "Typo: refine selection", "typo refine -s -p", { release = true })
+o.bind("CTRL + SHIFT + SLASH", "Typo: quick pick", "typo pick", { release = true })
+```
 
 ```ini
-# hyprland.conf / hyprland.lua equivalent
-exec-once = typo
-bind = CTRL SHIFT, X, exec, typo --selection
-bind = CTRL SHIFT, SPACE, exec, typo --quick-pick
+bind = CTRL SHIFT, X, exec, typo refine -s -p
+bind = CTRL SHIFT, SLASH, exec, typo pick
+windowrule = float, class:^(typo-pick)$
 ```
 
-Default in-app shortcut strings match the Tauri client: `Ctrl+Shift+X` and
-`Ctrl+Shift+Space`.
+## Quick pick (`--pick`)
 
-### Window rules (frameless popovers)
+`typo pick` runs the configured picker, `typo-gui --pick -p {prompt}` by
+default. It speaks the dmenu protocol: one choice per stdin line, the chosen
+line (or the typed text) on stdout, exit 0 on a choice and 1 on Esc or focus
+loss. Pick mode never calls the CLI and never touches the single-instance
+socket. Its Wayland app id is `typo-pick`.
 
-```ini
-windowrulev2 = float, class:^(typo)$
-windowrulev2 = pin, title:^(Typo)$
-windowrulev2 = noborder, title:^(Typo)$
-windowrulev2 = float, title:^(Typo Quick Pick)$
-windowrulev2 = pin, title:^(Typo Quick Pick)$
+Keys: Up/Down, Tab, Ctrl+J/K to move; Enter to choose; Esc to cancel. Matches
+on the prompt key come first, case-insensitive.
+
+## Window
+
+- Keys: `1`–`4` switch tabs, `?` shows every shortcut, `q`/Esc closes. Lists
+  use `j`/`k`; History adds `g`/`G`, `/`, Tab, `y` and `dd`; Prompts adds
+  `n`, `e`, `o`, `dd` and Ctrl+S.
+- Settings are read with `typo config list` and written with `typo config set`.
+  The window watches `settings.json`, so edits made in `$EDITOR` or by the CLI
+  show up live.
+- "Open in $EDITOR" uses `$VISUAL`, then `$EDITOR`, inside `xdg-terminal-exec`
+  or `$TERMINAL`, and falls back to `xdg-open`.
+- Native decorations everywhere except GNOME, where the tab bar is the title bar.
+- Colours and accent follow the desktop portal (`color-scheme`, `accent-color`),
+  falling back to the Qt palette. Fonts and sizes follow the system font.
+- English and Simplified Chinese; `auto` follows `LC_ALL`, `LC_MESSAGES`, `LANG`.
+
+Environment overrides, mostly for development:
+
+| Variable | Effect |
+| --- | --- |
+| `TYPO_CLI` | Path (or name on `PATH`) of the `typo` binary |
+| `TYPO_GUI_COLOR_SCHEME` | `dark` or `light`, ignoring the portal |
+| `TYPO_GUI_FRAMELESS` | `1` or `0`, overriding the GNOME detection |
+| `TYPO_GUI_REDUCED_MOTION` | `1` disables animations |
+
+## Layout
+
+```
+linux/
+├── CMakeLists.txt       # typo-gui, typo_gui_core, tests, install + CPack
+├── bin/                 # build, test, package
+├── data/                # .desktop files and the icon
+├── pkgbuild/PKGBUILD    # Arch package (typo-gui), built from the release tarball
+├── src/                 # C++ models and helpers
+│   ├── qml/             # Main window, pages, PickWindow, component set
+│   └── i18n/zh-CN.json
+└── tests/               # fake-typo script, QtTest suites, QML smoke test
 ```
 
-## Cloud API (v1)
+## Packaging
 
-Only Typo Cloud (`https://app.typo.yuler.cc`) is implemented:
-
-- `POST /api/v1/device/authorization` / `POST /api/v1/device/token` — device login
-- `POST /api/v1/completions` — rewrite
-- `GET /api/v1/default_prompt`, `GET /api/v1/slash_prompts` — sync when signed in
-- `DELETE /api/v1/session`, heartbeat
-
-Ollama and DeepSeek are intentionally deferred.
-
-## Theming & i18n
-
-- Follows system dark/light and GNOME/Omarchy text scaling (portal), same approach as omawrite.
-- Material Quick Controls; no hardcoded zinc palette.
-- English source strings + `zh-CN` catalog; follows `~/.config/omarchy/language` when present.
-
-## Packaging (omarchy-pkgs ready)
-
-See `pkgbuild/PKGBUILD`, `pkgbuild/typo.desktop`, and `pkgbuild/typo.svg`.
-
-Depends: `qt6-base`, `qt6-declarative`, `qt6-wayland`, `xdg-desktop-portal`,
-`wl-clipboard`, `ydotool`.
-
-## Wayland selection / paste
-
-Port of the Tauri Linux strategy (logic only):
-
-1. Write a clipboard sentinel, simulate Ctrl+C with `ydotool` (keycode chord), reject stale clipboard.
-2. Fall back to `wl-paste --primary`.
-3. Paste via `copyq paste` or `ydotool` Ctrl+V, restoring the previous clipboard.
-
-## CI
-
-Repo workflow: `.github/workflows/linux-ci.yml` (Arch container, path-filtered to
-`linux/**`). `desktop-release.yml` builds Qt artifacts alongside Tauri.
-
-## In-app updater (sideload)
-
-Sideload/direct-download builds check the shared Tauri feed:
-
-`https://github.com/yuler/typo/releases/latest/download/latest.json`
-
-looking for `linux-x86_64-qt` / `linux-aarch64-qt`. The archive is
-**minisign**-verified with the same public key as the Tauri desktop, then
-extracted under `~/.local/share/typo/sideload/` and relaunched.
-
-Requirements for applying an update: `minisign`, `tar`.
-
-Managed installs (`/usr/...`, pacman, omarchy-pkgs) skip the in-app updater.
-
-Package a release tarball:
-
-```sh
-./bin/package
-minisign -S -s /path/to/typo.key -m build/typo-qt_*_linux_*.tar.gz
-```
-
-See `docs/updater-feed.md` for feed keys and release wiring.
+- `cmake --install` puts `bin/typo-gui`, `share/applications/typo-gui.desktop`,
+  `typo-pick.desktop` and `share/icons/hicolor/scalable/apps/typo.svg` under the
+  prefix.
+- `./bin/package` builds the `.deb` and `.rpm` with CPack. They depend on
+  `typo-cli` and the Qt 6 QML runtime modules.
+- `pkgbuild/PKGBUILD` builds `typo-gui` for Arch from the GitHub release tarball.
+- CI: `.github/workflows/linux-ci.yml` builds and tests on Ubuntu 24.04 (Qt 6.4)
+  and Arch (latest Qt). `desktop-release.yml` attaches the `.deb` and `.rpm` to
+  each release.

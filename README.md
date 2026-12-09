@@ -36,7 +36,7 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 ├── core/                # Rails 8 API
 ├── cli/                 # Standalone Rust CLI
 ├── desktop/             # Tauri + Vue 3 desktop app
-├── linux/               # Qt 6 Linux desktop client (Omarchy / Hyprland)
+├── linux/               # typo-gui: Qt 6 Linux window over the typo CLI
 ├── macos/               # SwiftUI macOS menu bar app
 ├── web/                 # React + Base UI + Tailwind CSS web app (Vite)
 ├── plugins/             # Platform/environment plugins (e.g. omarchy)
@@ -67,7 +67,7 @@ Run `mise tasks` to see all available tasks. Common entry points:
 
 ```bash
 mise run desktop:dev   # Tauri desktop app
-mise run linux:dev     # Qt Linux desktop app
+mise run linux:dev     # typo-gui, the Qt Linux window
 mise run web:dev       # React + Base UI web app
 mise run core:dev      # Rails API backend
 mise run cli:run -- --help

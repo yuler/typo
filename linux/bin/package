@@ -1,23 +1,8 @@
 #!/bin/bash
-# Build a sideload tarball for the Qt Linux updater feed.
+# Build typo-gui and produce .deb (and .rpm when rpmbuild is installed) with CPack.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 "$root/bin/build"
-version="$(grep -E '^project\(typo VERSION' "$root/CMakeLists.txt" | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
-arch="$(uname -m)"
-case "$arch" in
-  x86_64|amd64) arch_key=x86_64 ;;
-  aarch64|arm64) arch_key=aarch64 ;;
-  *) arch_key="$arch" ;;
-esac
-stage="$root/build/package/typo-qt"
-rm -rf "$root/build/package"
-mkdir -p "$stage"
-install -Dm755 "$root/build/typo" "$stage/typo"
-install -Dm644 "$root/pkgbuild/typo.desktop" "$stage/typo.desktop"
-install -Dm644 "$root/pkgbuild/typo.svg" "$stage/typo.svg"
-install -Dm644 "$root/README.md" "$stage/README.md"
-tarball="$root/build/typo-qt_${version}_linux_${arch_key}.tar.gz"
-tar -C "$root/build/package" -czf "$tarball" typo-qt
-echo "Wrote $tarball"
-echo "Sign with: minisign -S -s /path/to/typo.key -m $tarball"
+cd "$root/build"
+cpack "$@"
+ls -1 "$root/build"/typo-gui*.{deb,rpm} 2>/dev/null || true

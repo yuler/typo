@@ -124,27 +124,27 @@ run = "./scripts/ubuntu-shortcut.sh"
 description = "Configure Ubuntu custom shortcuts for local debug build"
 run = "./scripts/ubuntu-shortcut.sh --dev"
 
-# Linux (Qt 6 / Omarchy)
+# Linux (Qt 6 typo-gui, a window over the typo CLI)
 [tasks."linux:build"]
-description = "Build the Linux Qt desktop app"
+description = "Build typo-gui, the Linux Qt desktop window"
 run = "./linux/bin/build"
 
 [tasks."linux:dev"]
-description = "Build and run the Linux Qt desktop app"
+description = "Build and run typo-gui"
 depends = [ "linux:build" ]
 env = { QT_LOGGING_RULES = "qt.qpa.services.warning=false" }
-run = "./linux/build/typo --settings"
+run = "./linux/build/typo-gui"
 
 [tasks."linux:test"]
-description = "Run Linux Qt desktop app tests"
+description = "Run typo-gui tests (QtTest + offscreen QML smoke test)"
 run = "./linux/bin/test"
 
 [tasks."linux:package"]
-description = "Package a sideload tarball for the Linux Qt desktop app"
+description = "Build typo-gui .deb/.rpm packages with CPack"
 run = "./linux/bin/package"
 
 [tasks."linux:clean"]
-description = "Clean Linux Qt desktop app build artifacts"
+description = "Clean typo-gui build artifacts"
 run = "rm -rf linux/build"
 
 # Web (React + Base UI)

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Typo
+GenericName=Selected-text AI helper
+GenericName[zh_CN]=选中文本 AI 助手
+Comment=History, prompts and settings for typo
+Comment[zh_CN]=typo 的历史、提示词与设置
+Exec=typo-gui
+Icon=typo
+Terminal=false
+Categories=Utility;Office;
+Keywords=ai;writing;typo;rewrite;refine;
+StartupWMClass=typo-gui
+SingleMainWindow=true
