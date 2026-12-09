@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use enigo::Keyboard;
 
+use crate::desktop::{self, Desktop, Environment};
 use crate::error::{Result, TypoError};
 
 /// Sentinel written before simulated Ctrl+C so we can tell "copy failed,
@@ -19,78 +20,55 @@ const KEY_LEFTSHIFT: u16 = 42;
 const KEY_LEFTALT: u16 = 56;
 const KEY_LEFTMETA: u16 = 125;
 
-pub fn in_linux_wayland() -> bool {
-    if !cfg!(target_os = "linux") {
-        return false;
-    }
-    let wayland_display = std::env::var_os("WAYLAND_DISPLAY").is_some();
-    let session_type = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
-    wayland_display || session_type.eq_ignore_ascii_case("wayland")
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PasteOutcome {
+    Pasted,
+    /// No way to simulate Ctrl+V here: the result was left on the clipboard instead.
+    Copied,
 }
 
-pub fn on_hyprland() -> bool {
-    std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some()
-}
-
-pub fn on_omarchy() -> bool {
-    on_hyprland() && std::env::var_os("OMARCHY_PATH").is_some()
-}
-
-pub fn notify_omarchy_status(status: &str) {
-    if !on_omarchy() {
-        return;
-    }
-    let _ = Command::new("omarchy-shell")
-        .args(["-q", "typo", "setStatus", status])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+/// Window that had focus when typo was triggered, so it can be refocused after a picker.
+#[derive(Debug, Clone, Default)]
+pub struct FocusedWindow {
+    pub app: Option<String>,
+    id: Option<String>,
 }
 
 pub fn capture_selection(autoselect: bool) -> Result<String> {
-    if in_linux_wayland() {
-        if let Some(text) = get_selected_text_wayland() {
-            if !text.trim().is_empty() {
-                return Ok(text);
-            }
+    let env = Environment::current();
+    if env.is_wayland() {
+        if let Some(text) = capture_wayland(&env) {
+            return Ok(text);
         }
-        if autoselect {
-            let _ = wayland_select_all_shortcut();
+        if autoselect && can_inject_keys(&env) && select_all_wayland(&env) {
             std::thread::sleep(Duration::from_millis(80));
-            if let Some(text) = get_selected_text_wayland() {
-                if !text.trim().is_empty() {
-                    return Ok(text);
-                }
+            if let Some(text) = capture_wayland(&env) {
+                return Ok(text);
             }
         }
         return Err(TypoError::EmptySelection);
     }
 
-    if let Some(text) = get_selected_text_non_wayland() {
-        if !text.trim().is_empty() {
+    if let Some(text) = capture_non_wayland() {
+        return Ok(text);
+    }
+    if autoselect && enigo_select_all().is_ok() {
+        std::thread::sleep(Duration::from_millis(80));
+        if let Some(text) = capture_non_wayland() {
             return Ok(text);
         }
     }
-
-    if autoselect {
-        let _ = enigo_select_all();
-        std::thread::sleep(Duration::from_millis(80));
-        if let Some(text) = get_selected_text_non_wayland() {
-            if !text.trim().is_empty() {
-                return Ok(text);
-            }
-        }
-    }
-
     Err(TypoError::EmptySelection)
 }
 
 pub fn copy_to_clipboard(text: &str) -> Result<()> {
-    if in_linux_wayland() {
+    if Environment::current().is_wayland() {
         if wl_copy_text(text) {
             return Ok(());
         }
-        return Err(TypoError::System("Failed to write clipboard via wl-copy".into()));
+        return Err(TypoError::System(
+            "Failed to write clipboard via wl-copy (is wl-clipboard installed?)".into(),
+        ));
     }
 
     let mut clipboard =
@@ -100,63 +78,129 @@ pub fn copy_to_clipboard(text: &str) -> Result<()> {
         .map_err(|e| TypoError::System(e.to_string()))
 }
 
-pub fn paste_text(text: &str) -> Result<()> {
-    if in_linux_wayland() {
-        return paste_text_wayland(text);
+pub fn paste_text(text: &str) -> Result<PasteOutcome> {
+    let env = Environment::current();
+    if env.is_wayland() {
+        return paste_wayland(&env, text);
     }
 
     let mut clipboard =
         arboard::Clipboard::new().map_err(|e| TypoError::System(e.to_string()))?;
     let previous = clipboard.get_text().ok();
-
     clipboard
         .set_text(text.to_string())
         .map_err(|e| TypoError::System(e.to_string()))?;
 
     std::thread::sleep(Duration::from_millis(50));
-    enigo_paste().map_err(TypoError::System)?;
+    if enigo_paste().is_err() {
+        return Ok(PasteOutcome::Copied);
+    }
     std::thread::sleep(Duration::from_millis(50));
 
     if let Some(prev) = previous.filter(|s| !s.is_empty()) {
         let _ = clipboard.set_text(prev);
     }
-
-    Ok(())
+    Ok(PasteOutcome::Pasted)
 }
 
-fn paste_text_wayland(text: &str) -> Result<()> {
-    let xwayland = focused_xwayland();
-    let previous = read_clipboard_wayland(xwayland);
-
-    if !wl_copy_text(text) {
-        return Err(TypoError::System("Failed to write clipboard via wl-copy".into()));
+/// Whether typo can simulate key presses (Ctrl+C / Ctrl+V) in the focused window.
+pub fn can_inject_keys(env: &Environment) -> bool {
+    if !env.is_wayland() {
+        return true;
     }
-
-    std::thread::sleep(Duration::from_millis(50));
-
-    let pasted = copyq_paste() || ydotool_paste_shortcut() || enigo_paste().is_ok();
-    if !pasted {
-        return Err(TypoError::System(
-            "Failed to trigger paste shortcut (copyq/ydotool/enigo)".into(),
-        ));
-    }
-
-    std::thread::sleep(Duration::from_millis(80));
-
-    if let Some(prev) = previous.filter(|s| !s.is_empty()) {
-        let _ = wl_copy_text(&prev);
-    }
-
-    Ok(())
+    env.desktop.is_hyprland() || desktop::ydotool_ready()
 }
 
-fn get_selected_text_wayland() -> Option<String> {
-    let xwayland = focused_xwayland();
+pub fn focused_window(env: &Environment) -> FocusedWindow {
+    match env.desktop {
+        Desktop::Omarchy | Desktop::Hyprland => {
+            let Some(window) = hyprland_active_window() else {
+                return FocusedWindow::default();
+            };
+            FocusedWindow {
+                app: window
+                    .get("class")
+                    .and_then(|v| v.as_str())
+                    .map(display_app_name),
+                id: window.get("address").and_then(|v| v.as_str()).map(String::from),
+            }
+        }
+        Desktop::Sway => {
+            let Some(node) = sway_focused_node() else {
+                return FocusedWindow::default();
+            };
+            let app = node
+                .get("app_id")
+                .and_then(|v| v.as_str())
+                .or_else(|| {
+                    node.pointer("/window_properties/class")
+                        .and_then(|v| v.as_str())
+                })
+                .map(display_app_name);
+            FocusedWindow {
+                app,
+                id: node.get("id").and_then(|v| v.as_i64()).map(|id| id.to_string()),
+            }
+        }
+        _ => FocusedWindow::default(),
+    }
+}
+
+pub fn refocus(env: &Environment, window: &FocusedWindow) {
+    let Some(id) = window.id.as_deref() else {
+        return;
+    };
+    match env.desktop {
+        Desktop::Omarchy | Desktop::Hyprland => {
+            let lua = format!("hl.dispatch(hl.dsp.focus({{ window = \"address:{id}\" }}))");
+            if !hyprctl_repl(&lua) {
+                let _ = quiet(Command::new("hyprctl").args([
+                    "dispatch",
+                    "focuswindow",
+                    &format!("address:{id}"),
+                ]));
+            }
+        }
+        Desktop::Sway => {
+            let _ = quiet(Command::new("swaymsg").arg(format!("[con_id={id}] focus")));
+        }
+        _ => {}
+    }
+}
+
+/// "org.gnome.TextEditor" → "TextEditor", "firefox" → "Firefox".
+fn display_app_name(class: &str) -> String {
+    let base = class.rsplit('.').next().unwrap_or(class);
+    let mut chars = base.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => class.to_string(),
+    }
+}
+
+// ---------- Wayland ----------
+
+fn capture_wayland(env: &Environment) -> Option<String> {
+    if can_inject_keys(env) {
+        if let Some(text) = copy_selection_via_shortcut(env) {
+            return Some(text);
+        }
+    }
+    if let Some(text) = wl_paste_args(&["--primary", "--no-newline", "--type", "text"]) {
+        if !text.trim().is_empty() {
+            return Some(text);
+        }
+    }
+    copyq_selection()
+}
+
+fn copy_selection_via_shortcut(env: &Environment) -> Option<String> {
+    let xwayland = focused_xwayland(env);
     let previous_clipboard = read_clipboard_wayland(xwayland);
     let _ = wl_copy_text(SELECTION_CLIPBOARD_SENTINEL);
     std::thread::sleep(Duration::from_millis(40));
 
-    let copied = if ydotool_copy_shortcut() {
+    let copied = if copy_shortcut(env) {
         read_copied_text_after_shortcut(xwayland, Duration::from_millis(1000))
     } else {
         None
@@ -166,50 +210,108 @@ fn get_selected_text_wayland() -> Option<String> {
         let _ = wl_copy_text(previous);
     }
 
-    if let Some(text) = copied.filter(|t| t != SELECTION_CLIPBOARD_SENTINEL) {
-        return Some(text);
-    }
-
-    if let Some(text) = copyq_selection() {
-        return Some(text);
-    }
-
-    None
+    copied.filter(|t| t != SELECTION_CLIPBOARD_SENTINEL && !t.trim().is_empty())
 }
 
-fn get_selected_text_non_wayland() -> Option<String> {
-    if let Ok(text) = get_selected_text::get_selected_text() {
-        if !text.trim().is_empty() {
-            return Some(text);
+fn paste_wayland(env: &Environment, text: &str) -> Result<PasteOutcome> {
+    let xwayland = focused_xwayland(env);
+    let previous = read_clipboard_wayland(xwayland);
+
+    if !wl_copy_text(text) {
+        return Err(TypoError::System(
+            "Failed to write clipboard via wl-copy (is wl-clipboard installed?)".into(),
+        ));
+    }
+
+    std::thread::sleep(Duration::from_millis(50));
+
+    let pasted = copyq_paste() || (can_inject_keys(env) && paste_shortcut(env));
+    if !pasted {
+        return Ok(PasteOutcome::Copied);
+    }
+
+    std::thread::sleep(Duration::from_millis(80));
+
+    if let Some(prev) = previous.filter(|s| !s.is_empty()) {
+        let _ = wl_copy_text(&prev);
+    }
+
+    Ok(PasteOutcome::Pasted)
+}
+
+fn copy_shortcut(env: &Environment) -> bool {
+    let ydotool = desktop::ydotool_ready();
+    if ydotool {
+        ydotool_release_modifiers();
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    if env.desktop == Desktop::Omarchy && ydotool && omarchy_super_shortcut(KEY_C) {
+        return true;
+    }
+
+    let terminal = focused_terminal(env);
+    if env.desktop.is_hyprland() {
+        let mods = if terminal { "CTRL + SHIFT" } else { "CTRL" };
+        if hyprland_tap(mods, "C") {
+            return true;
         }
     }
 
-    let mut clipboard = arboard::Clipboard::new().ok()?;
-    let previous = clipboard.get_text().ok();
-    let _ = clipboard.set_text(SELECTION_CLIPBOARD_SENTINEL.to_string());
+    if !ydotool {
+        return false;
+    }
+    let chord: &[(u16, u8)] = if terminal {
+        &[
+            (KEY_LEFTCTRL, 1),
+            (KEY_LEFTSHIFT, 1),
+            (KEY_C, 1),
+            (KEY_C, 0),
+            (KEY_LEFTSHIFT, 0),
+            (KEY_LEFTCTRL, 0),
+        ]
+    } else {
+        &[(KEY_LEFTCTRL, 1), (KEY_C, 1), (KEY_C, 0), (KEY_LEFTCTRL, 0)]
+    };
+    ydotool_chord(chord) || ydotool_key(&["CTRL+c"])
+}
 
-    if enigo_copy().is_err() {
-        if let Some(prev) = previous {
-            let _ = clipboard.set_text(prev);
-        }
-        return None;
+fn paste_shortcut(env: &Environment) -> bool {
+    let ydotool = desktop::ydotool_ready();
+    if ydotool {
+        ydotool_release_modifiers();
     }
 
-    std::thread::sleep(Duration::from_millis(100));
-    let copied = clipboard.get_text().ok();
-
-    if let Some(prev) = previous {
-        let _ = clipboard.set_text(prev);
+    if env.desktop == Desktop::Omarchy && ydotool && omarchy_super_shortcut(KEY_V) {
+        return true;
+    }
+    if env.desktop.is_hyprland() && hyprland_tap("CTRL", "V") {
+        return true;
     }
 
-    copied.filter(|t| !t.is_empty() && t != SELECTION_CLIPBOARD_SENTINEL)
+    ydotool
+        && (ydotool_chord(&[(KEY_LEFTCTRL, 1), (KEY_V, 1), (KEY_V, 0), (KEY_LEFTCTRL, 0)])
+            || ydotool_key(&["CTRL+v"]))
+}
+
+fn select_all_wayland(env: &Environment) -> bool {
+    let ydotool = desktop::ydotool_ready();
+    if ydotool {
+        ydotool_release_modifiers();
+    }
+    if env.desktop.is_hyprland() && hyprland_tap("CTRL", "A") {
+        return true;
+    }
+    ydotool
+        && (ydotool_chord(&[(KEY_LEFTCTRL, 1), (KEY_A, 1), (KEY_A, 0), (KEY_LEFTCTRL, 0)])
+            || ydotool_key(&["CTRL+a"]))
 }
 
 fn read_clipboard_wayland(xwayland: bool) -> Option<String> {
     if xwayland {
         x11_clipboard_text(Duration::from_millis(200))
     } else {
-        wl_paste_clipboard()
+        wl_paste_args(&["--no-newline", "--type", "text"])
     }
 }
 
@@ -224,48 +326,6 @@ fn read_copied_text_after_shortcut(xwayland: bool, budget: Duration) -> Option<S
         std::thread::sleep(Duration::from_millis(40));
     }
     None
-}
-
-fn new_enigo() -> std::result::Result<(enigo::Enigo, enigo::Key), String> {
-    let mut enigo =
-        enigo::Enigo::new(&enigo::Settings::default()).map_err(|e| e.to_string())?;
-    let modifier = if cfg!(target_os = "macos") {
-        enigo::Key::Meta
-    } else {
-        enigo::Key::Control
-    };
-
-    let _ = enigo.key(enigo::Key::Control, enigo::Direction::Release);
-    let _ = enigo.key(enigo::Key::Alt, enigo::Direction::Release);
-    let _ = enigo.key(enigo::Key::Shift, enigo::Direction::Release);
-    let _ = enigo.key(enigo::Key::Space, enigo::Direction::Release);
-    let _ = enigo.key(enigo::Key::Tab, enigo::Direction::Release);
-
-    Ok((enigo, modifier))
-}
-
-fn enigo_copy() -> std::result::Result<(), String> {
-    let (mut enigo, modifier) = new_enigo()?;
-    let _ = enigo.key(modifier, enigo::Direction::Press);
-    let _ = enigo.key(enigo::Key::Unicode('c'), enigo::Direction::Click);
-    let _ = enigo.key(modifier, enigo::Direction::Release);
-    Ok(())
-}
-
-fn enigo_paste() -> std::result::Result<(), String> {
-    let (mut enigo, modifier) = new_enigo()?;
-    let _ = enigo.key(modifier, enigo::Direction::Press);
-    let _ = enigo.key(enigo::Key::Unicode('v'), enigo::Direction::Click);
-    let _ = enigo.key(modifier, enigo::Direction::Release);
-    Ok(())
-}
-
-fn enigo_select_all() -> std::result::Result<(), String> {
-    let (mut enigo, modifier) = new_enigo()?;
-    let _ = enigo.key(modifier, enigo::Direction::Press);
-    let _ = enigo.key(enigo::Key::Unicode('a'), enigo::Direction::Click);
-    let _ = enigo.key(modifier, enigo::Direction::Release);
-    Ok(())
 }
 
 fn wl_paste_args(args: &[&str]) -> Option<String> {
@@ -287,10 +347,6 @@ fn wl_paste_args(args: &[&str]) -> Option<String> {
     None
 }
 
-fn wl_paste_clipboard() -> Option<String> {
-    wl_paste_args(&["--no-newline", "--type", "text"])
-}
-
 fn wl_copy_text(text: &str) -> bool {
     let mut child = match Command::new("wl-copy")
         .stdin(Stdio::piped())
@@ -307,6 +363,222 @@ fn wl_copy_text(text: &str) -> bool {
     }
 
     child.wait().map(|s| s.success()).unwrap_or(false)
+}
+
+fn copyq_selection() -> Option<String> {
+    if !desktop::has_program("copyq") {
+        return None;
+    }
+    let _ = quiet(Command::new("copyq").arg("--start-server"));
+    let output = Command::new("copyq")
+        .args(["selection", "text/plain"])
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout).to_string();
+    (output.status.success() && !text.trim().is_empty()).then_some(text)
+}
+
+fn copyq_paste() -> bool {
+    desktop::has_program("copyq") && quiet(Command::new("copyq").arg("paste"))
+}
+
+// ---------- Window info ----------
+
+fn hyprland_active_window() -> Option<serde_json::Value> {
+    let output = Command::new("hyprctl")
+        .args(["activewindow", "-j"])
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&output.stdout).ok()
+}
+
+fn sway_focused_node() -> Option<serde_json::Value> {
+    let output = Command::new("swaymsg")
+        .args(["-t", "get_tree", "-r"])
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let tree: serde_json::Value = serde_json::from_slice(&output.stdout).ok()?;
+    find_focused(&tree).cloned()
+}
+
+fn find_focused(node: &serde_json::Value) -> Option<&serde_json::Value> {
+    if node.get("focused").and_then(|v| v.as_bool()) == Some(true) {
+        return Some(node);
+    }
+    ["nodes", "floating_nodes"]
+        .iter()
+        .filter_map(|key| node.get(key)?.as_array())
+        .flatten()
+        .find_map(find_focused)
+}
+
+fn focused_xwayland(env: &Environment) -> bool {
+    env.desktop.is_hyprland()
+        && hyprland_active_window()
+            .and_then(|v| v.get("xwayland")?.as_bool())
+            .unwrap_or(false)
+}
+
+fn focused_terminal(env: &Environment) -> bool {
+    let class = match env.desktop {
+        Desktop::Omarchy | Desktop::Hyprland => hyprland_active_window()
+            .and_then(|v| v.get("class")?.as_str().map(String::from)),
+        Desktop::Sway => sway_focused_node()
+            .and_then(|v| v.get("app_id")?.as_str().map(String::from)),
+        _ => None,
+    };
+    class.is_some_and(|c| is_terminal_class(&c))
+}
+
+fn is_terminal_class(class: &str) -> bool {
+    let class = class.to_lowercase();
+    matches!(
+        class.as_str(),
+        "herdr"
+            | "foot"
+            | "kitty"
+            | "alacritty"
+            | "xterm"
+            | "kgx"
+            | "gnome-terminal"
+            | "org.gnome.console"
+            | "org.gnome.ptyxis"
+            | "konsole"
+            | "org.kde.konsole"
+    ) || class.contains("wezterm")
+        || class.contains("ghostty")
+}
+
+// ---------- Key injection backends ----------
+
+fn quiet(command: &mut Command) -> bool {
+    command
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+fn ydotool_key(key_events: &[&str]) -> bool {
+    quiet(Command::new("ydotool").args(["key", "-d", "40"]).args(key_events))
+}
+
+fn ydotool_chord(events: &[(u16, u8)]) -> bool {
+    let args: Vec<String> = events
+        .iter()
+        .map(|(code, pressed)| format!("{code}:{pressed}"))
+        .collect();
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    ydotool_key(&refs)
+}
+
+fn ydotool_release_modifiers() {
+    let _ = ydotool_chord(&[(KEY_LEFTCTRL, 0), (KEY_LEFTSHIFT, 0), (KEY_LEFTALT, 0)]);
+}
+
+fn omarchy_super_shortcut(key: u16) -> bool {
+    ydotool_chord(&[(KEY_LEFTMETA, 1), (key, 1), (key, 0), (KEY_LEFTMETA, 0)])
+}
+
+fn hyprctl_repl(lua: &str) -> bool {
+    match Command::new("hyprctl").args(["repl", lua]).output() {
+        Ok(output) if output.status.success() => {
+            let stdout = String::from_utf8_lossy(&output.stdout).to_lowercase();
+            let stderr = String::from_utf8_lossy(&output.stderr).to_lowercase();
+            !(stdout.contains("error") || stderr.contains("error"))
+        }
+        _ => false,
+    }
+}
+
+fn hyprland_tap(mods: &str, key: &str) -> bool {
+    let send = |state: &str| {
+        hyprctl_repl(&format!(
+            "hl.dispatch(hl.dsp.send_key_state({{ mods = \"{mods}\", key = \"{key}\", state = \"{state}\" }}))"
+        ))
+    };
+    if !send("down") {
+        return false;
+    }
+    std::thread::sleep(Duration::from_millis(50));
+    send("up")
+}
+
+// ---------- X11 / macOS / Windows ----------
+
+fn capture_non_wayland() -> Option<String> {
+    if let Ok(text) = get_selected_text::get_selected_text() {
+        if !text.trim().is_empty() {
+            return Some(text);
+        }
+    }
+
+    let mut clipboard = arboard::Clipboard::new().ok()?;
+    let previous = clipboard.get_text().ok();
+    let _ = clipboard.set_text(SELECTION_CLIPBOARD_SENTINEL.to_string());
+
+    let copied = if enigo_copy().is_ok() {
+        std::thread::sleep(Duration::from_millis(100));
+        clipboard.get_text().ok()
+    } else {
+        None
+    };
+
+    if let Some(prev) = previous {
+        let _ = clipboard.set_text(prev);
+    }
+
+    copied.filter(|t| !t.trim().is_empty() && t != SELECTION_CLIPBOARD_SENTINEL)
+}
+
+fn new_enigo() -> std::result::Result<(enigo::Enigo, enigo::Key), String> {
+    let mut enigo =
+        enigo::Enigo::new(&enigo::Settings::default()).map_err(|e| e.to_string())?;
+    let modifier = if cfg!(target_os = "macos") {
+        enigo::Key::Meta
+    } else {
+        enigo::Key::Control
+    };
+
+    let _ = enigo.key(enigo::Key::Control, enigo::Direction::Release);
+    let _ = enigo.key(enigo::Key::Alt, enigo::Direction::Release);
+    let _ = enigo.key(enigo::Key::Shift, enigo::Direction::Release);
+    let _ = enigo.key(enigo::Key::Space, enigo::Direction::Release);
+    let _ = enigo.key(enigo::Key::Tab, enigo::Direction::Release);
+
+    Ok((enigo, modifier))
+}
+
+fn enigo_chord(key: char) -> std::result::Result<(), String> {
+    let (mut enigo, modifier) = new_enigo()?;
+    enigo
+        .key(modifier, enigo::Direction::Press)
+        .map_err(|e| e.to_string())?;
+    let click = enigo.key(enigo::Key::Unicode(key), enigo::Direction::Click);
+    let _ = enigo.key(modifier, enigo::Direction::Release);
+    click.map_err(|e| e.to_string())
+}
+
+fn enigo_copy() -> std::result::Result<(), String> {
+    enigo_chord('c')
+}
+
+fn enigo_paste() -> std::result::Result<(), String> {
+    enigo_chord('v')
+}
+
+fn enigo_select_all() -> std::result::Result<(), String> {
+    enigo_chord('a')
 }
 
 #[cfg(target_os = "linux")]
@@ -372,210 +644,38 @@ fn x11_clipboard_text(_timeout: Duration) -> Option<String> {
     None
 }
 
-fn copyq_selection() -> Option<String> {
-    let _ = Command::new("copyq")
-        .arg("--start-server")
-        .stderr(Stdio::null())
-        .stdout(Stdio::null())
-        .status();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let output = Command::new("copyq")
-        .args(["selection", "text/plain"])
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-
-    if output.status.success() {
-        let text = String::from_utf8_lossy(&output.stdout).to_string();
-        if !text.is_empty() {
-            return Some(text);
-        }
-    }
-    None
-}
-
-fn copyq_paste() -> bool {
-    Command::new("copyq")
-        .arg("paste")
-        .stderr(Stdio::null())
-        .stdout(Stdio::null())
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
-}
-
-fn active_window_json() -> Option<String> {
-    let output = Command::new("hyprctl")
-        .args(["activewindow", "-j"])
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&output.stdout).to_string())
-}
-
-fn focused_window_class() -> Option<String> {
-    let json = active_window_json()?;
-    let parsed: serde_json::Value = serde_json::from_str(&json).ok()?;
-    parsed.get("class")?.as_str().map(String::from)
-}
-
-fn focused_xwayland() -> bool {
-    active_window_json()
-        .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
-        .and_then(|v| v.get("xwayland")?.as_bool())
-        .unwrap_or(false)
-}
-
-fn focused_terminal() -> bool {
-    let Some(class) = focused_window_class() else {
-        return false;
-    };
-    let class = class.to_lowercase();
-    matches!(
-        class.as_str(),
-        "herdr"
-            | "foot"
-            | "kitty"
-            | "alacritty"
-            | "wezterm"
-            | "ghostty"
-            | "xterm"
-            | "kgx"
-            | "gnome-terminal"
-    ) || class.contains("wezterm")
-        || class.contains("ghostty")
-}
-
-fn ydotool_key(key_events: &[&str]) -> bool {
-    Command::new("ydotool")
-        .args(["key", "-d", "40"])
-        .args(key_events)
-        .stderr(Stdio::null())
-        .stdout(Stdio::null())
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
-}
-
-fn ydotool_chord(events: &[(u16, u8)]) -> bool {
-    let args: Vec<String> = events
-        .iter()
-        .map(|(code, pressed)| format!("{code}:{pressed}"))
-        .collect();
-    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    ydotool_key(&refs)
-}
-
-fn ydotool_release_modifiers() {
-    let _ = ydotool_chord(&[
-        (KEY_LEFTCTRL, 0),
-        (KEY_LEFTSHIFT, 0),
-        (KEY_LEFTALT, 0),
-    ]);
-}
-
-fn omarchy_super_shortcut(key: u16) -> bool {
-    ydotool_chord(&[(KEY_LEFTMETA, 1), (key, 1), (key, 0), (KEY_LEFTMETA, 0)])
-}
-
-fn hyprland_send_key_state(mods: &str, key: &str, state: &str) -> bool {
-    let lua = format!(
-        "hl.dispatch(hl.dsp.send_key_state({{ mods = \"{mods}\", key = \"{key}\", state = \"{state}\" }}))"
-    );
-    let output = Command::new("hyprctl")
-        .args(["repl", &lua])
-        .stderr(Stdio::piped())
-        .stdout(Stdio::piped())
-        .output();
-    match output {
-        Ok(output) if output.status.success() => {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            !(stdout.to_lowercase().contains("error") || stderr.to_lowercase().contains("error"))
-        }
-        _ => false,
-    }
-}
-
-fn hyprland_tap(mods: &str, key: &str) -> bool {
-    if !hyprland_send_key_state(mods, key, "down") {
-        return false;
-    }
-    std::thread::sleep(Duration::from_millis(50));
-    hyprland_send_key_state(mods, key, "up")
-}
-
-fn ydotool_copy_shortcut() -> bool {
-    ydotool_release_modifiers();
-    std::thread::sleep(Duration::from_millis(50));
-
-    if on_omarchy() && omarchy_super_shortcut(KEY_C) {
-        return true;
+    #[test]
+    fn display_app_name_strips_reverse_dns() {
+        assert_eq!(display_app_name("org.gnome.TextEditor"), "TextEditor");
+        assert_eq!(display_app_name("firefox"), "Firefox");
+        assert_eq!(display_app_name(""), "");
     }
 
-    if on_hyprland() {
-        let (mods, key) = if focused_terminal() {
-            ("CTRL + SHIFT", "C")
-        } else {
-            ("CTRL", "C")
-        };
-        if hyprland_tap(mods, key) {
-            return true;
-        }
+    #[test]
+    fn find_focused_walks_sway_tree() {
+        let tree = serde_json::json!({
+            "focused": false,
+            "nodes": [{ "focused": false, "nodes": [], "floating_nodes": [
+                { "focused": true, "id": 42, "app_id": "foot" }
+            ]}]
+        });
+        assert_eq!(find_focused(&tree).and_then(|n| n.get("id")?.as_i64()), Some(42));
     }
 
-    let chord: &[(u16, u8)] = if focused_terminal() {
-        &[
-            (KEY_LEFTCTRL, 1),
-            (KEY_LEFTSHIFT, 1),
-            (KEY_C, 1),
-            (KEY_C, 0),
-            (KEY_LEFTSHIFT, 0),
-            (KEY_LEFTCTRL, 0),
-        ]
-    } else {
-        &[
-            (KEY_LEFTCTRL, 1),
-            (KEY_C, 1),
-            (KEY_C, 0),
-            (KEY_LEFTCTRL, 0),
-        ]
-    };
-
-    ydotool_chord(chord) || ydotool_key(&["CTRL+c"])
-}
-
-fn ydotool_paste_shortcut() -> bool {
-    ydotool_release_modifiers();
-
-    if on_omarchy() && omarchy_super_shortcut(KEY_V) {
-        return true;
+    #[test]
+    fn recognises_terminals() {
+        assert!(is_terminal_class("org.gnome.Ptyxis"));
+        assert!(is_terminal_class("com.mitchellh.ghostty"));
+        assert!(!is_terminal_class("firefox"));
     }
 
-    if on_hyprland() && hyprland_tap("CTRL", "V") {
-        return true;
+    #[test]
+    fn x11_sessions_can_always_inject() {
+        let env = Environment::from_vars(|k| (k == "DISPLAY").then(|| ":0".to_string()));
+        assert!(can_inject_keys(&env));
     }
-
-    ydotool_chord(&[
-        (KEY_LEFTCTRL, 1),
-        (KEY_V, 1),
-        (KEY_V, 0),
-        (KEY_LEFTCTRL, 0),
-    ]) || ydotool_key(&["CTRL+v"])
-}
-
-fn wayland_select_all_shortcut() -> bool {
-    ydotool_release_modifiers();
-    if on_hyprland() && hyprland_tap("CTRL", "A") {
-        return true;
-    }
-    ydotool_chord(&[
-        (KEY_LEFTCTRL, 1),
-        (KEY_A, 1),
-        (KEY_A, 0),
-        (KEY_LEFTCTRL, 0),
-    ]) || ydotool_key(&["CTRL+a"])
 }

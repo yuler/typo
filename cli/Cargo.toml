@@ -41,3 +41,33 @@ x11rb = "0.13"
 
 [dev-dependencies]
 tempfile = "3"
+
+# The Tauri desktop package is also named `typo` and ships /usr/bin/typo.
+[package.metadata.deb]
+name = "typo-cli"
+maintainer = "Yu Le <is.yuler@gmail.com>"
+copyright = "Yu Le"
+section = "utils"
+priority = "optional"
+depends = "$auto"
+recommends = "wl-clipboard, libnotify-bin"
+suggests = "ydotool"
+conflicts = "typo"
+extended-description = "Captures the selected text, rewrites it with AI and pastes it back. Shared engine behind the typo desktop clients."
+assets = [["target/release/typo", "usr/bin/", "755"]]
+
+[package.metadata.generate-rpm]
+name = "typo-cli"
+license = "LicenseRef-Unspecified"
+summary = "AI-powered text refinement CLI engine for typo"
+assets = [{ source = "target/release/typo", dest = "/usr/bin/typo", mode = "755" }]
+
+[package.metadata.generate-rpm.recommends]
+wl-clipboard = "*"
+libnotify = "*"
+
+[package.metadata.generate-rpm.suggests]
+ydotool = "*"
+
+[package.metadata.generate-rpm.conflicts]
+typo = "*"
