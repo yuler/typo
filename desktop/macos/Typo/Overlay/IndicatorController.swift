@@ -71,12 +71,6 @@ final class IndicatorController {
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.reposition() }
     }
-    NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: .main) { [weak self] _ in
-      MainActor.assumeIsolated {
-        guard let self else { return }
-        self.model.preferences.refreshForceNotchPreview()
-      }
-    }
     observePhase()
     observeForceNotchPreview()
   }

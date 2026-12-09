@@ -27,6 +27,9 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 @Observable
 final class Preferences {
   @ObservationIgnored private let defaults: UserDefaults
+  /// KVO on the `forceNotchPreview` defaults key. Unlike `UserDefaults.didChangeNotification`,
+  /// KVO also fires when another process (for example `defaults write`) changes the key.
+  @ObservationIgnored private var forceNotchPreviewObservation: NSKeyValueObservation?
   /// The language the process started with, to tell whether a restart is pending.
   @ObservationIgnored private let launchLanguage: AppLanguage
 
@@ -106,6 +109,15 @@ final class Preferences {
     let language = Self.currentLanguage(defaults)
     self.language = language
     launchLanguage = language
+
+    forceNotchPreviewObservation = defaults.observe(\.forceNotchPreview, options: [.new]) { [weak self] _, _ in
+      if Thread.isMainThread {
+        MainActor.assumeIsolated { self?.refreshForceNotchPreview() }
+      }
+      else {
+        Task { @MainActor in self?.refreshForceNotchPreview() }
+      }
+    }
   }
 
   func refreshLaunchAtLogin() {
@@ -113,7 +125,7 @@ final class Preferences {
     if launchAtLogin != enabled { launchAtLogin = enabled }
   }
 
-  /// Pick up an external `defaults write` without restarting.
+  /// Copy the stored `forceNotchPreview` value into memory, for example after an external `defaults write`.
   func refreshForceNotchPreview() {
     let value = defaults.bool(forKey: Key.forceNotchPreview)
     if forceNotchPreview != value { forceNotchPreview = value }
@@ -151,4 +163,10 @@ final class Preferences {
       defaults.set([language.rawValue], forKey: Key.appleLanguages)
     }
   }
+}
+
+private extension UserDefaults {
+  /// Exposes the `forceNotchPreview` defaults key as a KVO-compliant key path.
+  /// The property name must match the defaults key for KVO to observe it.
+  @objc dynamic var forceNotchPreview: Bool { bool(forKey: "forceNotchPreview") }
 }
