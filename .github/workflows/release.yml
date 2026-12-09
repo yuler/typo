@@ -146,25 +146,27 @@ jobs:
           echo "Planned auto-release v${VERSION} (${BUMP} from v${CURRENT_VERSION}) at ${HEAD_SHA}"
 
   cli:
+    name: cli (${{ matrix.name }})
     needs: plan
     if: needs.plan.outputs.skip == 'false'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target: x86_64-unknown-linux-gnu
+          - name: linux-x86_64
+            targets: x86_64-unknown-linux-gnu
             os: ubuntu-22.04
             archive: tar.gz
-          - target: aarch64-unknown-linux-gnu
+          - name: linux-aarch64
+            targets: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             archive: tar.gz
-          - target: x86_64-apple-darwin
+          - name: macos
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
             os: macos-latest
             archive: tar.gz
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            archive: tar.gz
-          - target: x86_64-pc-windows-msvc
+          - name: windows-x86_64
+            targets: x86_64-pc-windows-msvc
             os: windows-latest
             archive: zip
     runs-on: ${{ matrix.os }}
@@ -179,33 +181,44 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: cli
-          key: cli-release-${{ matrix.target }}
+          key: cli-release-${{ matrix.name }}
 
       - name: Build CLI binary
+        shell: bash
         env:
           TYPO_VERSION: ${{ needs.plan.outputs.version }}
-        run: cargo build --release --locked --manifest-path cli/Cargo.toml --target ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            cargo build --release --locked --manifest-path cli/Cargo.toml --target "${target}"
+          done
 
       - name: Package Unix archive
         if: matrix.archive == 'tar.gz'
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist stage
-          cp "cli/target/${{ matrix.target }}/release/typo" stage/typo
-          chmod 755 stage/typo
-          ARCHIVE="typo-cli-${{ matrix.target }}.tar.gz"
-          tar -czf "dist/${ARCHIVE}" -C stage typo
-          if command -v sha256sum >/dev/null 2>&1; then
-            (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
-          else
-            (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
-          fi
+          mkdir -p dist
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            rm -rf stage
+            mkdir -p stage
+            cp "cli/target/${target}/release/typo" stage/typo
+            chmod 755 stage/typo
+            ARCHIVE="typo-cli-${target}.tar.gz"
+            tar -czf "dist/${ARCHIVE}" -C stage typo
+            if command -v sha256sum >/dev/null 2>&1; then
+              (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+            else
+              (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
+            fi
+          done
           ls -lh dist/
 
       - name: Install Linux packaging tools
@@ -222,8 +235,11 @@ jobs:
           set -euo pipefail
           VERSION="${{ needs.plan.outputs.version }}"
           VERSION="${VERSION#v}"
-          cargo deb --no-build --no-strip --target ${{ matrix.target }} --deb-version "${VERSION}" --output ../dist/
-          cargo generate-rpm --target ${{ matrix.target }} --set-metadata "version = \"${VERSION}\"" --output ../dist/
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            cargo deb --no-build --no-strip --target "${target}" --deb-version "${VERSION}" --output ../dist/
+            cargo generate-rpm --target "${target}" --set-metadata "version = \"${VERSION}\"" --output ../dist/
+          done
           cd ../dist
           for pkg in *.deb *.rpm; do sha256sum "$pkg" > "$pkg.sha256"; done
           ls -lh
@@ -234,16 +250,18 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $archive = "typo-cli-${{ matrix.target }}.zip"
-          Compress-Archive -Path "cli/target/${{ matrix.target }}/release/typo.exe" -DestinationPath "dist/$archive" -Force
-          $hash = (Get-FileHash -Algorithm SHA256 "dist/$archive").Hash.ToLower()
-          "$hash  $archive" | Out-File -FilePath "dist/$archive.sha256" -Encoding ascii -NoNewline
+          foreach ($target in "${{ matrix.targets }}".Split(",")) {
+            $archive = "typo-cli-$target.zip"
+            Compress-Archive -Path "cli/target/$target/release/typo.exe" -DestinationPath "dist/$archive" -Force
+            $hash = (Get-FileHash -Algorithm SHA256 "dist/$archive").Hash.ToLower()
+            "$hash  $archive" | Out-File -FilePath "dist/$archive.sha256" -Encoding ascii -NoNewline
+          }
           Get-ChildItem dist/
 
       - name: Upload CLI artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: cli-${{ matrix.target }}
+          name: cli-${{ matrix.name }}
           path: dist/*
           if-no-files-found: error
 
