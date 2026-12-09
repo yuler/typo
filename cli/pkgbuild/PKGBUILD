@@ -1,0 +1,45 @@
+# Maintainer: Yu Le <is.yuler@gmail.com>
+pkgname=typo-cli
+pkgver=1.7.4
+pkgrel=1
+pkgdesc='AI-powered text refinement CLI engine for typo'
+arch=('x86_64' 'aarch64')
+url='https://github.com/yuler/typo'
+license=('unknown')
+depends=('gcc-libs' 'glibc' 'libxkbcommon' 'xdotool')
+makedepends=('cargo')
+optdepends=(
+  'wl-clipboard: read the selection and write results on Wayland'
+  'ydotool: press Ctrl+C / Ctrl+V for you on Wayland desktops other than Hyprland'
+  'libnotify: progress notifications outside Omarchy'
+  'fuzzel: alternative dmenu-style picker for typo pick'
+)
+provides=('typo')
+conflicts=('typo')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "typo-$pkgver/cli"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "typo-$pkgver/cli"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  export TYPO_VERSION="$pkgver"
+  cargo build --frozen --release
+}
+
+check() {
+  cd "typo-$pkgver/cli"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo test --frozen --release
+}
+
+package() {
+  cd "typo-$pkgver/cli"
+  install -Dm755 target/release/typo "$pkgdir/usr/bin/typo"
+}

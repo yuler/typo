@@ -64,6 +64,18 @@ run = "cargo test --manifest-path cli/Cargo.toml"
 description = "Run the Rust CLI"
 run = "cargo run --manifest-path cli/Cargo.toml --"
 
+[tasks."cli:use:local"]
+description = "Build local CLI and symlink ~/.local/bin/typo to it (pass --release for release build)"
+run = "./scripts/cli-use.sh local"
+
+[tasks."cli:use:prod"]
+description = "Symlink ~/.local/bin/typo to cached production release (pass --update to refresh)"
+run = "./scripts/cli-use.sh prod"
+
+[tasks."cli:status"]
+description = "Show which typo CLI binary is currently active"
+run = "./scripts/cli-use.sh status"
+
 # macOS (SwiftUI, needs Xcode + XcodeGen)
 [tasks."macos:gen"]
 description = "Generate macos/Typo.xcodeproj from project.yml"
