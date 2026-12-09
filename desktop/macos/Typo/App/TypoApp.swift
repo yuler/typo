@@ -1,50 +1,28 @@
 import AppKit
 import SwiftUI
 
-enum WindowID {
-  static let history = "history"
-}
-
 @main
 struct TypoApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
   var body: some Scene {
-    MenuBarExtra {
-      MenuBarPopover()
-        .environment(delegate.model)
-    } label: {
-      MenuBarIcon()
-        .environment(delegate.model)
-    }
-    .menuBarExtraStyle(.window)
-
-    Window("History", id: WindowID.history) {
-      HistoryWindow()
-        .environment(delegate.model)
-    }
-    .defaultSize(width: 880, height: 560)
-    .windowResizability(.contentMinSize)
-    .windowToolbarStyle(.unified)
-    .commands {
-      AppWindowCommands()
-    }
-
     Settings {
       SettingsView()
         .environment(delegate.model)
+    }
+    .commands {
+      AppWindowCommands(onOpenHistory: { delegate.statusBar?.openHistory() })
     }
   }
 }
 
 private struct AppWindowCommands: Commands {
-  @Environment(\.openWindow) private var openWindow
+  let onOpenHistory: () -> Void
 
   var body: some Commands {
     CommandGroup(after: .appSettings) {
       Button("History") {
-        openWindow(id: WindowID.history)
-        NSApp.activate()
+        onOpenHistory()
       }
       .keyboardShortcut("y", modifiers: .command)
     }
@@ -54,8 +32,10 @@ private struct AppWindowCommands: Commands {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
   let model = AppModel()
+  private(set) var statusBar: StatusBarController?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    statusBar = StatusBarController(model: model)
     model.start()
   }
 }

@@ -2,30 +2,30 @@ import SwiftUI
 
 /// The standard macOS Settings window with icon tabs along the top.
 struct SettingsView: View {
-  enum Tab: Hashable { case general, shortcuts, prompts, ai, account, about }
-
-  @State private var tab: Tab = .general
+  @Environment(AppModel.self) private var model
 
   var body: some View {
-    TabView(selection: $tab) {
+    @Bindable var model = model
+
+    TabView(selection: $model.settingsTab) {
       GeneralTab()
         .tabItem { Label("General", systemImage: "gearshape") }
-        .tag(Tab.general)
+        .tag(SettingsTab.general)
       ShortcutsTab()
         .tabItem { Label("Shortcuts", systemImage: "command") }
-        .tag(Tab.shortcuts)
+        .tag(SettingsTab.shortcuts)
       PromptsTab()
         .tabItem { Label("Prompts", systemImage: "text.bubble") }
-        .tag(Tab.prompts)
+        .tag(SettingsTab.prompts)
       AITab()
         .tabItem { Label("AI", systemImage: "sparkles") }
-        .tag(Tab.ai)
+        .tag(SettingsTab.ai)
       AccountTab()
         .tabItem { Label("Account", systemImage: "person.crop.circle") }
-        .tag(Tab.account)
+        .tag(SettingsTab.account)
       AboutTab()
         .tabItem { Label("About", systemImage: "info.circle") }
-        .tag(Tab.about)
+        .tag(SettingsTab.about)
     }
     .frame(width: 680)
   }

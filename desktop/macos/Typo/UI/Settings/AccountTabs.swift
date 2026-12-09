@@ -110,7 +110,11 @@ private struct Avatar: View {
 }
 
 struct AboutTab: View {
+  @Environment(AppModel.self) private var model
+
   var body: some View {
+    @Bindable var updater = model.updater
+
     VStack(spacing: 10) {
       AppMark(size: 64)
       Text(verbatim: "Typo").font(.system(size: 20, weight: .bold))
@@ -120,7 +124,36 @@ struct AboutTab: View {
         .textSelection(.enabled)
       Text("Refine selected text in any app.")
         .font(.system(size: 12))
-        .padding(.top, 4)
+        .padding(.top, 2)
+
+      VStack(spacing: 8) {
+        HStack(spacing: 8) {
+          if let available = updater.availableVersion {
+            Button("Update to v\(available)…") {
+              updater.checkForUpdates()
+            }
+            .buttonStyle(.borderedProminent)
+          }
+          else {
+            Button("Check for Updates…") {
+              updater.checkForUpdates()
+            }
+            .disabled(updater.isChecking)
+          }
+          if updater.isChecking {
+            Spinner(size: 12)
+          }
+        }
+
+        updateStatusText
+
+        Toggle("Automatically check for updates", isOn: $updater.automaticallyChecksForUpdates)
+          .toggleStyle(.checkbox)
+          .font(.system(size: 11.5))
+          .disabled(!updater.isConfigured)
+      }
+      .padding(.top, 6)
+
       HStack(spacing: 10) {
         Button("Website") { NSWorkspace.shared.open(AppEnvironment.webURL) }
         Button("GitHub") { NSWorkspace.shared.open(AppEnvironment.repositoryURL) }
@@ -133,5 +166,35 @@ struct AboutTab: View {
     }
     .frame(maxWidth: .infinity)
     .padding(32)
+  }
+
+  @ViewBuilder
+  private var updateStatusText: some View {
+    switch model.updater.status {
+    case .idle:
+      EmptyView()
+    case .checking:
+      Text("Checking for updates…")
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+    case .upToDate:
+      Text("You're up to date.")
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+    case let .available(version):
+      Text("Typo v\(version) is available.")
+        .font(.system(size: 11))
+        .foregroundStyle(Color.accentColor)
+    case let .unavailable(message):
+      Text(verbatim: message)
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+    case let .failed(message):
+      Text(verbatim: message)
+        .font(.system(size: 11))
+        .foregroundStyle(.orange)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 360)
+    }
   }
 }

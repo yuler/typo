@@ -1,0 +1,315 @@
+import AppKit
+import Observation
+import SwiftUI
+
+/// Manages the macOS menu bar `NSStatusItem` with left-click popover and right-click `NSMenu`,
+/// plus on-demand History and fallback Settings windows.
+@MainActor
+final class StatusBarController: NSObject, NSMenuDelegate {
+  private let model: AppModel
+  private let statusItem: NSStatusItem
+  private let popover: NSPopover
+  private var historyWindow: NSWindow?
+  private var fallbackSettingsWindow: NSWindow?
+
+  init(model: AppModel) {
+    self.model = model
+    self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    self.popover = NSPopover()
+    super.init()
+
+    configurePopover()
+    configureStatusButton()
+    observeIconState()
+  }
+
+  // MARK: - Setup
+
+  private func configurePopover() {
+    popover.behavior = .transient
+    popover.animates = true
+    let rootView = MenuBarPopover(
+      onOpenHistory: { [weak self] in self?.openHistory() },
+      onOpenSettings: { [weak self] tab in self?.openSettings(tab: tab) },
+      onDismiss: { [weak self] in self?.closePopover() }
+    )
+    .environment(model)
+    popover.contentViewController = NSHostingController(rootView: rootView)
+  }
+
+  private func configureStatusButton() {
+    guard let button = statusItem.button else { return }
+    button.image = MenuBarIcon.image(active: model.refiner.isWorking)
+    button.toolTip = "Typo"
+    button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    button.target = self
+    button.action = #selector(handleStatusBarClick(_:))
+  }
+
+  private func observeIconState() {
+    withObservationTracking {
+      _ = model.refiner.isWorking
+    } onChange: { [weak self] in
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        self.statusItem.button?.image = MenuBarIcon.image(active: self.model.refiner.isWorking)
+        self.observeIconState()
+      }
+    }
+  }
+
+  // MARK: - Click handling
+
+  @objc private func handleStatusBarClick(_ sender: Any?) {
+    guard let event = NSApp.currentEvent else {
+      togglePopover()
+      return
+    }
+    let isRightClick = event.type == .rightMouseUp
+      || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
+
+    if isRightClick {
+      closePopover()
+      showContextMenu()
+    }
+    else {
+      togglePopover()
+    }
+  }
+
+  func togglePopover() {
+    if popover.isShown {
+      closePopover()
+    }
+    else {
+      showPopover()
+    }
+  }
+
+  func showPopover() {
+    guard let button = statusItem.button else { return }
+    if !popover.isShown {
+      popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+    popover.contentViewController?.view.window?.makeKey()
+    NSApp.activate()
+  }
+
+  func closePopover() {
+    if popover.isShown {
+      popover.performClose(nil)
+    }
+  }
+
+  // MARK: - Right-click NSMenu
+
+  private func showContextMenu() {
+    model.preferences.refreshLaunchAtLogin()
+    let menu = buildContextMenu()
+    menu.delegate = self
+    statusItem.menu = menu
+    statusItem.button?.performClick(nil)
+  }
+
+  func menuDidClose(_ menu: NSMenu) {
+    // Clear the attached menu so left-click returns to toggling the popover.
+    statusItem.menu = nil
+  }
+
+  private func buildContextMenu() -> NSMenu {
+    let menu = NSMenu()
+
+    let openItem = NSMenuItem(
+      title: String(localized: "Open Typo"),
+      action: #selector(menuOpenPopover),
+      keyEquivalent: ""
+    )
+    openItem.target = self
+    menu.addItem(openItem)
+
+    let historyItem = NSMenuItem(
+      title: String(localized: "History"),
+      action: #selector(menuOpenHistory),
+      keyEquivalent: "y"
+    )
+    historyItem.target = self
+    menu.addItem(historyItem)
+
+    let settingsItem = NSMenuItem(
+      title: String(localized: "Settings…"),
+      action: #selector(menuOpenSettings),
+      keyEquivalent: ","
+    )
+    settingsItem.target = self
+    menu.addItem(settingsItem)
+
+    menu.addItem(.separator())
+
+    let indicatorItem = NSMenuItem(
+      title: String(localized: "Indicator"),
+      action: nil,
+      keyEquivalent: ""
+    )
+    indicatorItem.submenu = buildIndicatorSubmenu()
+    menu.addItem(indicatorItem)
+
+    let launchItem = NSMenuItem(
+      title: String(localized: "Launch at login"),
+      action: #selector(menuToggleLaunchAtLogin),
+      keyEquivalent: ""
+    )
+    launchItem.target = self
+    launchItem.state = model.preferences.launchAtLogin ? .on : .off
+    menu.addItem(launchItem)
+
+    menu.addItem(.separator())
+
+    let updateTitle: String = if let available = model.updater.availableVersion {
+      String(localized: "Update to v\(available)…")
+    }
+    else {
+      String(localized: "Check for Updates…")
+    }
+    let updateItem = NSMenuItem(
+      title: updateTitle,
+      action: #selector(menuCheckForUpdates),
+      keyEquivalent: ""
+    )
+    updateItem.target = self
+    menu.addItem(updateItem)
+
+    let logsItem = NSMenuItem(
+      title: String(localized: "Open log folder"),
+      action: #selector(menuOpenLogFolder),
+      keyEquivalent: ""
+    )
+    logsItem.target = self
+    menu.addItem(logsItem)
+
+    menu.addItem(.separator())
+
+    let aboutItem = NSMenuItem(
+      title: String(localized: "About Typo (v\(AppEnvironment.version))"),
+      action: #selector(menuOpenAbout),
+      keyEquivalent: ""
+    )
+    aboutItem.target = self
+    menu.addItem(aboutItem)
+
+    let quitItem = NSMenuItem(
+      title: String(localized: "Quit Typo"),
+      action: #selector(menuQuit),
+      keyEquivalent: "q"
+    )
+    quitItem.target = self
+    menu.addItem(quitItem)
+
+    return menu
+  }
+
+  private func buildIndicatorSubmenu() -> NSMenu {
+    let submenu = NSMenu()
+    let modes: [(IndicatorMode, String)] = [
+      (.pinned, String(localized: "Pinned · always visible")),
+      (.auto, String(localized: "Auto · while working")),
+      (.silent, String(localized: "Silent · menu bar only")),
+    ]
+    for (mode, title) in modes {
+      let item = NSMenuItem(title: title, action: #selector(menuSelectIndicatorMode(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = mode.rawValue
+      item.state = model.preferences.indicatorMode == mode ? .on : .off
+      submenu.addItem(item)
+    }
+    return submenu
+  }
+
+  // MARK: - Menu Actions
+
+  @objc private func menuOpenPopover() {
+    showPopover()
+  }
+
+  @objc private func menuOpenHistory() {
+    openHistory()
+  }
+
+  @objc private func menuOpenSettings() {
+    openSettings(tab: .general)
+  }
+
+  @objc private func menuOpenAbout() {
+    openSettings(tab: .about)
+  }
+
+  @objc private func menuSelectIndicatorMode(_ sender: NSMenuItem) {
+    guard let raw = sender.representedObject as? String,
+          let mode = IndicatorMode(rawValue: raw) else { return }
+    model.preferences.indicatorMode = mode
+  }
+
+  @objc private func menuToggleLaunchAtLogin() {
+    model.preferences.launchAtLogin.toggle()
+  }
+
+  @objc private func menuCheckForUpdates() {
+    model.updater.checkForUpdates()
+  }
+
+  @objc private func menuOpenLogFolder() {
+    try? FileManager.default.createDirectory(at: AppEnvironment.logsDirectory, withIntermediateDirectories: true)
+    NSWorkspace.shared.open(AppEnvironment.logsDirectory)
+  }
+
+  @objc private func menuQuit() {
+    NSApp.terminate(nil)
+  }
+
+  // MARK: - Windows
+
+  func openHistory() {
+    closePopover()
+    let window = historyWindow ?? makeHistoryWindow()
+    historyWindow = window
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+  }
+
+  func openSettings(tab: SettingsTab? = nil) {
+    closePopover()
+    if let tab {
+      model.settingsTab = tab
+    }
+    NSApp.activate()
+    // Prefer SwiftUI's native Settings scene (gives macOS toolbar-icon tabs).
+    let opened = NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+      || NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
+    if !opened {
+      let window = fallbackSettingsWindow ?? makeFallbackSettingsWindow()
+      fallbackSettingsWindow = window
+      window.makeKeyAndOrderFront(nil)
+    }
+  }
+
+  private func makeHistoryWindow() -> NSWindow {
+    let controller = NSHostingController(rootView: HistoryWindow().environment(model))
+    let window = NSWindow(contentViewController: controller)
+    window.title = String(localized: "History")
+    window.toolbarStyle = .unified
+    window.setContentSize(NSSize(width: 880, height: 560))
+    window.contentMinSize = NSSize(width: 720, height: 460)
+    window.center()
+    window.isReleasedWhenClosed = false
+    return window
+  }
+
+  private func makeFallbackSettingsWindow() -> NSWindow {
+    let controller = NSHostingController(rootView: SettingsView().environment(model))
+    let window = NSWindow(contentViewController: controller)
+    window.title = String(localized: "Settings")
+    window.styleMask = [.titled, .closable]
+    window.center()
+    window.isReleasedWhenClosed = false
+    return window
+  }
+}

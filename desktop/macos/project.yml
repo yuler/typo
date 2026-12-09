@@ -11,6 +11,7 @@ settings:
   base:
     MARKETING_VERSION: 0.0.0
     CURRENT_PROJECT_VERSION: 1
+    SPARKLE_PUBLIC_ED_KEY: ''
     SWIFT_VERSION: '5.0'
     MACOSX_DEPLOYMENT_TARGET: '14.0'
 
@@ -18,6 +19,9 @@ packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
     from: 2.2.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.6.0
   TypoKit:
     path: TypoKit
 
@@ -30,6 +34,7 @@ targets:
     dependencies:
       - package: TypoKit
       - package: KeyboardShortcuts
+      - package: Sparkle
     info:
       path: Typo/Info.plist
       properties:
@@ -44,6 +49,11 @@ targets:
         # Menu bar app: no Dock icon, no main menu.
         LSUIElement: true
         NSHumanReadableCopyright: © yuler
+        # Sparkle 2 auto-update feed & EdDSA public key (injected at release time or set in project.yml).
+        SUFeedURL: https://github.com/yuler/typo/releases/latest/download/appcast.xml
+        SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
     entitlements:
       path: Typo/Typo.entitlements
       properties:

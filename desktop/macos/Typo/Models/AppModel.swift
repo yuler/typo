@@ -15,6 +15,11 @@ enum CliInstallState: Equatable {
   }
 }
 
+/// Settings window tabs, shared so menu actions can open a specific tab.
+enum SettingsTab: Hashable {
+  case general, shortcuts, prompts, ai, account, about
+}
+
 /// Owns every model and overlay; injected into SwiftUI with `.environment`.
 @MainActor
 @Observable
@@ -25,6 +30,10 @@ final class AppModel {
   let prompts: PromptLibrary
   let history: HistoryStore
   let refiner: Refiner
+  let updater: AppUpdater
+
+  /// Active tab in the Settings window.
+  var settingsTab: SettingsTab = .general
 
   /// Polled, because macOS posts no notification when Accessibility access changes.
   private(set) var isAccessibilityTrusted = Accessibility.isTrusted
@@ -43,12 +52,14 @@ final class AppModel {
     let prompts = PromptLibrary(cli: cli, account: account)
     let history = HistoryStore(cli: cli, account: account)
     let refiner = Refiner(cli: cli, account: account, history: history, preferences: preferences)
+    let updater = AppUpdater()
     self.cli = cli
     self.preferences = preferences
     self.account = account
     self.prompts = prompts
     self.history = history
     self.refiner = refiner
+    self.updater = updater
     indicator = IndicatorController(model: self)
     quickPick = QuickPickController(model: self)
 
@@ -75,6 +86,7 @@ final class AppModel {
     }
 
     indicator.start()
+    updater.start()
     watchAccessibility()
 
     // Pure event-driven CLI recheck whenever the app becomes active.
