@@ -18,7 +18,7 @@ use crate::cli::{
     AuthCommands, Cli, Commands, ConfigCommands, HistoryCommands, OllamaCommands, PromptsCommands,
 };
 use crate::error::Result;
-use crate::output::{emit_error, emit_json};
+use crate::output::{emit_error, emit_json, emit_local_banner};
 use crate::storage::{
     config_list_value, is_secret_config_key, redact_secret_value, Storage,
 };
@@ -27,6 +27,8 @@ use crate::storage::{
 async fn main() {
     let cli = Cli::parse();
     let json = cli.json;
+
+    emit_local_banner(json);
 
     if let Err(err) = run(cli).await {
         emit_error(&err, json);
