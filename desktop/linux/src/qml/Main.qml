@@ -194,22 +194,28 @@ Window {
                 }
             }
 
-            Banner {
-                visible: cli.available && cli.needsUpdate
+            Loader {
+                active: cli.available && cli.needsUpdate
+                visible: active
+                Layout.fillWidth: true
                 Layout.leftMargin: 16
                 Layout.rightMargin: 16
                 Layout.topMargin: 10
-                tone: "warn"
-                title: qsTr("CLI update available (v%1 → v%2)").arg(cli.cliVersion).arg(cli.appVersion)
-                text: cliInstaller.installing
-                    ? (cliInstaller.progress >= 0
-                        ? "%1 %2%".arg(cliInstaller.statusText).arg(Math.round(cliInstaller.progress * 100))
-                        : cliInstaller.statusText)
-                    : (cliInstaller.errorText !== ""
-                        ? cliInstaller.errorText
-                        : qsTr("Update the typo CLI to match this window."))
-                actionText: cliInstaller.installing ? "" : qsTr("Update CLI")
-                onAction: cliInstaller.install(cli.appVersion)
+                sourceComponent: Component {
+                    Banner {
+                        tone: "warn"
+                        title: qsTr("CLI update available (v%1 → v%2)").arg(cli.cliVersion).arg(cli.appVersion)
+                        text: cliInstaller.installing
+                            ? (cliInstaller.progress >= 0
+                                ? "%1 %2%".arg(cliInstaller.statusText).arg(Math.round(cliInstaller.progress * 100))
+                                : cliInstaller.statusText)
+                            : (cliInstaller.errorText !== ""
+                                ? cliInstaller.errorText
+                                : qsTr("Update the typo CLI to match this window."))
+                        actionText: cliInstaller.installing ? "" : qsTr("Update CLI")
+                        onAction: cliInstaller.install(cli.appVersion)
+                    }
+                }
             }
 
             Item {

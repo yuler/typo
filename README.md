@@ -8,7 +8,7 @@
 
 [Download](https://typo.yuler.cc/downloads) · [GitHub Releases](https://github.com/yuler/typo/releases)
 
-### Quick Install
+## Quick Install
 
 ```sh
 # Desktop + CLI (macOS & Linux)
