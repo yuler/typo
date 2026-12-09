@@ -1,23 +1,22 @@
 #pragma once
 
-#include <QObject>
 #include <QLocalServer>
-#include <QLocalSocket>
+#include <QObject>
 
-// Second process sends CLI flags to the resident instance.
+// One main window per user: a second launch forwards its arguments (and its
+// XDG activation token) to the running instance, which raises its window.
 class SingleInstance : public QObject {
     Q_OBJECT
 
 public:
     explicit SingleInstance(const QString &key, QObject *parent = nullptr);
 
-    // Returns true when this process is the primary instance.
+    // True when this process is the primary instance.
     bool ensurePrimary();
-    // Send a command line to an already-running primary instance.
     bool sendToPrimary(const QStringList &args);
 
 signals:
-    void messageReceived(const QStringList &args);
+    void messageReceived(const QStringList &args, const QString &activationToken);
 
 private:
     void onNewConnection();

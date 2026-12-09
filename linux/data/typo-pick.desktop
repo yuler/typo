@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Typo Quick Pick
+Comment=Prompt picker launched by `typo pick`
+Exec=typo-gui --pick
+Icon=typo
+Terminal=false
+NoDisplay=true
+StartupWMClass=typo-pick

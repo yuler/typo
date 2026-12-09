@@ -1,0 +1,101 @@
+#!/bin/bash
+# Fake `typo` CLI for tests. Prints canned JSON / NDJSON per subcommand and
+# appends its argv (fields separated by \x1f) to $FAKE_TYPO_LOG.
+#   FAKE_TYPO_DIR       config dir reported by `config path` (settings.json there wins)
+#   FAKE_TYPO_SCENARIO  default | signed_out | network
+set -u
+
+if [[ -n "${FAKE_TYPO_LOG:-}" ]]; then
+  (IFS=$'\x1f'; printf '%s\n' "$*") >> "$FAKE_TYPO_LOG"
+fi
+
+args=()
+for arg in "$@"; do
+  [[ "$arg" == "--json" ]] || args+=("$arg")
+done
+args+=("" "" "")
+
+scenario="${FAKE_TYPO_SCENARIO:-default}"
+dir="${FAKE_TYPO_DIR:-${TMPDIR:-/tmp}/fake-typo}"
+
+error() { # code message exit
+  printf '{"event":"error","code":"%s","message":"%s"}\n' "$1" "$2"
+  exit "$3"
+}
+
+default_settings='{"ai_provider":"typo","autoselect":false,"copy_result":true,"deepseek_api_key":"","default_prompt":"Fix grammar and spelling.","locale":"en","ollama_model":"","picker":"typo-gui --pick -p {prompt}","status":"auto","slash_prompts":[{"id":"p1","key":"/fix","aliases":["/f"],"value":"Fix grammar"},{"id":"p2","key":"/short","value":"Make it shorter"}]}'
+
+case "${args[0]} ${args[1]}" in
+  "config path")
+    printf '{"dir":"%s","settings":"%s/settings.json","auth":"%s/auth.json"}\n' "$dir" "$dir" "$dir"
+    ;;
+  "config list")
+    if [[ -f "$dir/settings.json" ]]; then
+      tr -d '\n' < "$dir/settings.json"
+      echo
+    else
+      echo "$default_settings"
+    fi
+    ;;
+  "config set")
+    printf '{"key":"%s","value":"ok"}\n' "${args[2]}"
+    ;;
+  "auth status")
+    if [[ "$scenario" == "signed_out" ]]; then
+      echo '{"logged_in":false}'
+    else
+      echo '{"logged_in":true,"email":"ada@example.com"}'
+    fi
+    ;;
+  "auth login")
+    echo '{"event":"code","verification_uri":"https://example.com/device","user_code":"ABCD-1234","expires_in":900}'
+    sleep "${FAKE_TYPO_LOGIN_DELAY:-0.2}"
+    echo '{"event":"authenticated","email":"ada@example.com","name":"Ada"}'
+    ;;
+  "auth logout")
+    echo '{"logged_out":true}'
+    ;;
+  "history list")
+    [[ "$scenario" == "signed_out" ]] && error unauthorized "Not authenticated. Run \`typo auth login\` first." 2
+    [[ "$scenario" == "network" ]] && error network_error "Network error: connection refused" 1
+    if [[ "${args[2]}" == "--page" && "${args[3]}" == "2" ]]; then
+      echo '{"completions":[{"id":"h3","input":"old text","output":"older text","prompt":null,"prompt_key":"/default","duration_ms":null,"status":"success","created_at":"2026-11-20T08:00:00.000Z"}],"total_count":3,"next_page":null}'
+    else
+      echo '{"completions":[{"id":"h1","input":"helo wrld, this are a test","output":"Hello world, this is a test.","prompt":"Fix grammar","prompt_key":"/fix","duration_ms":1200,"status":"success","created_at":"2026-12-09T09:30:00.000Z"},{"id":"h2","input":"make this shorter please","output":"Shorter, please.","prompt":"Make it shorter","prompt_key":"/short","duration_ms":800,"status":"success","created_at":"2026-12-08T18:02:00.000Z"}],"total_count":3,"next_page":2}'
+    fi
+    ;;
+  "history delete")
+    [[ "${args[2]}" == "missing" ]] && error api_error "API error (404): Not found" 1
+    printf '{"deleted":"%s"}\n' "${args[2]}"
+    ;;
+  "prompts list")
+    echo '[{"id":"p1","key":"/fix","aliases":["/f"],"value":"Fix grammar"},{"id":"p2","key":"/short","value":"Make it shorter"}]'
+    ;;
+  "prompts add" | "prompts update")
+    echo '{"key":"/new","value":"ok"}'
+    ;;
+  "prompts delete")
+    printf '{"deleted":{"key":"%s","value":"x"}}\n' "${args[2]}"
+    ;;
+  "prompts default")
+    echo '{"default_prompt":"ok"}'
+    ;;
+  "doctor ")
+    echo '{"session":"wayland","desktop":"gnome","distro":{"id":"ubuntu","name":"Ubuntu","package_manager":"apt"},"checks":[{"id":"wl-clipboard","ok":true,"required":true,"detail":"wl-copy and wl-paste found"},{"id":"ydotoold","ok":false,"required":true,"detail":"The ydotoold daemon is not running","fix":"Run `ydotoold` at login"},{"id":"notifications","ok":false,"required":false,"detail":"notify-send missing","fix":"sudo apt install libnotify-bin"},{"id":"auth","ok":true,"required":true,"detail":"Signed in to Typo Cloud"}]}'
+    ;;
+  "stream ")
+    echo '{"event":"capturing"}'
+    echo '{"event":"processing","input":"helo","provider":"typo"}'
+    echo '{"event":"done","result":"Hello","provider":"typo","delivery":"stdout"}'
+    ;;
+  "fail ")
+    echo "[typo 0.0.0-local]" >&2
+    error invalid_input "Prompt value cannot be empty" 4
+    ;;
+  "sleep ")
+    sleep 30
+    ;;
+  *)
+    error invalid_input "fake-typo: unknown command '${args[0]} ${args[1]}'" 4
+    ;;
+esac
