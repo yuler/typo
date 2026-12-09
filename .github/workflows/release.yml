@@ -436,6 +436,21 @@ jobs:
             cp "$file" "desktop-dist/$(basename "$file")"
           done
 
+          # Versioned Windows setup exes need their own .sha256 sidecar so
+          # install.ps1 with TYPO_VERSION can verify the versioned download.
+          shopt -s nullglob
+          for exe in desktop-dist/*_x64-setup.exe; do
+            base="$(basename "$exe")"
+            if command -v sha256sum >/dev/null 2>&1; then
+              (cd desktop-dist && sha256sum "$base" > "${base}.sha256")
+            elif command -v shasum >/dev/null 2>&1; then
+              (cd desktop-dist && shasum -a 256 "$base" > "${base}.sha256")
+            else
+              echo "error: no sha256 tool found to hash ${base}" >&2
+              exit 1
+            fi
+          done
+
           ls -lh desktop-dist/
 
       - name: Upload Desktop artifacts

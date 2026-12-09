@@ -28,20 +28,22 @@ $InstallerPath = Join-Path $TempDir $Asset
 Write-Host "==> Downloading $InstallerUrl..."
 Invoke-WebRequest -Uri $InstallerUrl -OutFile $InstallerPath
 
+$ChecksumPath = "$InstallerPath.sha256"
 try {
-  $ChecksumPath = "$InstallerPath.sha256"
   Invoke-WebRequest -Uri $ChecksumUrl -OutFile $ChecksumPath -ErrorAction Stop
-  $Expected = ((Get-Content $ChecksumPath -Raw).Trim() -split "\s+")[0].ToLower()
-  $Actual = (Get-FileHash -Algorithm SHA256 $InstallerPath).Hash.ToLower()
-  if ($Expected -and $Expected -ne $Actual) {
-    throw "SHA256 checksum mismatch (expected $Expected, got $Actual)"
-  }
-  Write-Host "==> Verified SHA256 checksum."
 } catch {
-  if ($_.Exception.Message -like "*checksum mismatch*") {
-    throw
-  }
+  throw "Failed to download SHA256 checksum from $ChecksumUrl. Aborting install."
 }
+
+$Expected = ((Get-Content $ChecksumPath -Raw).Trim() -split "\s+")[0].ToLower()
+if (-not $Expected) {
+  throw "SHA256 checksum file was empty. Aborting install."
+}
+$Actual = (Get-FileHash -Algorithm SHA256 $InstallerPath).Hash.ToLower()
+if ($Expected -ne $Actual) {
+  throw "SHA256 checksum mismatch (expected $Expected, got $Actual)"
+}
+Write-Host "==> Verified SHA256 checksum."
 
 Write-Host "==> Launching Typo installer..."
 Start-Process -FilePath $InstallerPath -Wait

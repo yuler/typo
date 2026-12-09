@@ -50,13 +50,16 @@ verify_sha256() {
   checksum_file="$2"
 
   expected="$(awk '{print $1}' "$checksum_file")"
+  if [ -z "$expected" ]; then
+    err "checksum file is empty for $file"
+  fi
+
   if command -v sha256sum >/dev/null 2>&1; then
     actual="$(sha256sum "$file" | awk '{print $1}')"
   elif command -v shasum >/dev/null 2>&1; then
     actual="$(shasum -a 256 "$file" | awk '{print $1}')"
   else
-    warn "neither sha256sum nor shasum found; skipping checksum verification"
-    return 0
+    err "neither sha256sum nor shasum found; cannot verify checksum for $file"
   fi
 
   if [ "$expected" != "$actual" ]; then
@@ -69,10 +72,11 @@ download_file() {
   dest="$2"
   info "Downloading ${url}..."
   curl -fsSL "$url" -o "$dest"
-  if curl -fsSL "${url}.sha256" -o "${dest}.sha256" 2>/dev/null; then
-    info "Verifying SHA256 checksum..."
-    verify_sha256 "$dest" "${dest}.sha256"
+  if ! curl -fsSL "${url}.sha256" -o "${dest}.sha256"; then
+    err "failed to download checksum for ${url}"
   fi
+  info "Verifying SHA256 checksum..."
+  verify_sha256 "$dest" "${dest}.sha256"
 }
 
 install_cli_script() {

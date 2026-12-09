@@ -27,6 +27,21 @@ QStringList buildCandidateBaseUrls(const QString &version) {
     return urls;
 }
 
+bool isUnsafeArchiveMember(const QString &member) {
+    QString normalized = member;
+    normalized.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    if (normalized.startsWith(QLatin1Char('/')))
+        return true;
+    if (normalized.size() >= 2 && normalized.at(1) == QLatin1Char(':') && normalized.at(0).isLetter())
+        return true;
+    const QStringList parts = normalized.split(QLatin1Char('/'));
+    for (const QString &part : parts) {
+        if (part == QLatin1String(".."))
+            return true;
+    }
+    return false;
+}
+
 } // namespace
 
 CliInstaller::CliInstaller(QObject *parent) : QObject(parent) {}
@@ -121,24 +136,35 @@ void CliInstaller::fetchChecksum(const QByteArray &archiveData, const QString &b
     m_activeReply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply, archiveData]() {
         reply->deleteLater();
-        QString expected;
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        if (reply->error() == QNetworkReply::NoError && statusCode == 200) {
-            const QString body = QString::fromUtf8(reply->readAll()).trimmed();
-            expected = body.section(QRegularExpression(QStringLiteral("\\s+")), 0, 0).toLower();
+        // Fail closed: abort when the checksum sidecar cannot be fetched or parsed.
+        if (reply->error() != QNetworkReply::NoError || statusCode != 200) {
+            const QString reason = statusCode > 0
+                ? tr("Could not download the SHA-256 checksum (HTTP %1).").arg(statusCode)
+                : tr("Could not download the SHA-256 checksum: %1").arg(reply->errorString());
+            setFailed(reason);
+            return;
+        }
+        const QString body = QString::fromUtf8(reply->readAll()).trimmed();
+        const QString expected = body.section(QRegularExpression(QStringLiteral("\\s+")), 0, 0).toLower();
+        if (expected.isEmpty()) {
+            setFailed(tr("SHA-256 checksum file was empty."));
+            return;
         }
         finishInstall(archiveData, expected);
     });
 }
 
 void CliInstaller::finishInstall(const QByteArray &archiveData, const QString &expectedSha256) {
-    if (!expectedSha256.isEmpty()) {
-        const QString actual = QString::fromLatin1(
-            QCryptographicHash::hash(archiveData, QCryptographicHash::Sha256).toHex());
-        if (actual != expectedSha256) {
-            setFailed(tr("Downloaded archive failed SHA-256 verification."));
-            return;
-        }
+    if (expectedSha256.isEmpty()) {
+        setFailed(tr("SHA-256 checksum file was empty."));
+        return;
+    }
+    const QString actual = QString::fromLatin1(
+        QCryptographicHash::hash(archiveData, QCryptographicHash::Sha256).toHex());
+    if (actual != expectedSha256) {
+        setFailed(tr("Downloaded archive failed SHA-256 verification."));
+        return;
     }
 
     setInstallingState(true, -1.0, tr("Installing…"));
@@ -154,6 +180,26 @@ void CliInstaller::finishInstall(const QByteArray &archiveData, const QString &e
         QFile archiveFile(archivePath);
         if (!archiveFile.open(QIODevice::WriteOnly) || archiveFile.write(archiveData) != archiveData.size()) {
             setFailed(tr("Could not write temporary archive."));
+            return;
+        }
+    }
+
+    QProcess listTar;
+    listTar.start(QStringLiteral("tar"), {QStringLiteral("-tzf"), archivePath});
+    if (!listTar.waitForFinished(30000) || listTar.exitStatus() != QProcess::NormalExit || listTar.exitCode() != 0) {
+        const QString err = QString::fromUtf8(listTar.readAllStandardError()).trimmed();
+        setFailed(err.isEmpty() ? tr("Could not list the CLI archive.") : err);
+        return;
+    }
+    const QString listing = QString::fromUtf8(listTar.readAllStandardOutput());
+    const QStringList members = listing.split(QLatin1Char('\n'));
+    for (QString member : members) {
+        if (member.endsWith(QLatin1Char('\r')))
+            member.chop(1);
+        if (member.isEmpty())
+            continue;
+        if (isUnsafeArchiveMember(member)) {
+            setFailed(tr("The downloaded archive contains an unsafe path: %1").arg(member));
             return;
         }
     }

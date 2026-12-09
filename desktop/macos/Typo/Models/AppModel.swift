@@ -78,6 +78,7 @@ final class AppModel {
     watchAccessibility()
 
     // Pure event-driven CLI recheck whenever the app becomes active.
+    removeActivationObserver()
     activationObserver = NotificationCenter.default.addObserver(
       forName: NSApplication.didBecomeActiveNotification,
       object: nil,
@@ -184,6 +185,17 @@ final class AppModel {
         if self?.isAccessibilityTrusted != trusted { self?.isAccessibilityTrusted = trusted }
         try? await Task.sleep(for: .seconds(trusted ? 10 : 1.5))
       }
+    }
+  }
+
+  deinit {
+    removeActivationObserver()
+  }
+
+  private func removeActivationObserver() {
+    if let activationObserver {
+      NotificationCenter.default.removeObserver(activationObserver)
+      self.activationObserver = nil
     }
   }
 }
