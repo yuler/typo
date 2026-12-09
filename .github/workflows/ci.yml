@@ -180,14 +180,26 @@ jobs:
     name: desktop-macos (SwiftUI)
     needs: changes
     if: needs.changes.outputs.macos == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","typo"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v6
       - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-        run: brew install xcodegen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v xcodegen >/dev/null 2>&1; then
+            echo "Using preinstalled xcodegen: $(command -v xcodegen)"
+            exit 0
+          fi
+          XCODEGEN_VERSION="2.48.0"
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/xcodegen/$XCODEGEN_VERSION"
+          if [[ ! -x "$CACHE_DIR/xcodegen/bin/xcodegen" ]]; then
+            mkdir -p "$CACHE_DIR"
+            curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+            unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$CACHE_DIR"
+          fi
+          echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
       - name: TypoKit tests
         run: swift test --package-path desktop/macos/TypoKit
       - name: Generate project

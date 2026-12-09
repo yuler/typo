@@ -169,7 +169,7 @@ jobs:
             targets: x86_64-pc-windows-msvc
             os: windows-latest
             archive: zip
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.name == 'macos' && vars.CI_USE_SELF_HOSTED_MAC == 'true' && fromJSON('["self-hosted","macOS","ARM64","typo"]') || matrix.os }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -184,6 +184,7 @@ jobs:
           targets: ${{ matrix.targets }}
 
       - uses: Swatinem/rust-cache@v2
+        if: ${{ !(matrix.name == 'macos' && vars.CI_USE_SELF_HOSTED_MAC == 'true') }}
         with:
           workspaces: cli
           key: cli-release-${{ matrix.name }}
@@ -322,17 +323,29 @@ jobs:
     name: desktop-macos (SwiftUI)
     needs: plan
     if: needs.plan.outputs.skip == 'false'
-    runs-on: macos-latest
+    runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && fromJSON('["self-hosted","macOS","ARM64","typo"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.plan.outputs.sha }}
 
       - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-        run: brew install xcodegen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v xcodegen >/dev/null 2>&1; then
+            echo "Using preinstalled xcodegen: $(command -v xcodegen)"
+            exit 0
+          fi
+          XCODEGEN_VERSION="2.48.0"
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/xcodegen/$XCODEGEN_VERSION"
+          if [[ ! -x "$CACHE_DIR/xcodegen/bin/xcodegen" ]]; then
+            mkdir -p "$CACHE_DIR"
+            curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+            unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$CACHE_DIR"
+          fi
+          echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Import Developer ID certificate
         env:
@@ -392,6 +405,13 @@ jobs:
             desktop/macos/dist/*.dmg
             desktop/macos/dist/*.sha256
           if-no-files-found: error
+
+      - name: Clean up signing keychain
+        if: always()
+        shell: bash
+        run: |
+          security delete-keychain "$RUNNER_TEMP/typo-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/developer-id.p12"
 
   # Transitional Windows-only Tauri client.
   desktop-tauri:
