@@ -90,7 +90,6 @@ export function Link({
       || href.startsWith('mailto:')
       || href.startsWith('tel:')
       || href === '/install.sh'
-      || href === '/install.txt'
     ) {
       return
     }
