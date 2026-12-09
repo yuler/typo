@@ -123,7 +123,9 @@ jobs:
           if-no-files-found: error
 
   # Qt Linux sideload artifact (linux-*-qt keys in latest.json).
+  # Soft-fail so a Qt packaging hiccup cannot block CLI / Tauri publish.
   build-qt:
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -143,7 +145,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ ninja-build \
-            qt6-base-dev qt6-declarative-dev qt6-wayland-dev
+            qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
+            libgl1-mesa-dev libegl1-mesa-dev
           # minisign is not packaged on Ubuntu 22.04; use the upstream binary.
           curl -fsSL "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz" \
             | sudo tar -xz -C /usr/local/bin --strip-components=2 minisign-linux/x86_64/minisign
