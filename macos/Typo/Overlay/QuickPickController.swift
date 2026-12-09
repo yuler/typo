@@ -32,6 +32,10 @@ final class QuickPickController {
   }
 
   private func open() async {
+    guard model.preferences.cliAvailable else {
+      model.refiner.fail(RefineError.needsCLI)
+      return
+    }
     guard Accessibility.isTrusted else {
       Accessibility.requestTrust()
       model.refiner.fail(RefineError.needsAccessibility)
@@ -83,16 +87,20 @@ final class QuickPickController {
     }
   }
 
-  /// Replaces the selection in the source app with the result.
+  /// Replaces the selection in the source app with the result via `typo paste`.
   func accept() {
     guard case let .result(output) = state.stage else { return }
     let app = sourceApp
-    let keepOnClipboard = model.preferences.copyResult
     close()
     Task {
       app?.activate()
       try? await Task.sleep(for: .milliseconds(120))
-      await TextBridge.replaceSelection(with: output, keepOnClipboard: keepOnClipboard)
+      do {
+        try await model.refiner.pasteResult(output)
+      }
+      catch {
+        model.refiner.fail(error)
+      }
     }
   }
 

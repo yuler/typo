@@ -8,6 +8,7 @@ mod error;
 mod history;
 mod notify;
 mod output;
+mod paste;
 mod pick;
 mod prompts;
 mod refine;
@@ -49,6 +50,7 @@ async fn run(cli: Cli) -> Result<()> {
         Commands::Refine(args) => refine::run(&storage, &api, args, json).await,
         Commands::Pick(args) => pick::run(&storage, &api, args, json).await,
         Commands::Doctor => doctor::run(&storage, json),
+        Commands::Paste(args) => paste::run(args, json).await,
 
         Commands::Auth { command } => match command {
             AuthCommands::Login { no_open } => auth::login(&storage, &api, no_open, json).await,

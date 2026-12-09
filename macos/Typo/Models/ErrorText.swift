@@ -5,7 +5,7 @@ import TypoKit
 enum ErrorText {
   static func describe(_ error: Error) -> String {
     switch error {
-    case let error as APIError:
+    case let error as CliError:
       describe(error)
     case let error as RefineError:
       error.message
@@ -14,26 +14,30 @@ enum ErrorText {
     }
   }
 
-  static func describe(_ error: APIError) -> String {
+  static func describe(_ error: CliError) -> String {
     switch error {
-    case .unauthorized:
-      String(localized: "Your session has ended. Sign in again.")
-    case .rateLimited:
-      String(localized: "Free limit reached. Sign in to keep going.")
-    case let .upgradeRequired(minimum):
-      upgradeMessage(minimum)
-    case let .server(_, message):
-      message ?? String(localized: "Typo Cloud returned an error.")
-    case .transport:
-      String(localized: "Can't reach Typo Cloud. Check your connection.")
+    case let .missingCLI(message):
+      message
+    case let .nonZeroExit(code, message, _):
+      switch code {
+      case "unauthorized":
+        String(localized: "Your session has ended. Sign in again.")
+      case "rate_limited":
+        String(localized: "Free limit reached. Sign in to keep going.")
+      case "upgrade_required":
+        String(localized: "Update the typo CLI to keep using it.")
+      case "empty_selection":
+        String(localized: "No text selected")
+      case "network_error":
+        String(localized: "Can't reach Typo Cloud. Check your connection.")
+      default:
+        message
+      }
     case .decoding:
-      String(localized: "Typo Cloud sent an unexpected response.")
+      String(localized: "The typo CLI sent an unexpected response.")
+    case .cancelled:
+      String(localized: "Cancelled")
     }
-  }
-
-  private static func upgradeMessage(_ minimum: String?) -> String {
-    guard let minimum else { return String(localized: "Update typo to keep using it.") }
-    return String(localized: "Update typo to \(minimum) or later.")
   }
 }
 
@@ -41,12 +45,14 @@ enum RefineError: Error {
   case noSelection
   case emptyResult
   case needsAccessibility
+  case needsCLI
 
   var message: String {
     switch self {
     case .noSelection: String(localized: "No text selected")
     case .emptyResult: String(localized: "Typo Cloud returned nothing")
     case .needsAccessibility: String(localized: "Allow Accessibility access first")
+    case .needsCLI: String(localized: "Install the typo CLI first")
     }
   }
 }

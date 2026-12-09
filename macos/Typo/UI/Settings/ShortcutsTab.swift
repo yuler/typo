@@ -38,7 +38,7 @@ struct ShortcutsTab: View {
                 Accessibility.openSystemSettings()
               }
             }
-            Text("Needed to read the selection and paste the result back. typo never reads anything else.")
+            Text("Grant Accessibility to both this app (Quick Pick placement) and the typo CLI binary (selection and paste). typo never reads anything else.")
               .settingsNote()
           }
         }

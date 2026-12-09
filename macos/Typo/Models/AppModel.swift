@@ -7,6 +7,7 @@ import TypoKit
 @MainActor
 @Observable
 final class AppModel {
+  let cli: CliEngine
   let preferences: Preferences
   let account: Account
   let prompts: PromptLibrary
@@ -21,16 +22,18 @@ final class AppModel {
   @ObservationIgnored private var trustTask: Task<Void, Never>?
 
   init() {
-    let api = TypoAPI(baseURL: AppEnvironment.apiBaseURL, userAgent: AppEnvironment.userAgent)
     let preferences = Preferences()
-    let account = Account(api: api)
-    let prompts = PromptLibrary(api: api, account: account)
-    let history = HistoryStore(api: api, account: account)
+    let cli = CliEngine()
+    let account = Account(cli: cli)
+    let prompts = PromptLibrary(cli: cli, account: account)
+    let history = HistoryStore(cli: cli, account: account)
+    let refiner = Refiner(cli: cli, account: account, history: history, preferences: preferences)
+    self.cli = cli
     self.preferences = preferences
     self.account = account
     self.prompts = prompts
     self.history = history
-    refiner = Refiner(api: api, account: account, prompts: prompts, history: history, preferences: preferences)
+    self.refiner = refiner
     indicator = IndicatorController(model: self)
     quickPick = QuickPickController(model: self)
 
@@ -39,13 +42,15 @@ final class AppModel {
     }
   }
 
-  /// Show onboarding in the menu bar until Accessibility is granted and sign-in was done or skipped.
+  /// Show onboarding until Accessibility, CLI, and sign-in (or skip) are done.
   var needsOnboarding: Bool {
-    !isAccessibilityTrusted || (!account.isSignedIn && !preferences.skippedSignIn)
+    !isAccessibilityTrusted
+      || !preferences.cliAvailable
+      || (!account.isSignedIn && !preferences.skippedSignIn)
   }
 
   func start() {
-    Log.info("Typo \(AppEnvironment.version) (\(AppEnvironment.build)) starting; API \(AppEnvironment.apiBaseURL.absoluteString)")
+    Log.info("Typo \(AppEnvironment.version) (\(AppEnvironment.build)) starting; CLI-forward")
 
     KeyboardShortcuts.onKeyUp(for: .refine) { [weak self] in
       Task { @MainActor in await self?.refiner.refineSelection() }
@@ -58,16 +63,41 @@ final class AppModel {
     watchAccessibility()
 
     Task {
-      await account.refresh()
-      await sync()
+      await refreshCLI()
+      if preferences.cliAvailable {
+        await account.refresh()
+        await pushPreferencesToCLI()
+        await sync()
+      }
     }
   }
 
-  /// Pulls prompts and history for the current account state.
+  func refreshCLI() async {
+    do {
+      let url = try await cli.resolve(customPath: preferences.customCliPath)
+      preferences.cliPath = url.path
+      preferences.cliAvailable = true
+      preferences.cliError = nil
+    }
+    catch {
+      preferences.cliPath = ""
+      preferences.cliAvailable = false
+      preferences.cliError = ErrorText.describe(error)
+      Log.error("CLI probe failed: \(error)")
+    }
+  }
+
   func sync() async {
+    guard preferences.cliAvailable else { return }
     async let promptsDone: Void = prompts.reload()
     async let historyDone: Void = history.reload()
     _ = await (promptsDone, historyDone)
+  }
+
+  func pushPreferencesToCLI() async {
+    guard preferences.cliAvailable else { return }
+    try? await cli.configSet(key: "autoselect", value: preferences.autoSelectAll ? "true" : "false")
+    try? await cli.configSet(key: "copy_result", value: preferences.copyResult ? "true" : "false")
   }
 
   func requestAccessibility() {

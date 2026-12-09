@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First-run steps in the popover: Accessibility access, then Typo Cloud sign-in (optional).
+/// First-run steps: Accessibility, CLI engine, then optional Typo Cloud sign-in.
 struct OnboardingCard: View {
   @Environment(AppModel.self) private var model
 
@@ -13,7 +13,7 @@ struct OnboardingCard: View {
         number: 1,
         done: model.isAccessibilityTrusted,
         title: "Allow Accessibility access",
-        detail: "typo reads the selected text and pastes the result back."
+        detail: "Needed so the typo CLI can read the selection and paste the result. This app also uses it to place Quick Pick."
       ) {
         Button("Open System Settings") {
           model.requestAccessibility()
@@ -24,6 +24,21 @@ struct OnboardingCard: View {
 
       Step(
         number: 2,
+        done: model.preferences.cliAvailable,
+        title: "Install the typo CLI",
+        detail: "The menu bar app is only the UI. Core refine, auth, and storage run in the CLI."
+      ) {
+        HStack(spacing: 8) {
+          Link("GitHub Releases", destination: AppEnvironment.cliReleasesURL)
+          Button("Recheck") {
+            Task { await model.refreshCLI() }
+          }
+        }
+        .controlSize(.small)
+      }
+
+      Step(
+        number: 3,
         done: model.account.isSignedIn,
         title: "Sign in to Typo Cloud",
         detail: "Sync prompts and history. Without an account you get 5 refinements every 15 minutes."
@@ -82,7 +97,7 @@ struct SignInControls: View {
       HStack(spacing: 8) {
         Button("Sign in") { model.account.startSignIn() }
           .buttonStyle(.borderedProminent)
-          .disabled(model.account.signIn == .starting)
+          .disabled(model.account.signIn == .starting || !model.preferences.cliAvailable)
         if compact {
           Button("Not now") { model.preferences.skippedSignIn = true }
         }
