@@ -52,7 +52,7 @@ Debug builds are ad-hoc signed. Grant Accessibility to both **Typo** (overlay an
 
 ## Release package
 
-CI (`macos-release.yml`, called from `Release`) builds a **universal** Developer ID–signed, notarized DMG:
+CI (`.github/workflows/release.yml`, `desktop-macos` job) builds a **universal** Developer ID–signed, notarized DMG:
 
 `typo_<version>_macos.dmg`
 

@@ -1,11 +1,8 @@
 name: Release
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   push:
+    branches: [main]
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
@@ -23,6 +20,9 @@ on:
         type: string
         required: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: release
   cancel-in-progress: false
@@ -36,19 +36,8 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       create_tag: ${{ steps.plan.outputs.create_tag }}
     steps:
-      - name: Determine target SHA
-        id: target
-        shell: bash
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_run" ]]; then
-            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@v6
         with:
-          ref: ${{ steps.target.outputs.sha }}
           fetch-depth: 0
 
       - name: Plan release
@@ -57,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          HEAD_SHA="${{ steps.target.outputs.sha }}"
+          HEAD_SHA="${{ github.sha }}"
           echo "sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
 
           skip_release() {
@@ -67,12 +56,6 @@ jobs:
             echo "create_tag=false" >> "$GITHUB_OUTPUT"
             exit 0
           }
-
-          if [[ "${{ github.event_name }}" == "workflow_run" ]]; then
-            if [[ "${{ github.event.workflow_run.conclusion }}" != "success" ]]; then
-              skip_release "CI conclusion was ${{ github.event.workflow_run.conclusion }}"
-            fi
-          fi
 
           # Manual tag push escape hatch
           if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_type }}" == "tag" ]]; then
@@ -116,7 +99,7 @@ jobs:
             exit 0
           fi
 
-          # Auto-tag release from workflow_run (main)
+          # Auto-tag release from push to main
           HEAD_SUBJECT="$(git log -1 --pretty=%s "$HEAD_SHA")"
           if [[ "$HEAD_SUBJECT" == *"[skip release]"* ]]; then
             skip_release "HEAD subject contains [skip release]"
@@ -144,7 +127,7 @@ jobs:
             skip_release "No non-skipped commits since ${HIGHEST_TAG:-start}"
           fi
 
-          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|macos-release|linux-release|linux-ci|macos-ci)\.yml$)'; then
+          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/release\.yml$)'; then
             skip_release "No release-triggering paths changed since ${HIGHEST_TAG:-start}"
           fi
 
@@ -162,42 +145,308 @@ jobs:
           echo "create_tag=true" >> "$GITHUB_OUTPUT"
           echo "Planned auto-release v${VERSION} (${BUMP} from v${CURRENT_VERSION}) at ${HEAD_SHA}"
 
-  cli-release:
+  cli:
     needs: plan
     if: needs.plan.outputs.skip == 'false'
-    uses: ./.github/workflows/cli-release.yml
-    with:
-      sha: ${{ needs.plan.outputs.sha }}
-      version: ${{ needs.plan.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+            archive: tar.gz
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            archive: tar.gz
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
 
-  desktop-release:
-    needs: plan
-    if: needs.plan.outputs.skip == 'false'
-    uses: ./.github/workflows/desktop-release.yml
-    with:
-      sha: ${{ needs.plan.outputs.sha }}
-      version: ${{ needs.plan.outputs.version }}
-    secrets: inherit
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxdo-dev libxkbcommon-dev pkg-config
 
-  macos-release:
-    needs: plan
-    if: needs.plan.outputs.skip == 'false'
-    uses: ./.github/workflows/macos-release.yml
-    with:
-      sha: ${{ needs.plan.outputs.sha }}
-      version: ${{ needs.plan.outputs.version }}
-    secrets: inherit
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
-  linux-release:
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+          key: cli-release-${{ matrix.target }}
+
+      - name: Build CLI binary
+        env:
+          TYPO_VERSION: ${{ needs.plan.outputs.version }}
+        run: cargo build --release --locked --manifest-path cli/Cargo.toml --target ${{ matrix.target }}
+
+      - name: Package Unix archive
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist stage
+          cp "cli/target/${{ matrix.target }}/release/typo" stage/typo
+          chmod 755 stage/typo
+          ARCHIVE="typo-cli-${{ matrix.target }}.tar.gz"
+          tar -czf "dist/${ARCHIVE}" -C stage typo
+          if command -v sha256sum >/dev/null 2>&1; then
+            (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          else
+            (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          fi
+          ls -lh dist/
+
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
+      - name: Package .deb and .rpm
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: cli
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.plan.outputs.version }}"
+          VERSION="${VERSION#v}"
+          cargo deb --no-build --no-strip --target ${{ matrix.target }} --deb-version "${VERSION}" --output ../dist/
+          cargo generate-rpm --target ${{ matrix.target }} --set-metadata "version = \"${VERSION}\"" --output ../dist/
+          cd ../dist
+          for pkg in *.deb *.rpm; do sha256sum "$pkg" > "$pkg.sha256"; done
+          ls -lh
+
+      - name: Package Windows archive
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $archive = "typo-cli-${{ matrix.target }}.zip"
+          Compress-Archive -Path "cli/target/${{ matrix.target }}/release/typo.exe" -DestinationPath "dist/$archive" -Force
+          $hash = (Get-FileHash -Algorithm SHA256 "dist/$archive").Hash.ToLower()
+          "$hash  $archive" | Out-File -FilePath "dist/$archive.sha256" -Encoding ascii -NoNewline
+          Get-ChildItem dist/
+
+      - name: Upload CLI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-linux:
+    name: desktop-linux (Qt 6.4)
     needs: plan
     if: needs.plan.outputs.skip == 'false'
-    uses: ./.github/workflows/linux-release.yml
-    with:
-      sha: ${{ needs.plan.outputs.sha }}
-      version: ${{ needs.plan.outputs.version }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Install Qt build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ ccache rpm dbus \
+            qt6-base-dev qt6-declarative-dev qt6-wayland \
+            libgl1-mesa-dev libegl1-mesa-dev \
+            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-release-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-${{ needs.plan.outputs.sha }}
+          restore-keys: |
+            ccache-linux-release-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-
+            ccache-linux-release-
+
+      - name: Build, test, and package
+        working-directory: desktop/linux
+        env:
+          TYPO_VERSION: ${{ needs.plan.outputs.version }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          set -euo pipefail
+          ./bin/build
+          dbus-run-session -- ./bin/test
+          ./bin/package
+          mkdir -p ../../linux-dist
+          cp build/typo-gui*.deb build/typo-gui*.rpm ../../linux-dist/
+          cd ../../linux-dist
+          for f in *.deb *.rpm; do
+            sha256sum "$f" > "$f.sha256"
+          done
+          ls -lh
+
+      - name: Upload typo-gui packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-gui
+          path: linux-dist/*
+          if-no-files-found: error
+
+  desktop-macos:
+    name: desktop-macos (SwiftUI)
+    needs: plan
+    if: needs.plan.outputs.skip == 'false'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install xcodegen
+
+      - name: Import Developer ID certificate
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          : "${MACOS_CERTIFICATE_P12:?MACOS_CERTIFICATE_P12 secret is required}"
+          : "${MACOS_CERTIFICATE_PASSWORD:?MACOS_CERTIFICATE_PASSWORD secret is required}"
+
+          CERTIFICATE_PATH="$RUNNER_TEMP/developer-id.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/typo-signing.keychain-db"
+          echo -n "$MACOS_CERTIFICATE_P12" | base64 --decode > "$CERTIFICATE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" \
+            -A \
+            -t cert \
+            -f pkcs12 \
+            -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" $(security list-keychain -d user | sed -e s/\"//g)
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | awk -F'"' '/Developer ID Application/{print $2; exit}')"
+          if [[ -z "$IDENTITY" ]]; then
+            echo "No Developer ID Application identity found in keychain" >&2
+            security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "Using identity: $IDENTITY"
+
+      - name: Package signed + notarized DMG
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARIZE: '1'
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          : "${SIGN_IDENTITY:?SIGN_IDENTITY was not set by certificate import}"
+          : "${TEAM_ID:?APPLE_TEAM_ID secret is required}"
+          ./desktop/macos/bin/package
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: |
+            desktop/macos/dist/*.dmg
+            desktop/macos/dist/*.sha256
+          if-no-files-found: error
+
+  # Transitional Windows-only Tauri client.
+  desktop-tauri:
+    name: desktop-tauri (Windows)
+    needs: plan
+    if: needs.plan.outputs.skip == 'false'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-windows-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-windows-
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/tauri/src-tauri
+          key: desktop-release-windows-x86_64
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - uses: oNaiPs/secrets-to-env-action@v1
+        with:
+          secrets: ${{ toJSON(secrets) }}
+
+      - name: Build Tauri bundle
+        env:
+          TYPO_VERSION: ${{ needs.plan.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun --filter @typo/desktop tauri build --config "{\"version\":\"${{ needs.plan.outputs.version }}\"}"
+
+      - name: Collect desktop artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p desktop-dist
+          BUNDLE_DIR="desktop/tauri/src-tauri/target/release/bundle"
+
+          find "$BUNDLE_DIR" -maxdepth 3 -type f \( \
+            -name '*.exe' -o \
+            -name '*.exe.sig' -o \
+            -name '*.nsis.zip' -o \
+            -name '*.nsis.zip.sig' -o \
+            -name '*.msi' -o \
+            -name '*.msi.sig' \
+          \) -print0 | while IFS= read -r -d '' file; do
+            cp "$file" "desktop-dist/$(basename "$file")"
+          done
+
+          ls -lh desktop-dist/
+
+      - name: Upload Desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-x86_64
+          path: desktop-dist/*
+          if-no-files-found: error
 
   publish:
-    needs: [plan, cli-release, desktop-release, macos-release, linux-release]
+    needs: [plan, cli, desktop-linux, desktop-macos, desktop-tauri]
     if: needs.plan.outputs.skip == 'false'
     runs-on: ubuntu-latest
     permissions:
@@ -207,7 +456,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.plan.outputs.sha }}
-          fetch-depth: 0
+          fetch-tags: true
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -258,4 +507,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh workflow run web-deploy.yml --ref main || echo "Warning: failed to trigger web-deploy.yml"
+          gh workflow run deploy-web.yml --ref main || echo "Warning: failed to trigger deploy-web.yml"

@@ -2,7 +2,7 @@
 
 ## macOS native app (Developer ID + notarization)
 
-GitHub Actions `macos-release` needs these repository secrets:
+GitHub Actions `Release` (`desktop-macos` job) needs these repository secrets:
 
 | Secret                       | Content                                             |
 | ---------------------------- | --------------------------------------------------- |

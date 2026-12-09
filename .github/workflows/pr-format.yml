@@ -1,0 +1,91 @@
+name: PR Format
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: pr-format-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  format-fix:
+    runs-on: ubuntu-24.04
+    # Fork PRs cannot receive pushes from GITHUB_TOKEN on the contributor branch.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Detect format targets
+        id: targets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          CHANGED="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
+
+          JS_FILES="$(echo "$CHANGED" | grep -Ev '^(core/|cli/|desktop/linux/|desktop/macos/|plugins/|packages/releases/data/|packages/languages/src/generated/|bun\.lock$)' | grep -E '\.(js|jsx|ts|tsx|mjs|cjs|vue|json|jsonc|md|mdx|yml|yaml|css|html)$' || true)"
+          RUBY_FILES="$(echo "$CHANGED" | grep -E '^core/.*(\.rb|Gemfile|Rakefile|\.ru)$' || true)"
+
+          [[ -n "$JS_FILES" ]] && echo "js=true" >> "$GITHUB_OUTPUT" || echo "js=false" >> "$GITHUB_OUTPUT"
+          [[ -n "$RUBY_FILES" ]] && echo "ruby=true" >> "$GITHUB_OUTPUT" || echo "ruby=false" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout PR head branch
+        if: steps.targets.outputs.js == 'true' || steps.targets.outputs.ruby == 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Setup Bun
+        if: steps.targets.outputs.js == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        if: steps.targets.outputs.js == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-linux-
+
+      - name: Install JS dependencies
+        if: steps.targets.outputs.js == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Format JS/TS/Markdown/YAML
+        if: steps.targets.outputs.js == 'true'
+        env:
+          CI: '1'
+        run: bunx --bun eslint --fix .
+
+      - name: Set up Ruby
+        if: steps.targets.outputs.ruby == 'true'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+          working-directory: core
+
+      - name: Format Ruby (RuboCop)
+        if: steps.targets.outputs.ruby == 'true'
+        working-directory: core
+        run: bin/rubocop -A
+
+      - name: Commit and push fixes
+        if: steps.targets.outputs.js == 'true' || steps.targets.outputs.ruby == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No format changes to commit."
+            exit 0
+          fi
+          git commit -m "💄 Auto-formatting (format:fix) changes applied by CI"
+          git push origin "HEAD:${{ github.head_ref }}"

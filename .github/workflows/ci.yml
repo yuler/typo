@@ -1,56 +1,72 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || 'ci-main' }}
+  group: ci-pr-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && 'title' || 'build' }}
   cancel-in-progress: true
 
 jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR title format
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          PR_TITLE="$EVENT_PR_TITLE"
+          if [[ -n "$PR_NUMBER" ]]; then
+            LIVE_TITLE="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.title' || true)"
+            if [[ -n "$LIVE_TITLE" ]]; then
+              PR_TITLE="$LIVE_TITLE"
+            fi
+          fi
+
+          # PR title must match: <emoji> [<scope>]: <content>
+          pattern='^[^ ]+ \[[a-zA-Z,-]+\]: .+'
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            echo "::error::PR title does not follow the required format."
+            echo "Expected format: <emoji> [<scope>]: <description>"
+            echo "Your title: $PR_TITLE"
+            exit 1
+          fi
+          echo "PR title format is valid: $PR_TITLE"
+
   changes:
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     outputs:
       core: ${{ steps.filter.outputs.core }}
       cli: ${{ steps.filter.outputs.cli }}
-      desktop: ${{ steps.filter.outputs.desktop }}
+      linux: ${{ steps.filter.outputs.linux }}
+      macos: ${{ steps.filter.outputs.macos }}
+      tauri: ${{ steps.filter.outputs.tauri }}
       web: ${{ steps.filter.outputs.web }}
       packages: ${{ steps.filter.outputs.packages }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
       - name: Detect affected scopes
         id: filter
-        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE_REF="origin/${{ github.base_ref }}"
-            git fetch origin "${{ github.base_ref }}" --depth=1 || true
-            CHANGED=$(git diff --name-only "${BASE_REF}...HEAD" || git diff --name-only HEAD~1 HEAD)
-          else
-            LATEST_TAG=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
-            if [[ -n "$LATEST_TAG" ]]; then
-              CHANGED=$(git diff --name-only "${LATEST_TAG}..HEAD")
-            else
-              CHANGED="ALL"
-            fi
-          fi
-
+          CHANGED="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
           echo "Changed files:"
           echo "$CHANGED"
 
           has_match() {
-            local pattern="$1"
-            if [[ "$CHANGED" == "ALL" ]]; then
-              echo "true"
-            elif echo "$CHANGED" | grep -Eq "$pattern"; then
+            if echo "$CHANGED" | grep -Eq "$1"; then
               echo "true"
             else
               echo "false"
@@ -58,12 +74,14 @@ jobs:
           }
 
           echo "core=$(has_match '^(core/|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/(ci|cli-release)\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "desktop=$(has_match '^(desktop/tauri/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|desktop-release)\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "web=$(has_match '^(web/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|web-deploy)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "linux=$(has_match '^(desktop/linux/|scripts/resolve-version\.sh$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "macos=$(has_match '^(desktop/macos/|scripts/resolve-version\.sh$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "tauri=$(has_match '^(desktop/tauri/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "web=$(has_match '^(web/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-web)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
 
-  core-scan-ruby:
+  core-scan:
     needs: changes
     if: needs.changes.outputs.core == 'true'
     runs-on: ubuntu-24.04
@@ -77,24 +95,9 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
           working-directory: core
-      - name: Scan for common Rails security vulnerabilities
+      - name: Scan Rails security vulnerabilities (Brakeman)
         run: bin/brakeman --no-pager
-
-  core-scan-js:
-    needs: changes
-    if: needs.changes.outputs.core == 'true'
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: core
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
-          working-directory: core
-      - name: Scan for security vulnerabilities in JavaScript dependencies
+      - name: Audit JavaScript dependencies (importmap)
         run: bin/importmap audit
 
   core-test:
@@ -131,10 +134,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - name: Install Linux dependencies
-        run: sudo apt-get update && sudo apt-get install -y libxdo-dev libxkbcommon-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxdo-dev libxkbcommon-dev pkg-config
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -144,18 +145,82 @@ jobs:
       - name: Build CLI
         run: cargo build --locked --manifest-path cli/Cargo.toml
 
-  # Tauri ships Windows only (macOS: macos-ci, Linux: linux-ci).
-  desktop-build:
+  desktop-linux:
+    name: desktop-linux (Ubuntu 24.04, Qt 6.4)
     needs: changes
-    if: needs.changes.outputs.desktop == 'true'
+    if: needs.changes.outputs.linux == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Qt build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ ccache dbus \
+            qt6-base-dev qt6-declarative-dev qt6-wayland \
+            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-ci-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-ci-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-
+            ccache-linux-ci-
+      - name: Build, test, and package
+        working-directory: desktop/linux
+        env:
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          ./bin/build
+          dbus-run-session -- ./bin/test
+          ./bin/package
+
+  desktop-macos:
+    name: desktop-macos (SwiftUI)
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install xcodegen
+      - name: TypoKit tests
+        run: swift test --package-path desktop/macos/TypoKit
+      - name: Generate project
+        working-directory: desktop/macos
+        run: xcodegen generate
+      - name: Build app
+        run: >
+          xcodebuild
+          -project desktop/macos/Typo.xcodeproj
+          -scheme Typo
+          -configuration Debug
+          -derivedDataPath desktop/macos/build
+          -skipPackagePluginValidation
+          -skipMacroValidation
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+  # Transitional Windows-only Tauri client.
+  desktop-tauri:
+    name: desktop-tauri (Windows)
+    needs: changes
+    if: needs.changes.outputs.tauri == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-windows-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-windows-
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -177,10 +242,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-tags: true
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-linux-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Typecheck
@@ -197,6 +267,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-linux-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Test packages
