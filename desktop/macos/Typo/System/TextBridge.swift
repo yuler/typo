@@ -40,7 +40,9 @@ enum TextBridge {
   /// The caret is left at one end of the lost selection, so extend backward and forward by its length.
   /// Both sides are checked with ⌘C before either is accepted.
   /// Only a single matching side is selected again; if both sides match (adjacent duplicate) or neither
-  /// does, returns false. Keys only move the caret, so a miss never edits text.
+  /// does, returns false. A probe whose ⌘C copied nothing formed no selection, so the plain arrow key that
+  /// would collapse it is skipped: with no selection it would move the caret instead. The side that is
+  /// finally selected is checked with ⌘C once more. Keys only move the caret, so a miss never edits text.
   static func restoreSelection(_ capture: Capture) async -> Bool {
     let pasteboard = NSPasteboard.general
     let snapshot = PasteboardSnapshot(pasteboard)
@@ -54,27 +56,38 @@ enum TextBridge {
     }
     guard capture.text.count <= maxReselectLength else { return false }
 
-    // Probe backward (Shift-Left), check with Cmd-C, then collapse back to the caret.
+    // Probe backward (Shift-Left) and check with Cmd-C. A nil copy means no selection was formed.
     await extendSelection(kVK_LeftArrow, by: capture.text.count)
-    let backwardMatches = await copySelection(pasteboard) == capture.text
-    await collapseSelection(kVK_RightArrow)
+    let backwardCopy = await copySelection(pasteboard)
+    let backwardMatches = backwardCopy == capture.text
+    // Collapse the backward probe back to the caret, unless it formed no selection.
+    if backwardCopy != nil {
+      await collapseSelection(kVK_RightArrow)
+    }
 
     // Probe forward (Shift-Right) and check with Cmd-C.
     await extendSelection(kVK_RightArrow, by: capture.text.count)
-    let forwardMatches = await copySelection(pasteboard) == capture.text
+    let forwardCopy = await copySelection(pasteboard)
+    let forwardMatches = forwardCopy == capture.text
 
     if backwardMatches, !forwardMatches {
-      // Only the backward side matched: collapse the forward probe and select backward again.
-      await collapseSelection(kVK_LeftArrow)
+      // Only the backward side matched: collapse the forward probe unless it formed no selection,
+      // select backward again, and verify the final selection with Cmd-C.
+      if forwardCopy != nil {
+        await collapseSelection(kVK_LeftArrow)
+      }
       await extendSelection(kVK_LeftArrow, by: capture.text.count)
-      return true
+      return await copySelection(pasteboard) == capture.text
     }
     if forwardMatches, !backwardMatches {
-      // Only the forward side matched, and its selection is still in place.
-      return true
+      // Only the forward side matched, and its selection is still in place. Verify it once more.
+      return await copySelection(pasteboard) == capture.text
     }
     // Both sides match (e.g. hellohello) or neither does: the original side is unknown, so fall back.
-    await collapseSelection(kVK_LeftArrow)
+    // Collapse the forward probe unless it formed no selection.
+    if forwardCopy != nil {
+      await collapseSelection(kVK_LeftArrow)
+    }
     return false
   }
 
