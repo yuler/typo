@@ -4,14 +4,14 @@
 
 GitHub Actions `macos-release` needs these repository secrets:
 
-| Secret                       | Content                                              |
-| ---------------------------- | ---------------------------------------------------- |
-| `MACOS_CERTIFICATE_P12`      | Developer ID Application certificate `.p12`, base64  |
-| `MACOS_CERTIFICATE_PASSWORD` | Password for that `.p12`                             |
-| `APPLE_TEAM_ID`              | Apple Developer Team ID                              |
-| `APPLE_API_KEY_ID`           | App Store Connect API Key ID                         |
-| `APPLE_API_ISSUER_ID`        | App Store Connect Issuer ID                          |
-| `APPLE_API_KEY_P8`           | API key `.p8` private key body (PEM text)            |
+| Secret                       | Content                                             |
+| ---------------------------- | --------------------------------------------------- |
+| `MACOS_CERTIFICATE_P12`      | Developer ID Application certificate `.p12`, base64 |
+| `MACOS_CERTIFICATE_PASSWORD` | Password for that `.p12`                            |
+| `APPLE_TEAM_ID`              | Apple Developer Team ID                             |
+| `APPLE_API_KEY_ID`           | App Store Connect API Key ID                        |
+| `APPLE_API_ISSUER_ID`        | App Store Connect Issuer ID                         |
+| `APPLE_API_KEY_P8`           | API key `.p8` private key body (PEM text)           |
 
 Encode the certificate for the secret:
 
