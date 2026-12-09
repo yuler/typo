@@ -1,19 +1,25 @@
 #include "singleinstance.h"
 
 #include <QDataStream>
+#include <QLocalSocket>
 
-SingleInstance::SingleInstance(const QString &key, QObject *parent)
-    : QObject(parent), m_key(key) {
+SingleInstance::SingleInstance(const QString &key, QObject *parent) : QObject(parent), m_key(key) {
     connect(&m_server, &QLocalServer::newConnection, this, &SingleInstance::onNewConnection);
 }
 
 bool SingleInstance::ensurePrimary() {
-    QLocalServer::removeServer(m_key);
-    if (!m_server.listen(m_key)) {
-        // Another instance owns the socket.
-        return false;
+    {
+        QLocalSocket probe;
+        probe.connectToServer(m_key);
+        if (probe.waitForConnected(300)) {
+            probe.disconnectFromServer();
+            return false;
+        }
     }
-    return true;
+    // Nobody answered: any socket file left behind is stale.
+    QLocalServer::removeServer(m_key);
+    m_server.setSocketOptions(QLocalServer::UserAccessOption);
+    return m_server.listen(m_key);
 }
 
 bool SingleInstance::sendToPrimary(const QStringList &args) {
@@ -23,7 +29,10 @@ bool SingleInstance::sendToPrimary(const QStringList &args) {
         return false;
     QByteArray payload;
     QDataStream out(&payload, QIODevice::WriteOnly);
-    out << args;
+    QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
+    if (token.isEmpty())
+        token = qEnvironmentVariable("DESKTOP_STARTUP_ID");
+    out << args << token;
     socket.write(payload);
     socket.flush();
     socket.waitForBytesWritten(500);
@@ -33,14 +42,17 @@ bool SingleInstance::sendToPrimary(const QStringList &args) {
 
 void SingleInstance::onNewConnection() {
     while (QLocalSocket *socket = m_server.nextPendingConnection()) {
+        connect(socket, &QLocalSocket::disconnected, socket, &QLocalSocket::deleteLater);
         connect(socket, &QLocalSocket::readyRead, this, [this, socket]() {
             QDataStream in(socket);
+            in.startTransaction();
             QStringList args;
-            in >> args;
-            emit messageReceived(args);
+            QString token;
+            in >> args >> token;
+            if (!in.commitTransaction())
+                return;
+            emit messageReceived(args, token);
             socket->disconnectFromServer();
-            socket->deleteLater();
         });
-        connect(socket, &QLocalSocket::disconnected, socket, &QLocalSocket::deleteLater);
     }
 }

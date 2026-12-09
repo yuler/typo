@@ -3,4 +3,4 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 "$root/bin/build"
 mkdir -p "$root/build/test-home"
-QT_QPA_PLATFORM=offscreen HOME="$root/build/test-home" ctest --test-dir "$root/build" --output-on-failure --no-tests=error "$@"
+ctest --test-dir "$root/build" --output-on-failure --no-tests=error "$@"

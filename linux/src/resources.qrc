@@ -1,11 +1,35 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/Main.qml</file>
-        <file>qml/Indicator.qml</file>
-        <file>qml/QuickPick.qml</file>
-        <file>qml/SettingsWindow.qml</file>
-        <file>qml/UpdateWindow.qml</file>
+        <file>qml/HomePage.qml</file>
+        <file>qml/HistoryPage.qml</file>
+        <file>qml/PromptsPage.qml</file>
+        <file>qml/SettingsPage.qml</file>
+        <file>qml/PickWindow.qml</file>
+        <file>qml/KeyHelp.qml</file>
+        <file>qml/EmptyState.qml</file>
+        <file>qml/TabBar.qml</file>
+        <file>qml/TabButton.qml</file>
+        <file>qml/ListRow.qml</file>
+        <file>qml/Tag.qml</file>
+        <file>qml/Keycap.qml</file>
+        <file>qml/KeyCombo.qml</file>
+        <file>qml/Toggle.qml</file>
+        <file>qml/Segmented.qml</file>
+        <file>qml/GroupCard.qml</file>
+        <file>qml/FormRow.qml</file>
+        <file>qml/DiffLine.qml</file>
+        <file>qml/CodeLine.qml</file>
+        <file>qml/Banner.qml</file>
+        <file>qml/Button.qml</file>
+        <file>qml/IconButton.qml</file>
+        <file>qml/TextField.qml</file>
+        <file>qml/TextArea.qml</file>
+        <file>qml/Caption.qml</file>
+        <file>qml/Label.qml</file>
+        <file>qml/HintBar.qml</file>
+        <file>qml/Spinner.qml</file>
+        <file>qml/FocusRing.qml</file>
         <file>i18n/zh-CN.json</file>
-        <file>logo.png</file>
     </qresource>
 </RCC>

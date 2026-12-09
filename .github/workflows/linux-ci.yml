@@ -14,8 +14,35 @@ permissions:
   contents: read
 
 jobs:
-  build-test:
-    name: Build and test (Arch)
+  ubuntu:
+    name: Build and test (Ubuntu 24.04, Qt 6.4)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ dbus \
+            qt6-base-dev qt6-declarative-dev qt6-wayland \
+            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window
+
+      - name: Build
+        working-directory: linux
+        run: ./bin/build
+
+      - name: Test
+        working-directory: linux
+        run: dbus-run-session -- ./bin/test
+
+      - name: Package
+        working-directory: linux
+        run: ./bin/package
+
+  arch:
+    name: Build and test (Arch, latest Qt)
     runs-on: ubuntu-latest
     container: archlinux:latest
     defaults:
@@ -32,7 +59,6 @@ jobs:
           pacman -S --noconfirm --needed \
             base-devel cmake gcc make dbus \
             qt6-base qt6-declarative qt6-wayland \
-            xdg-desktop-portal \
             noto-fonts
 
       - name: Set up a user and locale

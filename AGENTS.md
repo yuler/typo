@@ -15,7 +15,7 @@ Guidelines for coding agents for this repo
 ├── core/                # Rails 8 monolith (backend API)
 ├── cli/                 # Standalone Rust CLI
 ├── desktop/             # Tauri + Vue 3 desktop app
-├── linux/               # Native Qt6 Linux desktop client
+├── linux/               # typo-gui: Qt 6 window over the typo CLI
 ├── macos/               # Native SwiftUI macOS menu bar app
 ├── web/                 # React + Base UI + Tailwind (Vite)
 ├── plugins/omarchy/     # Omarchy topbar plugin (QML)
