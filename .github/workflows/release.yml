@@ -351,6 +351,7 @@ jobs:
         env:
           MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_DEVELOPER_ID_G2_CA_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_G2_CA_BASE64 }}
           KEYCHAIN_PASSWORD: ${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -359,23 +360,21 @@ jobs:
 
           CERTIFICATE_PATH="$RUNNER_TEMP/developer-id.p12"
           KEYCHAIN_PATH="$RUNNER_TEMP/typo-signing.keychain-db"
-          CA_CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/apple-ca"
-          CA_CERT_PATH="$CA_CACHE_DIR/DeveloperIDG2CA.cer"
+          CA_CERT_PATH="$RUNNER_TEMP/DeveloperIDG2CA.cer"
 
           security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
-          if [[ ! -s "$CA_CERT_PATH" ]]; then
-            mkdir -p "$CA_CACHE_DIR"
-            curl -fsSL --retry 3 --retry-delay 2 -o "$CA_CERT_PATH" \
-              "https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer"
+          if [[ -n "${MACOS_DEVELOPER_ID_G2_CA_BASE64:-}" ]]; then
+            printf '%s' "$MACOS_DEVELOPER_ID_G2_CA_BASE64" | tr -d '\r\n' | base64 --decode > "$CA_CERT_PATH"
+            security import "$CA_CERT_PATH" \
+              -k "$KEYCHAIN_PATH" \
+              -T /usr/bin/codesign \
+              -T /usr/bin/security
+            rm -f "$CA_CERT_PATH"
           fi
-          security import "$CA_CERT_PATH" \
-            -k "$KEYCHAIN_PATH" \
-            -T /usr/bin/codesign \
-            -T /usr/bin/security
 
           echo -n "$MACOS_CERTIFICATE_P12" | base64 --decode > "$CERTIFICATE_PATH"
           chmod 600 "$CERTIFICATE_PATH"
