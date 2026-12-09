@@ -33,7 +33,7 @@ final class AppModel {
   @ObservationIgnored private(set) var indicator: IndicatorController!
   @ObservationIgnored private(set) var quickPick: QuickPickController!
   @ObservationIgnored private var trustTask: Task<Void, Never>?
-  @ObservationIgnored private var activationObserver: NSObjectProtocol?
+  @ObservationIgnored private var activationObserver: NotificationObserverToken?
   @ObservationIgnored private var isRefreshingCLI = false
 
   init() {
@@ -78,14 +78,13 @@ final class AppModel {
     watchAccessibility()
 
     // Pure event-driven CLI recheck whenever the app becomes active.
-    removeActivationObserver()
-    activationObserver = NotificationCenter.default.addObserver(
+    activationObserver = NotificationObserverToken(NotificationCenter.default.addObserver(
       forName: NSApplication.didBecomeActiveNotification,
       object: nil,
       queue: .main
     ) { [weak self] _ in
       Task { @MainActor in await self?.refreshCLI() }
-    }
+    })
 
     Task {
       await refreshCLI()
@@ -187,15 +186,17 @@ final class AppModel {
       }
     }
   }
+}
 
-  deinit {
-    removeActivationObserver()
+/// Owns a NotificationCenter block observer and removes it when released.
+private final class NotificationObserverToken {
+  private let token: NSObjectProtocol
+
+  init(_ token: NSObjectProtocol) {
+    self.token = token
   }
 
-  private func removeActivationObserver() {
-    if let activationObserver {
-      NotificationCenter.default.removeObserver(activationObserver)
-      self.activationObserver = nil
-    }
+  deinit {
+    NotificationCenter.default.removeObserver(token)
   }
 }
