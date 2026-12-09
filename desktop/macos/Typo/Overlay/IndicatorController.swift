@@ -18,12 +18,19 @@ struct IndicatorGeometry: Equatable {
     self.topInset = topInset
   }
 
-  init(screen: NSScreen) {
+  /// Generic centered notch used only when `forceNotchPreview` is on and the display has none.
+  static let previewNotch = IndicatorGeometry(notchWidth: 170, topInset: 38)
+
+  init(screen: NSScreen, forceNotchPreview: Bool = false) {
     let left = screen.auxiliaryTopLeftArea?.width ?? 0
     let right = screen.auxiliaryTopRightArea?.width ?? 0
     if screen.safeAreaInsets.top > 0, left > 0, right > 0 {
       notchWidth = screen.frame.width - left - right
       topInset = screen.safeAreaInsets.top
+    }
+    else if forceNotchPreview {
+      notchWidth = Self.previewNotch.notchWidth
+      topInset = Self.previewNotch.topInset
     }
     else {
       notchWidth = 0
@@ -64,7 +71,14 @@ final class IndicatorController {
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.reposition() }
     }
+    NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self else { return }
+        self.model.preferences.refreshForceNotchPreview()
+      }
+    }
     observePhase()
+    observeForceNotchPreview()
   }
 
   private func observePhase() {
@@ -78,12 +92,23 @@ final class IndicatorController {
     }
   }
 
+  private func observeForceNotchPreview() {
+    withObservationTracking {
+      _ = model.preferences.forceNotchPreview
+    } onChange: { [weak self] in
+      Task { @MainActor in
+        self?.reposition()
+        self?.observeForceNotchPreview()
+      }
+    }
+  }
+
   /// Moves to the screen under the mouse, which is where the user just selected text.
   private func reposition() {
     guard let panel else { return }
     let mouse = NSEvent.mouseLocation
     guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
-    layout.geometry = IndicatorGeometry(screen: screen)
+    layout.geometry = IndicatorGeometry(screen: screen, forceNotchPreview: model.preferences.forceNotchPreview)
     let size = Self.panelSize
     let origin = CGPoint(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height)
     panel.setFrame(CGRect(origin: origin, size: size), display: true)

@@ -42,6 +42,13 @@ final class Preferences {
     didSet { defaults.set(indicatorMode.rawValue, forKey: Key.indicatorMode) }
   }
 
+  /// Hidden preview: draw the notch silhouette on displays without a physical notch.
+  /// Toggle via Option-click on Settings → Indicator, or:
+  /// `defaults write cc.yuler.typo.macos forceNotchPreview -bool true`
+  var forceNotchPreview: Bool {
+    didSet { defaults.set(forceNotchPreview, forKey: Key.forceNotchPreview) }
+  }
+
   var language: AppLanguage {
     didSet { Self.apply(language, to: defaults) }
   }
@@ -87,10 +94,12 @@ final class Preferences {
       Key.autoSelectAll: true,
       Key.copyResult: false,
       Key.indicatorMode: IndicatorMode.auto.rawValue,
+      Key.forceNotchPreview: false,
     ])
     autoSelectAll = defaults.bool(forKey: Key.autoSelectAll)
     copyResult = defaults.bool(forKey: Key.copyResult)
     indicatorMode = IndicatorMode(rawValue: defaults.string(forKey: Key.indicatorMode) ?? "") ?? .auto
+    forceNotchPreview = defaults.bool(forKey: Key.forceNotchPreview)
     skippedSignIn = defaults.bool(forKey: Key.skippedSignIn)
     customCliPath = defaults.string(forKey: Key.customCliPath) ?? ""
     launchAtLogin = LaunchAtLogin.isEnabled
@@ -104,10 +113,24 @@ final class Preferences {
     if launchAtLogin != enabled { launchAtLogin = enabled }
   }
 
+  /// Pick up an external `defaults write` without restarting.
+  func refreshForceNotchPreview() {
+    let value = defaults.bool(forKey: Key.forceNotchPreview)
+    if forceNotchPreview != value { forceNotchPreview = value }
+  }
+
+  /// Flip the hidden notch preview and return the new value.
+  @discardableResult
+  func toggleForceNotchPreview() -> Bool {
+    forceNotchPreview.toggle()
+    return forceNotchPreview
+  }
+
   private enum Key {
     static let autoSelectAll = "autoSelectAll"
     static let copyResult = "copyResult"
     static let indicatorMode = "indicatorMode"
+    static let forceNotchPreview = "forceNotchPreview"
     static let skippedSignIn = "skippedSignIn"
     static let customCliPath = "customCliPath"
     static let appleLanguages = "AppleLanguages"
