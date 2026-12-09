@@ -74,10 +74,10 @@ jobs:
           }
 
           echo "core=$(has_match '^(core/|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "linux=$(has_match '^(desktop/linux/|scripts/resolve-version\.sh$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "macos=$(has_match '^(desktop/macos/|scripts/resolve-version\.sh$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "tauri=$(has_match '^(desktop/tauri/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|release)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "linux=$(has_match '^(desktop/linux/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "macos=$(has_match '^(desktop/macos/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "tauri=$(has_match '^(desktop/tauri/|packages/(languages|ui)/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "web=$(has_match '^(web/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-web)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
 
@@ -205,35 +205,35 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
           build
 
-  # Transitional Windows-only Tauri client.
+  # Transitional Windows-only Tauri client (lightweight check on Ubuntu in PR CI;
+  # full Windows installer build runs in release.yml).
   desktop-tauri:
-    name: desktop-tauri (Windows)
+    name: desktop-tauri (check)
     needs: changes
     if: needs.changes.outputs.tauri == 'true'
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Install Linux Tauri dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libxdo-dev libxkbcommon-dev pkg-config
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: bun-windows-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-windows-
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-linux-
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/tauri/src-tauri
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
-      - name: Build tauri app
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: desktop/tauri
-          args: --no-bundle
+      - name: Build frontend
+        run: bun --filter @typo/desktop build:frontend
+      - name: Check Rust crate
+        run: cargo check --locked --manifest-path desktop/tauri/src-tauri/Cargo.toml
 
   web:
     needs: changes
