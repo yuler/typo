@@ -144,7 +144,7 @@ jobs:
             skip_release "No non-skipped commits since ${HIGHEST_TAG:-start}"
           fi
 
-          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|linux/|macos/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|macos-release|linux-release|linux-ci|macos-ci)\.yml$)'; then
+          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|linux/|macos/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|macos-release|linux-release|linux-ci|macos-ci)\.yml$)'; then
             skip_release "No release-triggering paths changed since ${HIGHEST_TAG:-start}"
           fi
 
@@ -209,9 +209,9 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version-file: .nvmrc
+          bun-version-file: package.json
 
       - name: Download all build artifacts
         uses: actions/download-artifact@v4
@@ -221,7 +221,7 @@ jobs:
 
       - name: Generate Tauri updater latest.json
         run: |
-          node scripts/generate-tauri-latest-json.mjs \
+          bun scripts/generate-tauri-latest-json.mjs \
             --version "${{ needs.plan.outputs.version }}" \
             --dir release-assets \
             --repo "${{ github.repository }}" \

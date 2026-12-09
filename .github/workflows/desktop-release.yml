@@ -21,15 +21,10 @@ jobs:
           ref: ${{ inputs.sha }}
           fetch-depth: 0
 
-      - name: Setup node
-        uses: actions/setup-node@v6
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version-file: .nvmrc
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v5
-        with:
-          cache: true
+          bun-version-file: package.json
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -40,7 +35,7 @@ jobs:
           key: desktop-release-windows-x86_64
 
       - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - uses: oNaiPs/secrets-to-env-action@v1
         with:
@@ -52,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pnpm --filter @typo/desktop tauri build --config "{\"version\":\"${{ inputs.version }}\"}"
+          bun --filter @typo/desktop tauri build --config "{\"version\":\"${{ inputs.version }}\"}"
 
       - name: Collect desktop artifacts
         shell: bash

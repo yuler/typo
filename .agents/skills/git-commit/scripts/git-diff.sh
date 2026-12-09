@@ -5,6 +5,7 @@ LOCKFILES=(
     "pnpm-lock.yaml"
     "package-lock.json"
     "yarn.lock"
+    "bun.lock"
     "bun.lockb"
 
     # Ruby

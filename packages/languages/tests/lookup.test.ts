@@ -1,16 +1,25 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import process from 'node:process'
 import { messages as commonMessages } from '../src/constants'
 import { lookup } from '../src/lookup'
 
 describe('lookup', () => {
-  let warn: ReturnType<typeof vi.spyOn>
+  let warn: ReturnType<typeof spyOn>
+  let prevDev: string | undefined
 
   beforeEach(() => {
-    warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    warn = spyOn(console, 'warn').mockImplementation(() => {})
+    prevDev = process.env.DEV
   })
 
   afterEach(() => {
     warn.mockRestore()
+    if (prevDev === undefined) {
+      delete process.env.DEV
+    }
+    else {
+      process.env.DEV = prevDev
+    }
   })
 
   it('returns the value from the requested locale', () => {
@@ -28,9 +37,8 @@ describe('lookup', () => {
   })
 
   it('warns when a key is missing entirely (in dev mode)', () => {
-    vi.stubEnv('DEV', 'true' as any)
+    process.env.DEV = 'true'
     lookup(commonMessages, 'en', 'no.such.key')
     expect(warn).toHaveBeenCalled()
-    vi.unstubAllEnvs()
   })
 })

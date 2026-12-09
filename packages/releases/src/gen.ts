@@ -132,7 +132,7 @@ async function getReleaseAssets(version: string): Promise<ReleaseAsset[]> {
 async function main() {
   const version = process.argv[2]
   if (!version) {
-    console.error('Usage: pnpm --filter @typo/releases gen <version>')
+    console.error('Usage: bun --filter @typo/releases gen <version>')
     process.exit(1)
   }
 

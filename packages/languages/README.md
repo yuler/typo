@@ -42,4 +42,4 @@ tr('my.local.key', { name: 'World' })
 ## Maintenance
 
 1. **Add Keys**: Update `src/locales/{en,zh,jp}.json`.
-2. **Sync Types**: Run `pnpm build` to regenerate `src/generated/keys.d.ts`.
+2. **Sync Types**: Run `bun run build` to regenerate `src/generated/keys.d.ts`.
