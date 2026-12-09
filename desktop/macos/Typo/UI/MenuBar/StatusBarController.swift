@@ -281,14 +281,24 @@ final class StatusBarController: NSObject, NSMenuDelegate {
       model.settingsTab = tab
     }
     NSApp.activate()
-    // Prefer SwiftUI's native Settings scene (gives macOS toolbar-icon tabs).
-    let opened = NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-      || NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
-    if !opened {
+    // On macOS 14+, SwiftUI binds its Settings scene to the app menu's ⌘, item
+    // rather than responding to the legacy `showSettingsWindow:` selector.
+    if !triggerNativeSettingsMenuItem() {
       let window = fallbackSettingsWindow ?? makeFallbackSettingsWindow()
       fallbackSettingsWindow = window
       window.makeKeyAndOrderFront(nil)
     }
+    NSApp.activate()
+  }
+
+  private func triggerNativeSettingsMenuItem() -> Bool {
+    guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
+          let index = appMenu.items.firstIndex(where: {
+            $0.keyEquivalent == "," && $0.keyEquivalentModifierMask.contains(.command)
+          })
+    else { return false }
+    appMenu.performActionForItem(at: index)
+    return true
   }
 
   private func makeHistoryWindow() -> NSWindow {

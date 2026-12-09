@@ -127,7 +127,7 @@ struct MenuBarPopover: View {
       Text(verbatim: "typo").font(.system(size: 13, weight: .bold))
       status
       Spacer()
-      ProviderMenu(onOpenSettings: showSettings)
+      ProviderMenu(onOpenSettings: { showSettings(.ai) })
     }
   }
 
@@ -230,9 +230,9 @@ struct MenuBarPopover: View {
     onOpenHistory()
   }
 
-  private func showSettings() {
+  private func showSettings(_ tab: SettingsTab = .general) {
     onDismiss()
-    onOpenSettings(.general)
+    onOpenSettings(tab)
   }
 }
 
