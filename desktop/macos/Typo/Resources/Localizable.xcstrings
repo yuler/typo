@@ -78,13 +78,13 @@
         }
       }
     },
-    "AI settings…": {
+    "AI settings": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 设置…"
+            "value": "AI 设置"
           }
         }
       }
@@ -404,17 +404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "历史"
-          }
-        }
-      }
-    },
-    "History…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "历史…"
           }
         }
       }
@@ -1046,13 +1035,13 @@
         }
       }
     },
-    "Settings…": {
+    "Settings": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设置…"
+            "value": "设置"
           }
         }
       }
@@ -1453,13 +1442,13 @@
         }
       }
     },
-    "accept": {
+    "replace": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "接受"
+            "value": "替换"
           }
         }
       }

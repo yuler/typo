@@ -7,6 +7,7 @@ struct MenuBarPopover: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openWindow) private var openWindow
   @Environment(\.openSettings) private var openSettings
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
@@ -98,7 +99,7 @@ struct MenuBarPopover: View {
       Text(verbatim: "typo").font(.system(size: 13, weight: .bold))
       status
       Spacer()
-      ProviderMenu()
+      ProviderMenu(onOpenSettings: showSettings)
     }
   }
 
@@ -172,18 +173,39 @@ struct MenuBarPopover: View {
 
   private var footer: some View {
     HStack(spacing: 4) {
-      Button("History…") { showHistory() }
-      Button("Settings…") {
-        openSettings()
-        NSApp.activate()
+      Button {
+        showHistory()
+      } label: {
+        FooterLabel(title: "History", shortcut: "⌘Y")
       }
-      Button("Quit") { NSApp.terminate(nil) }
+      .keyboardShortcut("y", modifiers: .command)
+
+      Button {
+        showSettings()
+      } label: {
+        FooterLabel(title: "Settings", shortcut: "⌘,")
+      }
+      .keyboardShortcut(",", modifiers: .command)
+
+      Button {
+        NSApp.terminate(nil)
+      } label: {
+        FooterLabel(title: "Quit", shortcut: "⌘Q")
+      }
+      .keyboardShortcut("q", modifiers: .command)
     }
     .buttonStyle(PopoverFooterStyle())
   }
 
   private func showHistory() {
+    dismiss()
     openWindow(id: WindowID.history)
+    NSApp.activate()
+  }
+
+  private func showSettings() {
+    dismiss()
+    openSettings()
     NSApp.activate()
   }
 }
@@ -233,17 +255,14 @@ private struct Stat: View {
 
 /// Only Typo Cloud for now; the menu leaves room for Ollama and DeepSeek later.
 struct ProviderMenu: View {
-  @Environment(\.openSettings) private var openSettings
+  let onOpenSettings: () -> Void
 
   var body: some View {
     Menu {
       Button {} label: { Label("Typo Cloud", systemImage: "checkmark") }
       Divider()
       Text("More providers are coming")
-      Button("AI settings…") {
-        openSettings()
-        NSApp.activate()
-      }
+      Button("AI settings", action: onOpenSettings)
     } label: {
       Text("Typo Cloud").font(.system(size: 11, weight: .medium))
     }
@@ -254,6 +273,20 @@ struct ProviderMenu: View {
     .frame(height: 22)
     .background(Color(nsColor: .quaternarySystemFill), in: Capsule())
     .overlay(Capsule().strokeBorder(.separator, lineWidth: 0.5))
+  }
+}
+
+private struct FooterLabel: View {
+  let title: LocalizedStringKey
+  let shortcut: String
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Text(title)
+      Text(verbatim: shortcut)
+        .font(.system(size: 10.5, weight: .medium, design: .rounded))
+        .foregroundStyle(.tertiary)
+    }
   }
 }
 

@@ -26,10 +26,27 @@ struct TypoApp: App {
     .defaultSize(width: 880, height: 560)
     .windowResizability(.contentMinSize)
     .windowToolbarStyle(.unified)
+    .commands {
+      AppWindowCommands()
+    }
 
     Settings {
       SettingsView()
         .environment(delegate.model)
+    }
+  }
+}
+
+private struct AppWindowCommands: Commands {
+  @Environment(\.openWindow) private var openWindow
+
+  var body: some Commands {
+    CommandGroup(after: .appSettings) {
+      Button("History") {
+        openWindow(id: WindowID.history)
+        NSApp.activate()
+      }
+      .keyboardShortcut("y", modifiers: .command)
     }
   }
 }

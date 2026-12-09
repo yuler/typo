@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// The black status capsule that grows out of the notch (or the top edge of the screen).
+/// Status indicator at the top of the screen:
+/// - On notched displays: a black Dynamic Island silhouette growing out of the physical notch.
+/// - On non-notched displays: a floating Liquid Glass capsule below the menu bar, shown only while active.
 struct IndicatorView: View {
   let refiner: Refiner
   let preferences: Preferences
@@ -14,44 +16,78 @@ struct IndicatorView: View {
     case failed(String)
   }
 
-  private var display: Display {
+  private func display(for geometry: IndicatorGeometry) -> Display {
     guard preferences.indicatorMode != .silent else { return .hidden }
     switch refiner.phase {
-    case .idle: return preferences.indicatorMode == .pinned ? .ready : .hidden
-    case let .working(label, since): return .working(label: label, since: since)
-    case let .succeeded(message): return .succeeded(message)
-    case let .failed(message): return .failed(message)
+    case .idle:
+      return geometry.hasNotch && preferences.indicatorMode == .pinned ? .ready : .hidden
+    case let .working(label, since):
+      return .working(label: label, since: since)
+    case let .succeeded(message):
+      return .succeeded(message)
+    case let .failed(message):
+      return .failed(message)
     }
   }
 
   var body: some View {
     let geometry = layout.geometry
-    let display = display
-    let size = size(for: display, geometry: geometry)
+    let display = display(for: geometry)
 
-    VStack(spacing: 0) {
+    Group {
+      if geometry.hasNotch {
+        notchIndicator(display: display, geometry: geometry)
+      }
+      else {
+        floatingPillIndicator(display: display, geometry: geometry)
+      }
+    }
+    .frame(width: IndicatorController.panelSize.width, height: IndicatorController.panelSize.height, alignment: .top)
+    .animation(.spring(response: 0.36, dampingFraction: 0.82), value: display)
+  }
+
+  private func notchIndicator(display: Display, geometry: IndicatorGeometry) -> some View {
+    let size = notchSize(for: display, geometry: geometry)
+
+    return VStack(spacing: 0) {
       ZStack(alignment: .top) {
         NotchShape()
           .fill(.black)
           .shadow(color: .black.opacity(display == .hidden ? 0 : 0.35), radius: 14, y: 6)
 
-        content(display)
+        notchContent(display)
           .padding(.top, geometry.topInset)
           .padding(.horizontal, NotchShape.earRadius + 14)
           .frame(width: size.width, height: size.height, alignment: .top)
           .opacity(display == .hidden ? 0 : 1)
       }
       .frame(width: size.width, height: size.height)
-      .opacity(display == .hidden && !geometry.hasNotch ? 0 : 1)
       Spacer(minLength: 0)
     }
-    .frame(width: IndicatorController.panelSize.width, height: IndicatorController.panelSize.height, alignment: .top)
-    .animation(.spring(response: 0.38, dampingFraction: 0.8), value: display)
     .environment(\.colorScheme, .dark)
   }
 
-  private func size(for display: Display, geometry: IndicatorGeometry) -> CGSize {
-    let base = geometry.hasNotch ? geometry.notchWidth + NotchShape.earRadius * 2 : 140
+  private func floatingPillIndicator(display: Display, geometry: IndicatorGeometry) -> some View {
+    let visible = display != .hidden
+
+    return VStack(spacing: 0) {
+      Group {
+        if visible {
+          floatingPillContent(display)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .liquidGlassSurface(in: Capsule())
+            .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
+            .transition(.opacity.combined(with: .scale(scale: 0.92)).combined(with: .offset(y: -8)))
+        }
+      }
+      .padding(.top, geometry.topInset + 10)
+      Spacer(minLength: 0)
+    }
+  }
+
+  private func notchSize(for display: Display, geometry: IndicatorGeometry) -> CGSize {
+    let base = geometry.notchWidth + NotchShape.earRadius * 2
     switch display {
     case .hidden:
       return CGSize(width: base, height: geometry.topInset)
@@ -63,7 +99,7 @@ struct IndicatorView: View {
   }
 
   @ViewBuilder
-  private func content(_ display: Display) -> some View {
+  private func notchContent(_ display: Display) -> some View {
     switch display {
     case .hidden:
       EmptyView()
@@ -93,13 +129,13 @@ struct IndicatorView: View {
       .foregroundStyle(.white)
       .padding(.top, 9)
     case let .succeeded(message):
-      status(systemImage: "checkmark.circle.fill", tint: .green, message: message)
+      notchStatus(systemImage: "checkmark.circle.fill", tint: .green, message: message)
     case let .failed(message):
-      status(systemImage: "exclamationmark.triangle.fill", tint: .orange, message: message)
+      notchStatus(systemImage: "exclamationmark.triangle.fill", tint: .orange, message: message)
     }
   }
 
-  private func status(systemImage: String, tint: Color, message: String) -> some View {
+  private func notchStatus(systemImage: String, tint: Color, message: String) -> some View {
     HStack(spacing: 8) {
       Image(systemName: systemImage).foregroundStyle(tint)
       Text(message).lineLimit(1)
@@ -108,6 +144,41 @@ struct IndicatorView: View {
     .font(.system(size: 12, weight: .semibold))
     .foregroundStyle(.white)
     .frame(maxHeight: .infinity)
+  }
+
+  @ViewBuilder
+  private func floatingPillContent(_ display: Display) -> some View {
+    switch display {
+    case .hidden, .ready:
+      EmptyView()
+    case let .working(label, since):
+      HStack(spacing: 8) {
+        Spinner(size: 12)
+        Text(label)
+          .font(.system(size: 12, weight: .medium))
+          .lineLimit(1)
+        TimelineView(.periodic(from: since, by: 0.1)) { context in
+          Text(String(format: "%.1fs", max(0, context.date.timeIntervalSince(since))))
+            .font(.system(size: 11.5, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+      }
+    case let .succeeded(message):
+      HStack(spacing: 7) {
+        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        Text(message)
+          .font(.system(size: 12, weight: .medium))
+          .lineLimit(1)
+      }
+    case let .failed(message):
+      HStack(spacing: 7) {
+        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        Text(message)
+          .font(.system(size: 12, weight: .medium))
+          .lineLimit(1)
+      }
+    }
   }
 }
 
