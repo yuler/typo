@@ -138,6 +138,70 @@ check_path() {
   esac
 }
 
+have_libxkbcommon() {
+  if command -v ldconfig >/dev/null 2>&1; then
+    if ldconfig -p 2>/dev/null | grep -q 'libxkbcommon\.so'; then
+      return 0
+    fi
+  fi
+
+  for path in \
+    /usr/lib/libxkbcommon.so.0 \
+    /usr/lib64/libxkbcommon.so.0 \
+    /usr/lib/x86_64-linux-gnu/libxkbcommon.so.0 \
+    /usr/lib/aarch64-linux-gnu/libxkbcommon.so.0 \
+    /lib/x86_64-linux-gnu/libxkbcommon.so.0 \
+    /lib/aarch64-linux-gnu/libxkbcommon.so.0
+  do
+    if [ -e "$path" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+print_libxkbcommon_fix() {
+  if command -v pacman >/dev/null 2>&1; then
+    printf '  sudo pacman -S --needed libxkbcommon\n'
+  elif command -v apt-get >/dev/null 2>&1; then
+    printf '  sudo apt install libxkbcommon0\n'
+  elif command -v dnf >/dev/null 2>&1; then
+    printf '  sudo dnf install libxkbcommon\n'
+  elif command -v zypper >/dev/null 2>&1; then
+    printf '  sudo zypper install libxkbcommon0\n'
+  else
+    printf '  Install libxkbcommon with your package manager\n'
+  fi
+}
+
+check_linux_runtime() {
+  [ "$(uname -s)" = "Linux" ] || return 0
+
+  bin="${INSTALL_DIR}/${BIN_NAME}"
+  if [ -x "$bin" ] && "$bin" --help >/dev/null 2>&1; then
+    :
+  elif ! have_libxkbcommon; then
+    printf '\n'
+    warn "libxkbcommon is required to run ${BIN_NAME} but was not found. Install it:"
+    print_libxkbcommon_fix
+  elif [ -x "$bin" ]; then
+    printf '\n'
+    warn "${BIN_NAME} could not start. Run \`ldd ${bin}\` to see missing libraries."
+  fi
+
+  case "${XDG_SESSION_TYPE:-}${WAYLAND_DISPLAY:+wayland}" in
+    *wayland*)
+      if ! command -v wl-copy >/dev/null 2>&1 || ! command -v wl-paste >/dev/null 2>&1; then
+        printf '\n'
+        warn "On Wayland, install wl-clipboard so ${BIN_NAME} can read/write the selection."
+      fi
+      if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! command -v ydotool >/dev/null 2>&1; then
+        warn "On Wayland (non-Hyprland), install ydotool for Ctrl+C / Ctrl+V injection."
+      fi
+      ;;
+  esac
+}
+
 main() {
   need_cmd curl
   need_cmd tar
@@ -149,6 +213,8 @@ main() {
   else
     install_from_source
   fi
+
+  check_linux_runtime
 
   printf '\n'
   info "Done! Run '${BIN_NAME} --help' to get started."
