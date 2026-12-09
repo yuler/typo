@@ -1,5 +1,6 @@
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { isPlainTextScriptPath } from '@/lib/plain-text-scripts'
 import { RouterContext, useRouter } from '@/lib/router-context'
 
 function normalizePathname(raw: string): string {
@@ -89,7 +90,7 @@ export function Link({
       || href.startsWith('//')
       || href.startsWith('mailto:')
       || href.startsWith('tel:')
-      || href === '/install.sh'
+      || isPlainTextScriptPath(href.split(/[?#]/)[0] || '')
     ) {
       return
     }

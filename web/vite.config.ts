@@ -1,4 +1,6 @@
+import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -9,9 +11,11 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 import { defineConfig } from 'vite'
+import { isPlainTextScriptPath } from './src/lib/plain-text-scripts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
+const publicDir = path.resolve(__dirname, 'public')
 
 function resolveAppVersion(): string {
   const fromEnv = process.env.TYPO_VERSION?.trim().replace(/^v/, '')
@@ -38,6 +42,49 @@ function resolveAppVersion(): string {
   return '0.0.0'
 }
 
+function resolvePublicScript(urlPath: string): string | null {
+  const pathname = decodeURIComponent(urlPath.split(/[?#]/)[0] || '')
+  if (!pathname.startsWith('/') || !isPlainTextScriptPath(pathname))
+    return null
+
+  const filePath = path.resolve(publicDir, pathname.slice(1))
+  const rel = path.relative(publicDir, filePath)
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel))
+    return null
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
+    return null
+  return filePath
+}
+
+/** Serve public shell scripts as text/plain so browsers render them instead of downloading. */
+function publicScriptsPlainText(): Plugin {
+  function attach(server: ViteDevServer | PreviewServer) {
+    server.middlewares.use((req, res, next) => {
+      const filePath = req.url ? resolvePublicScript(req.url) : null
+      if (!filePath) {
+        next()
+        return
+      }
+      try {
+        const body = fs.readFileSync(filePath)
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+        res.setHeader('Content-Length', String(body.byteLength))
+        res.end(body)
+      }
+      catch (error) {
+        next(error)
+      }
+    })
+  }
+
+  return {
+    name: 'public-scripts-plain-text',
+    configureServer: attach,
+    configurePreviewServer: attach,
+  }
+}
+
 export default defineConfig({
   plugins: [
     {
@@ -54,6 +101,7 @@ export default defineConfig({
     },
     react(),
     tailwindcss(),
+    publicScriptsPlainText(),
   ],
   resolve: {
     alias: {
