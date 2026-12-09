@@ -10,18 +10,26 @@ import clickOpen from '@/assets/docs/install-and-setup/02-click-open.png'
 import clickOpenBrowser from '@/assets/docs/install-and-setup/03-click-open-browser.png'
 import dragToApplications from '@/assets/docs/install-and-setup/01-drag-to-applications.png'
 
-typo は Tauri + Vue のデスクトップアプリで、選択テキストを AI で改善し、カーソル位置に置き換えます。
+typo は独立した **Rust CLI**（`typo`）をコアエンジンとし、各 OS 向けクライアントを組み合わせた **CLI-forward** 構成です。macOS はネイティブ **SwiftUI**、Linux は **Qt 6**（`typo-gui`）、Windows は移行用の **Tauri** アプリを提供しています。
 
-## ダウンロード
+## ワンコマンドでクイックインストール
 
-最新版は [typo 公式ダウンロードページ](/jp/downloads) から入手できます。過去のビルドは [Releases ページ](/jp/releases) を参照してください。
+デスクトップアプリと `typo` CLI をまとめてインストールできます：
+
+- **macOS / Linux**：`curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh`
+- **Windows (PowerShell)**：`irm https://typo.yuler.cc/install.ps1 | iex`
+- **CLI のみ（macOS / Linux）**：`curl -fsSL https://typo.yuler.cc/install.sh | sh`
+
+## 手動ダウンロード
+
+最新版バイナリの直接ダウンロードは [typo 公式ダウンロードページ](/jp/downloads) から行えます。過去のビルドは [Releases ページ](/jp/releases) を参照してください。
 
 <Tabs>
 
   <Tab label="macOS">
 
-  1. `typo.dmg` を開きます。
-  2. typo アイコンを **アプリケーション** フォルダにドラッグします。
+  1. `typo-macos.dmg` を開きます（または `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh` を実行）。
+  2. `Typo.app` を **アプリケーション** フォルダにドラッグします。
 
   <DocImage
     src={dragToApplications}
@@ -29,7 +37,7 @@ typo は Tauri + Vue のデスクトップアプリで、選択テキストを A
     caption="typo をアプリケーションへドラッグしてインストールします。"
   />
 
-  3. **アプリケーション** から typo を起動します。セキュリティの確認が出たら **開く** をクリックします。
+  3. **アプリケーション** から **Typo** を起動します。セキュリティの確認が出たら **開く** をクリックします。
 
   <DocImage
     src={clickOpen}
@@ -37,25 +45,24 @@ typo は Tauri + Vue のデスクトップアプリで、選択テキストを A
     caption="macOS で確認を求められたら「開く」を選びます。"
   />
 
-  4. アカウントにサインインします。
-  5. **システム設定** で typo の **アクセシビリティ** を有効にし、選択テキストの取得と処理後の置換を行えるようにします。
-  6. カスタムショートカットを設定します。既定は `Ctrl + Shift + X` です。
+  4. `typo` CLI が未導入の場合は、メニューバーのオンボーディング画面から **Install CLI** をクリックするだけで `~/.local/bin/typo` へ自動ダウンロード・検証・インストールされます。
+  5. **システム設定** で **アクセシビリティ** を有効にし、選択テキストの取得と置換を行えるようにします。
+  6. アカウントにサインインし、必要に応じてショートカット（既定 `⇧⌘X`）を設定します。
 
   </Tab>
 
   <Tab label="Linux">
 
-  1. ディストリビューションに合わせて `typo-cli` と `typo-gui`（`.deb` または `.rpm`）をダウンロードします。
-  2. 両方をインストールします。例：`sudo apt install ./typo-cli_*_amd64.deb ./typo-gui_*_amd64.deb`。[よくある質問 — Linux インストール](./faq#linux-installation) を参照。
-  3. アプリメニューから typo を起動します。
-  4. アカウントにサインインします。
-  5. `typo refine -s -p` をシステムショートカットに割り当てます（既定は `Ctrl + Shift + X`）。typo の **設定 → ショートカット** に設定例があります。[よくある質問 — Linux Wayland 互換性](./faq#linux-wayland-compatibility) を参照。
+  1. `curl -fsSL https://typo.yuler.cc/install-desktop.sh | sh` を実行するか、[ダウンロードページ](/jp/downloads) から `typo-gui`（`.deb` または `.rpm`）をダウンロードします。
+  2. アプリメニューから **Typo**（`typo-gui`）を起動します。CLI が未導入または古い場合は、ウィンドウ内の **Install CLI** / **Update CLI** ボタンでワンクリック導入できます。
+  3. アカウントにサインインします。
+  4. `typo refine -s -p` をシステムショートカットに割り当てます（既定は `Ctrl + Shift + X`）。typo の **設定 → ショートカット** に設定例があります。[よくある質問 — Linux Wayland 互換性](./faq#linux-wayland-compatibility) を参照。
 
   </Tab>
 
   <Tab label="Windows">
 
-  1. `typo_x64-setup.exe` インストーラーをダブルクリックします。
+  1. PowerShell で `irm https://typo.yuler.cc/install.ps1 | iex` を実行するか、[ダウンロードページ](/jp/downloads) から `typo-windows-x64-setup.exe` をダウンロードして起動します。
   2. ウィザードに従い、スタートメニューまたはデスクトップのショートカットから typo を起動します。
   3. アカウントにサインインします。
   4. カスタムショートカットを設定します。既定は `Ctrl + Shift + X` です。

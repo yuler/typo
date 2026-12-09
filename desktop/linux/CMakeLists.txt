@@ -16,6 +16,7 @@ include(GNUInstallDirs)
 
 add_library(typo_gui_core STATIC
   src/authcontroller.cpp src/authcontroller.h
+  src/cliinstaller.cpp src/cliinstaller.h
   src/clirunner.cpp src/clirunner.h
   src/doctormodel.cpp src/doctormodel.h
   src/historymodel.cpp src/historymodel.h

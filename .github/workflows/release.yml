@@ -436,6 +436,21 @@ jobs:
             cp "$file" "desktop-dist/$(basename "$file")"
           done
 
+          # Versioned Windows setup exes need their own .sha256 sidecar so
+          # install.ps1 with TYPO_VERSION can verify the versioned download.
+          shopt -s nullglob
+          for exe in desktop-dist/*_x64-setup.exe; do
+            base="$(basename "$exe")"
+            if command -v sha256sum >/dev/null 2>&1; then
+              (cd desktop-dist && sha256sum "$base" > "${base}.sha256")
+            elif command -v shasum >/dev/null 2>&1; then
+              (cd desktop-dist && shasum -a 256 "$base" > "${base}.sha256")
+            else
+              echo "error: no sha256 tool found to hash ${base}" >&2
+              exit 1
+            fi
+          done
+
           ls -lh desktop-dist/
 
       - name: Upload Desktop artifacts
@@ -476,6 +491,39 @@ jobs:
             --repo "${{ github.repository }}" \
             --out release-assets/latest.json
           cat release-assets/latest.json
+
+      - name: Create version-less latest aliases
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          shopt -s nullglob
+
+          alias_first() {
+            local alias_name="$1"
+            shift
+            for src in "$@"; do
+              if [[ -f "$src" && "$src" != "$alias_name" ]]; then
+                cp "$src" "$alias_name"
+                sha256sum "$alias_name" > "${alias_name}.sha256"
+                echo "Aliased ${src} -> ${alias_name}"
+                return 0
+              fi
+            done
+            echo "Warning: no source found for alias ${alias_name}" >&2
+            return 0
+          }
+
+          alias_first "typo-macos.dmg" typo_*_macos.dmg
+          alias_first "typo-gui-amd64.deb" typo-gui_*_amd64.deb
+          alias_first "typo-gui-x86_64.rpm" typo-gui-*.x86_64.rpm
+          alias_first "typo-cli-amd64.deb" typo-cli_*_amd64.deb
+          alias_first "typo-cli-arm64.deb" typo-cli_*_arm64.deb
+          alias_first "typo-cli-x86_64.rpm" typo-cli-*.x86_64.rpm
+          alias_first "typo-cli-aarch64.rpm" typo-cli-*.aarch64.rpm
+          alias_first "typo-windows-x64-setup.exe" *_x64-setup.exe
+
+          ls -lh
 
       - name: Create Git tag atomically
         if: needs.plan.outputs.create_tag == 'true'

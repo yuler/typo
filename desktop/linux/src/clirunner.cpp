@@ -1,9 +1,12 @@
 #include "clirunner.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QVersionNumber>
 
 CliJob::CliJob(const QString &program, const QStringList &args, int timeoutMs, QObject *parent)
     : QObject(parent), m_program(program), m_args(args) {
@@ -147,6 +150,16 @@ CliRunner::CliRunner(QObject *parent) : QObject(parent), m_program(resolveProgra
     qRegisterMetaType<CliResult>();
 }
 
+CliRunner::~CliRunner() {
+    if (m_versionProcess) {
+        m_versionProcess->disconnect(this);
+        if (m_versionProcess->state() != QProcess::NotRunning) {
+            m_versionProcess->kill();
+            m_versionProcess->waitForFinished(500);
+        }
+    }
+}
+
 QString CliRunner::resolveProgram() {
     const QString fromEnv = qEnvironmentVariable("TYPO_CLI");
     if (!fromEnv.isEmpty()) {
@@ -154,7 +167,33 @@ QString CliRunner::resolveProgram() {
             return QFileInfo(fromEnv).isExecutable() ? fromEnv : QString();
         return QStandardPaths::findExecutable(fromEnv);
     }
-    return QStandardPaths::findExecutable(QStringLiteral("typo"));
+    // Prefer user-local install (~/.local/bin/typo) so in-app updates are never shadowed by system packages.
+    const QString xdgBin = qEnvironmentVariable("XDG_BIN_HOME");
+    const QString localBin = (xdgBin.isEmpty() ? QDir::homePath() + QStringLiteral("/.local/bin") : xdgBin)
+        + QStringLiteral("/typo");
+    if (QFileInfo(localBin).isExecutable())
+        return localBin;
+
+    const QString onPath = QStandardPaths::findExecutable(QStringLiteral("typo"));
+    if (!onPath.isEmpty())
+        return onPath;
+
+    const QString cargoBin = QDir::homePath() + QStringLiteral("/.cargo/bin/typo");
+    if (QFileInfo(cargoBin).isExecutable())
+        return cargoBin;
+    return QString();
+}
+
+bool CliRunner::needsUpdate() const {
+    if (m_program.isEmpty() || m_cliVersion.isEmpty())
+        return false;
+    const QVersionNumber appVer = QVersionNumber::fromString(QStringLiteral(TYPO_VERSION));
+    if (appVer.isNull() || appVer == QVersionNumber(0, 0, 0))
+        return false;
+    const QVersionNumber cliVer = QVersionNumber::fromString(m_cliVersion);
+    if (cliVer.isNull())
+        return false;
+    return cliVer < appVer || cliVer.majorVersion() != appVer.majorVersion();
 }
 
 CliJob *CliRunner::start(const QStringList &args, int timeoutMs) {
@@ -173,8 +212,57 @@ void CliRunner::call(const QStringList &args, QObject *context,
 
 void CliRunner::recheck() {
     const QString program = resolveProgram();
-    if (program == m_program)
-        return;
+    const bool changed = (program != m_program);
     m_program = program;
-    emit programChanged();
+    if (changed)
+        emit programChanged();
+
+    if (m_program.isEmpty()) {
+        if (!m_cliVersion.isEmpty()) {
+            m_cliVersion.clear();
+            emit versionChanged();
+        }
+        return;
+    }
+    probeVersion();
+}
+
+void CliRunner::probeVersion() {
+    if (m_program.isEmpty())
+        return;
+    if (m_versionProcess && m_versionProcess->state() != QProcess::NotRunning) {
+        m_versionProcess->disconnect(this);
+        m_versionProcess->kill();
+        m_versionProcess->deleteLater();
+        m_versionProcess = nullptr;
+    }
+    const QString targetProgram = m_program;
+    auto *process = new QProcess(this);
+    m_versionProcess = process;
+    connect(process, &QProcess::finished, this, [this, process, targetProgram](int exitCode, QProcess::ExitStatus status) {
+        if (m_versionProcess == process)
+            m_versionProcess = nullptr;
+        process->deleteLater();
+        if (targetProgram != m_program)
+            return;
+        QString parsed;
+        if (status == QProcess::NormalExit && exitCode == 0) {
+            const QString out = QString::fromUtf8(process->readAllStandardOutput()).trimmed();
+            static const QRegularExpression re(QStringLiteral("v?(\\d+\\.\\d+\\.\\d+)"));
+            const QRegularExpressionMatch match = re.match(out);
+            if (match.hasMatch())
+                parsed = match.captured(1);
+        }
+        if (parsed != m_cliVersion) {
+            m_cliVersion = parsed;
+            emit versionChanged();
+        }
+    });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError) {
+        if (m_versionProcess == process)
+            m_versionProcess = nullptr;
+        process->deleteLater();
+    });
+    process->start(targetProgram, {QStringLiteral("--version")});
+    process->closeWriteChannel();
 }

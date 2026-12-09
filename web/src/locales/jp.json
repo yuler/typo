@@ -94,5 +94,9 @@
   "cli.install.copied": "コピー済み",
   "cli.install.view_script": "install.sh を表示",
   "cli.install.hint": "Linux (x86_64 / arm64) および macOS (Apple Silicon / Intel) に対応しています。",
+  "install.tab.desktop": "デスクトップ + CLI",
+  "install.tab.cli": "CLI のみ",
+  "install.view_script": "{script} を表示",
+  "install.desktop.hint": "OS を自動判別し、macOS は Typo.app + CLI、Linux は typo-gui + typo-cli、Windows はインストーラーを導入します。",
   "base.default_description": "typo — 選択したテキストにインテリジェントな提案と修正を行うAI搭載デスクトップツールです。"
 }

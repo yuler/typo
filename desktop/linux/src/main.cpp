@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "authcontroller.h"
+#include "cliinstaller.h"
 #include "clirunner.h"
 #include "doctormodel.h"
 #include "historymodel.h"
@@ -230,6 +231,7 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
     SystemTheme theme;
     CliRunner cli;
+    CliInstaller cliInstaller;
     SettingsModel settings(&cli);
     PromptsModel prompts(&cli, &settings);
     HistoryModel history(&cli);
@@ -244,6 +246,7 @@ int main(int argc, char *argv[]) {
     setupEngine(engine, theme, translator);
     QQmlContext *root = engine.rootContext();
     root->setContextProperty(QStringLiteral("cli"), &cli);
+    root->setContextProperty(QStringLiteral("cliInstaller"), &cliInstaller);
     root->setContextProperty(QStringLiteral("settings"), &settings);
     root->setContextProperty(QStringLiteral("prompts"), &prompts);
     root->setContextProperty(QStringLiteral("history"), &history);
@@ -269,6 +272,7 @@ int main(int argc, char *argv[]) {
                      });
 
     if (cli.available()) {
+        cli.probeVersion();
         settings.reload();
         auth.refresh();
         doctor.run();

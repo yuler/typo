@@ -26,6 +26,9 @@ error() { # code message exit
 default_settings='{"ai_provider":"typo","autoselect":false,"copy_result":true,"deepseek_api_key":"","default_prompt":"Fix grammar and spelling.","locale":"en","ollama_model":"","picker":"typo-gui --pick -p {prompt}","status":"auto","slash_prompts":[{"id":"p1","key":"/fix","aliases":["/f"],"value":"Fix grammar"},{"id":"p2","key":"/short","value":"Make it shorter"}]}'
 
 case "${args[0]} ${args[1]}" in
+  "--version ")
+    echo "typo 0.0.0"
+    ;;
   "config path")
     printf '{"dir":"%s","settings":"%s/settings.json","auth":"%s/auth.json"}\n' "$dir" "$dir" "$dir"
     ;;

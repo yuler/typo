@@ -28,10 +28,44 @@ struct OnboardingCard: View {
         title: "Install the typo CLI",
         detail: "The menu bar app is only the UI. Core refine, auth, and storage run in the CLI."
       ) {
-        HStack(spacing: 8) {
-          Link("GitHub Releases", destination: AppEnvironment.cliReleasesURL)
-          Button("Recheck") {
-            Task { await model.refreshCLI() }
+        VStack(alignment: .leading, spacing: 6) {
+          switch model.cliInstall {
+          case let .installing(status, progress):
+            HStack(spacing: 8) {
+              if let progress {
+                ProgressView(value: progress)
+                  .frame(maxWidth: 140)
+              }
+              else {
+                Spinner(size: 11)
+              }
+              Text(verbatim: status)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            }
+          case let .failed(message):
+            Text(verbatim: message)
+              .font(.system(size: 11))
+              .foregroundStyle(.orange)
+            HStack(spacing: 8) {
+              Button("Install CLI") {
+                Task { await model.installOrUpdateCLI() }
+              }
+              .buttonStyle(.borderedProminent)
+              Button("Recheck") {
+                Task { await model.refreshCLI() }
+              }
+            }
+          case .idle:
+            HStack(spacing: 8) {
+              Button("Install CLI") {
+                Task { await model.installOrUpdateCLI() }
+              }
+              .buttonStyle(.borderedProminent)
+              Button("Recheck") {
+                Task { await model.refreshCLI() }
+              }
+            }
           }
         }
         .controlSize(.small)
