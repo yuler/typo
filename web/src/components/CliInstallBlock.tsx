@@ -31,7 +31,7 @@ export function CliInstallBlock({
       <div className="mb-2 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
         <span className="font-medium text-zinc-700 dark:text-zinc-300">{tr('cli.install.label')}</span>
         <a
-          href="/install.sh"
+          href="/install.txt"
           target="_blank"
           rel="noreferrer"
           className="underline decoration-zinc-300 underline-offset-4 transition hover:text-zinc-900 dark:decoration-zinc-600 dark:hover:text-zinc-100"
