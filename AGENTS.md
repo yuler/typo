@@ -4,7 +4,7 @@ Guidelines for coding agents for this repo
 
 ## Project
 
-`typo` is an AI-powered tool that refines selected text across desktop, CLI, and web. Polyglot monorepo: `mise` for top-level tasks, slim `pnpm` workspace for JS/TS only. User-facing docs: [`README.md`](README.md). UI consistency: [`DESIGN.md`](DESIGN.md).
+`typo` is an AI-powered tool that refines selected text across desktop, CLI, and web. Polyglot monorepo: `mise` for top-level tasks, slim Bun workspace for JS/TS only. User-facing docs: [`README.md`](README.md). UI consistency: [`DESIGN.md`](DESIGN.md).
 
 ### Layout
 
@@ -23,7 +23,7 @@ Guidelines for coding agents for this repo
 ├── packages/            # Shared JS/TS (languages, logo, releases, ui)
 ├── scripts/             # Repo-wide automation
 ├── .mise.toml           # Toolchains + top-level tasks
-└── pnpm-workspace.yaml  # JS/TS workspace members
+└── bunfig.toml          # Bun runtime config (workspaces in package.json)
 ```
 
 New native clients live at the repo root when implementation begins (`windows/`, `ios/`) — not as empty placeholders.

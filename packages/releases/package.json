@@ -8,12 +8,11 @@
   },
   "scripts": {
     "build": "tsc",
-    "gen": "tsx src/gen.ts"
+    "gen": "bun src/gen.ts"
   },
   "devDependencies": {
     "@clack/prompts": "^1.2.0",
     "execa": "^9.6.1",
-    "tsx": "^4.21.0",
     "zod": "^4.3.6"
   }
 }
