@@ -144,7 +144,7 @@ jobs:
             skip_release "No non-skipped commits since ${HIGHEST_TAG:-start}"
           fi
 
-          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|apps/desktop-qt/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|desktop-qt-ci)\.yml$)'; then
+          if ! echo "$CHANGED_FILES" | grep -Eq '^(cli/|desktop/|linux/|packages/|scripts/resolve-version\.sh$|scripts/generate-tauri-latest-json\.mjs$|scripts/merge-desktop-latest-json\.mjs$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/(release|cli-release|desktop-release|linux-ci)\.yml$)'; then
             skip_release "No release-triggering paths changed since ${HIGHEST_TAG:-start}"
           fi
 

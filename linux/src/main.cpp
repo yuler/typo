@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
 
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
-    SingleInstance instance(QStringLiteral("typo-desktop-qt"));
+    SingleInstance instance(QStringLiteral("typo-linux"));
     const QStringList args = app.arguments();
     if (!instance.ensurePrimary()) {
         if (!instance.sendToPrimary(args)) {

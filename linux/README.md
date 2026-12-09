@@ -1,8 +1,8 @@
-# Typo Desktop (Qt)
+# Typo Linux (Qt)
 
-Qt 6 + C++ + QML client for Omarchy / Hyprland. This is a new desktop client living
-in `apps/desktop-qt/`. The existing Vue + Tauri app in `desktop/` remains the
-product default and is untouched.
+Qt 6 + C++ + QML client for Omarchy / Hyprland. Lives at repo-root `linux/`
+(alongside `macos/` and the Vue + Tauri app in `desktop/`). The Tauri client
+remains the cross-platform product default and is untouched.
 
 Typo is a **selected-text AI helper**: capture a selection, rewrite it with Typo
 Cloud, paste it back. It is not a document editor.
@@ -16,10 +16,12 @@ Cloud, paste it back. It is not a document editor.
 ## Build & test
 
 ```sh
-cd apps/desktop-qt
+cd linux
 ./bin/test
 ./build/typo
 ```
+
+Or from the repo root: `mise run linux:test` / `mise run linux:dev`.
 
 `bin/test` configures a Release build and runs the offscreen Qt tests.
 
@@ -95,8 +97,8 @@ Port of the Tauri Linux strategy (logic only):
 
 ## CI
 
-Repo workflow: `.github/workflows/desktop-qt-ci.yml` (Arch container, path-filtered to
-`apps/desktop-qt/**`). Existing `desktop-release.yml` builds Qt artifacts alongside Tauri.
+Repo workflow: `.github/workflows/linux-ci.yml` (Arch container, path-filtered to
+`linux/**`). `desktop-release.yml` builds Qt artifacts alongside Tauri.
 
 ## In-app updater (sideload)
 

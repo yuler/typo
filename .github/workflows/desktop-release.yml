@@ -149,10 +149,10 @@ jobs:
       - name: Sync CMake version
         run: |
           sed -i -E "s/project\\(typo VERSION [0-9.]+/project(typo VERSION ${{ inputs.version }}/" \
-            apps/desktop-qt/CMakeLists.txt
+            linux/CMakeLists.txt
 
       - name: Build and package
-        working-directory: apps/desktop-qt
+        working-directory: linux
         run: ./bin/package
 
       - name: Sign artifact (minisign / Tauri key)
@@ -161,7 +161,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          ART="apps/desktop-qt/build/typo-qt_${{ inputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
+          ART="linux/build/typo-qt_${{ inputs.version }}_linux_${{ matrix.arch_key }}.tar.gz"
           test -f "$ART"
           if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
             echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign Qt sideload artifacts" >&2
@@ -176,12 +176,12 @@ jobs:
             minisign -S -s "$KEY" -m "$ART"
           fi
           test -f "${ART}.sig"
-          mkdir -p desktop-qt-dist
-          cp "$ART" "${ART}.sig" desktop-qt-dist/
+          mkdir -p linux-dist
+          cp "$ART" "${ART}.sig" linux-dist/
 
       - name: Upload Qt artifacts
         uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.id }}
-          path: desktop-qt-dist/*
+          path: linux-dist/*
           if-no-files-found: error

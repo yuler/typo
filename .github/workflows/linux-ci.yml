@@ -1,14 +1,14 @@
-name: desktop-qt-ci
+name: linux-ci
 
 on:
   push:
     branches: [main]
-    paths: &desktop_qt_paths
-      - apps/desktop-qt/**
-      - .github/workflows/desktop-qt-ci.yml
+    paths: &linux_paths
+      - 'linux/**'
+      - .github/workflows/linux-ci.yml
   pull_request:
     branches: [main]
-    paths: *desktop_qt_paths
+    paths: *linux_paths
 
 permissions:
   contents: read
@@ -43,9 +43,9 @@ jobs:
           locale-gen
 
       - name: Build
-        working-directory: apps/desktop-qt
+        working-directory: linux
         run: su tester -c ./bin/build
 
       - name: Test
-        working-directory: apps/desktop-qt
+        working-directory: linux
         run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- ./bin/test'

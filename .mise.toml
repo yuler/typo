@@ -112,28 +112,28 @@ run = "./scripts/ubuntu-shortcut.sh"
 description = "Configure Ubuntu custom shortcuts for local debug build"
 run = "./scripts/ubuntu-shortcut.sh --dev"
 
-# Desktop Qt (Linux / Omarchy)
-[tasks."desktop-qt:build"]
-description = "Build the Qt desktop app"
-run = "./apps/desktop-qt/bin/build"
+# Linux (Qt 6 / Omarchy)
+[tasks."linux:build"]
+description = "Build the Linux Qt desktop app"
+run = "./linux/bin/build"
 
-[tasks."desktop-qt:dev"]
-description = "Build and run the Qt desktop app"
-depends = [ "desktop-qt:build" ]
+[tasks."linux:dev"]
+description = "Build and run the Linux Qt desktop app"
+depends = [ "linux:build" ]
 env = { QT_LOGGING_RULES = "qt.qpa.services.warning=false" }
-run = "./apps/desktop-qt/build/typo --settings"
+run = "./linux/build/typo --settings"
 
-[tasks."desktop-qt:test"]
-description = "Run Qt desktop app tests"
-run = "./apps/desktop-qt/bin/test"
+[tasks."linux:test"]
+description = "Run Linux Qt desktop app tests"
+run = "./linux/bin/test"
 
-[tasks."desktop-qt:package"]
-description = "Package a sideload tarball for the Qt desktop app"
-run = "./apps/desktop-qt/bin/package"
+[tasks."linux:package"]
+description = "Package a sideload tarball for the Linux Qt desktop app"
+run = "./linux/bin/package"
 
-[tasks."desktop-qt:clean"]
-description = "Clean Qt desktop app build artifacts"
-run = "rm -rf apps/desktop-qt/build"
+[tasks."linux:clean"]
+description = "Clean Linux Qt desktop app build artifacts"
+run = "rm -rf linux/build"
 
 # Web (React + Base UI)
 [tasks."web:dev"]

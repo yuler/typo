@@ -31,11 +31,11 @@ optdepends=(
   'minisign: only needed for sideload in-app updates (not pacman)'
 )
 # When published from a release tag:
-# source=("$pkgname-$pkgver.tar.gz::https://github.com/yuler/typo/archive/refs/tags/desktop-qt-v$pkgver.tar.gz")
+# source=("$pkgname-$pkgver.tar.gz::https://github.com/yuler/typo/archive/refs/tags/v$pkgver.tar.gz")
 # sha256sums=('SKIP')
 
 build() {
-  # Built from apps/desktop-qt inside the typo monorepo.
+  # Built from linux/ inside the typo monorepo.
   cd "$startdir/.."
   ./bin/build
 }
