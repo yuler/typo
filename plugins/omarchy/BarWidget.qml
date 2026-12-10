@@ -196,12 +196,12 @@ BarWidget {
         anchors.fill: parent
 
         // macOS menu-bar style: outlined rounded tile + bold "T" (marquee handles busy).
-        // Size to BarIconContent's optical canvas (parent), not Style.space — they can diverge.
+        // Fixed size: BarIconContent rescales to the bar icon size; sizing from `parent` is circular (Loader).
         Item {
           id: trayGlyph
           anchors.centerIn: parent
-          width: Math.min(parent.width, parent.height)
-          height: width
+          width: Style.space(16)
+          height: Style.space(16)
           opacity: backend.cliAvailable ? 1.0 : 0.45
 
           Rectangle {
