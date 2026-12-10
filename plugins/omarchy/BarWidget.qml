@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -196,28 +195,32 @@ BarWidget {
       Item {
         anchors.fill: parent
 
+        // macOS menu-bar style: outlined rounded tile + bold "T" (marquee handles busy)
         Item {
-          anchors.fill: parent
+          id: trayGlyph
+          anchors.centerIn: parent
+          width: Style.space(16)
+          height: Style.space(16)
           opacity: backend.cliAvailable ? 1.0 : 0.45
 
-          Image {
-            id: iconImg
-            anchors.centerIn: parent
-            width: Style.space(16)
-            height: Style.space(16)
-            source: Qt.resolvedUrl("assets/trayTemplate.png")
-            sourceSize.width: Math.round(width * Screen.devicePixelRatio)
-            sourceSize.height: Math.round(height * Screen.devicePixelRatio)
-            fillMode: Image.PreserveAspectFit
-            visible: false
-            layer.enabled: true
+          Rectangle {
+            anchors.fill: parent
+            anchors.margins: Math.max(1, Math.round(trayGlyph.width * 0.08))
+            radius: Math.max(2, Math.round(width * 0.28))
+            color: "transparent"
+            border.width: Math.max(1, Math.round(trayGlyph.width * 0.09))
+            border.color: root.foreground
           }
 
-          MultiEffect {
-            anchors.fill: iconImg
-            source: iconImg
-            colorization: 1.0
-            colorizationColor: root.foreground
+          Text {
+            anchors.centerIn: parent
+            text: "T"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Math.round(trayGlyph.height * 0.66)
+            font.weight: Font.Bold
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
           }
         }
 
