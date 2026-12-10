@@ -191,11 +191,12 @@ run = "./scripts/omarchy-plugin.sh"
 
 [tasks."omarchy:plugin:reload"]
 description = "Force hot-reload of the Omarchy topbar plugin code"
-run = 'command -v omarchy-shell >/dev/null 2>&1 || { echo "omarchy-shell not found (Omarchy required)" >&2; exit 1; }; omarchy-shell shell rescanPlugins'
+# Absolute fallback: mise task PATH often omits /usr/bin and /usr/share/omarchy/bin.
+run = 'bin=$(command -v omarchy-shell 2>/dev/null || true); [ -z "$bin" ] && [ -x /usr/bin/omarchy-shell ] && bin=/usr/bin/omarchy-shell; [ -z "$bin" ] && [ -x /usr/share/omarchy/bin/omarchy-shell ] && bin=/usr/share/omarchy/bin/omarchy-shell; [ -n "$bin" ] || { echo "omarchy-shell not found (Omarchy required)" >&2; exit 1; }; "$bin" shell rescanPlugins'
 
 [tasks."omarchy:plugin:config"]
 description = "Reload Omarchy shell.json after editing widget placement"
-run = 'command -v omarchy-shell >/dev/null 2>&1 || { echo "omarchy-shell not found (Omarchy required)" >&2; exit 1; }; omarchy-shell shell reloadConfig'
+run = 'bin=$(command -v omarchy-shell 2>/dev/null || true); [ -z "$bin" ] && [ -x /usr/bin/omarchy-shell ] && bin=/usr/bin/omarchy-shell; [ -z "$bin" ] && [ -x /usr/share/omarchy/bin/omarchy-shell ] && bin=/usr/share/omarchy/bin/omarchy-shell; [ -n "$bin" ] || { echo "omarchy-shell not found (Omarchy required)" >&2; exit 1; }; "$bin" shell reloadConfig'
 
 [tasks."omarchy:indicator"]
 description = "Write the Hyprland window rule for the Typo indicator"

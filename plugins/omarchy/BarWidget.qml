@@ -195,12 +195,13 @@ BarWidget {
       Item {
         anchors.fill: parent
 
-        // macOS menu-bar style: outlined rounded tile + bold "T" (marquee handles busy)
+        // macOS menu-bar style: outlined rounded tile + bold "T" (marquee handles busy).
+        // Size to BarIconContent's optical canvas (parent), not Style.space — they can diverge.
         Item {
           id: trayGlyph
           anchors.centerIn: parent
-          width: Style.space(16)
-          height: Style.space(16)
+          width: Math.min(parent.width, parent.height)
+          height: width
           opacity: backend.cliAvailable ? 1.0 : 0.45
 
           Rectangle {
@@ -216,7 +217,8 @@ BarWidget {
             anchors.centerIn: parent
             text: "T"
             color: root.foreground
-            font.family: root.fontFamily
+            // Prefer a Latin UI face — bar.fontFamily can resolve to an icon/nerd font.
+            font.family: Style.font.menuFamily || Style.font.family
             font.pixelSize: Math.round(trayGlyph.height * 0.66)
             font.weight: Font.Bold
             horizontalAlignment: Text.AlignHCenter
