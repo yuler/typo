@@ -68,6 +68,10 @@ final class IndicatorController {
   private var panel: OverlayPanel?
   /// Captured once when a run begins in `.cursor` mode so the pill stays put while working.
   private var cursorAnchor: CGRect?
+  /// Selection anchor Quick Pick read before its panel took key focus.
+  /// When that read found no bounds, this is the mouse position at the same moment.
+  /// Kept after the panel closes so a later capsule still uses the original selection.
+  private var quickPickCursorAnchor: CGRect?
 
   init(model: AppModel) {
     self.model = model
@@ -120,13 +124,39 @@ final class IndicatorController {
     }
   }
 
+  /// Saves the anchor Quick Pick captured before its panel became key, for `.cursor` mode.
+  /// A nil `selectionBounds` falls back to the mouse position now, not to a later focus read.
+  func rememberQuickPickCursorAnchor(_ selectionBounds: CGRect?) {
+    if let selectionBounds {
+      quickPickCursorAnchor = selectionBounds
+    }
+    else {
+      let mouse = NSEvent.mouseLocation
+      quickPickCursorAnchor = CGRect(x: mouse.x, y: mouse.y, width: 0, height: 0)
+    }
+  }
+
+  /// Shortcut refine runs while the source app is focused, so it should capture its own anchor.
+  /// Keep the Quick Pick anchor only while that panel is still open and holds focus.
+  func dropQuickPickCursorAnchorForShortcutRefine() {
+    if !model.quickPick.state.isOpen {
+      quickPickCursorAnchor = nil
+    }
+  }
+
   private func handlePhaseChange() {
     if model.refiner.phase == .idle {
       cursorAnchor = nil
     }
-    else if model.preferences.indicatorPosition == .cursor, cursorAnchor == nil {
-      let mouse = NSEvent.mouseLocation
-      cursorAnchor = Accessibility.selectionBounds() ?? CGRect(x: mouse.x, y: mouse.y, width: 0, height: 0)
+    else if model.preferences.indicatorPosition == .cursor {
+      if let quickPickCursorAnchor {
+        // Do not re-read the system focused element: Quick Pick may already be key.
+        cursorAnchor = quickPickCursorAnchor
+      }
+      else if cursorAnchor == nil {
+        let mouse = NSEvent.mouseLocation
+        cursorAnchor = Accessibility.selectionBounds() ?? CGRect(x: mouse.x, y: mouse.y, width: 0, height: 0)
+      }
     }
     reposition()
   }

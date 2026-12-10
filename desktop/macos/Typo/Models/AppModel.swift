@@ -79,7 +79,13 @@ final class AppModel {
     Log.info("Typo \(AppEnvironment.version) (\(AppEnvironment.build)) starting; CLI-forward")
 
     KeyboardShortcuts.onKeyUp(for: .refine) { [weak self] in
-      Task { @MainActor in await self?.refiner.refineSelection() }
+      Task { @MainActor in
+        guard let self else { return }
+        if !self.refiner.isWorking {
+          self.indicator.dropQuickPickCursorAnchorForShortcutRefine()
+        }
+        await self.refiner.refineSelection()
+      }
     }
     KeyboardShortcuts.onKeyUp(for: .quickPick) { [weak self] in
       Task { @MainActor in await self?.quickPick.toggle() }
