@@ -209,6 +209,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
   private func buildIndicatorSubmenu() -> NSMenu {
     let submenu = NSMenu()
+    submenu.autoenablesItems = false
+    let canPin = model.preferences.canPinIndicator
+    let activeMode = model.preferences.effectiveIndicatorMode
     let modes: [(IndicatorMode, String)] = [
       (.pinned, String(localized: "Pinned · always visible")),
       (.auto, String(localized: "Auto · while working")),
@@ -218,9 +221,31 @@ final class StatusBarController: NSObject, NSMenuDelegate {
       let item = NSMenuItem(title: title, action: #selector(menuSelectIndicatorMode(_:)), keyEquivalent: "")
       item.target = self
       item.representedObject = mode.rawValue
-      item.state = model.preferences.indicatorMode == mode ? .on : .off
+      item.state = activeMode == mode ? .on : .off
+      if mode == .pinned, !canPin {
+        item.isEnabled = false
+        item.toolTip = String(localized: "Pinned is only available at the top on notched displays.")
+      }
       submenu.addItem(item)
     }
+
+    submenu.addItem(.separator())
+
+    let positions: [(IndicatorPosition, String)] = [
+      (.top, String(localized: "Top")),
+      (.bottom, String(localized: "Bottom")),
+      (.cursor, String(localized: "Near cursor")),
+    ]
+    let positionEnabled = model.preferences.indicatorMode != .silent
+    for (position, title) in positions {
+      let item = NSMenuItem(title: title, action: #selector(menuSelectIndicatorPosition(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = position.rawValue
+      item.state = model.preferences.indicatorPosition == position ? .on : .off
+      item.isEnabled = positionEnabled
+      submenu.addItem(item)
+    }
+
     return submenu
   }
 
@@ -245,7 +270,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
   @objc private func menuSelectIndicatorMode(_ sender: NSMenuItem) {
     guard let raw = sender.representedObject as? String,
           let mode = IndicatorMode(rawValue: raw) else { return }
+    if mode == .pinned, !model.preferences.canPinIndicator { return }
     model.preferences.indicatorMode = mode
+  }
+
+  @objc private func menuSelectIndicatorPosition(_ sender: NSMenuItem) {
+    guard let raw = sender.representedObject as? String,
+          let position = IndicatorPosition(rawValue: raw) else { return }
+    model.preferences.indicatorPosition = position
   }
 
   @objc private func menuToggleLaunchAtLogin() {

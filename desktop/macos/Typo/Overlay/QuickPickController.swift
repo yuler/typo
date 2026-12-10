@@ -129,6 +129,7 @@ final class QuickPickController {
     keyMonitor = nil
     if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
     resignObserver = nil
+    state.isOpen = false
     panel?.orderOut(nil)
   }
 
@@ -146,6 +147,7 @@ final class QuickPickController {
       self.panel = panel
     }
     panel.setFrame(frame(near: anchor), display: true)
+    state.isOpen = true
     panel.makeKeyAndOrderFront(nil)
 
     keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

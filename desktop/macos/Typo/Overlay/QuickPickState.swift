@@ -38,6 +38,7 @@ final class QuickPickState {
   var selection = 0
   var stage: Stage = .picking
   var placement: Placement = .below
+  var isOpen = false
   private(set) var openCount = 0
   private(set) var selectedText = ""
   private(set) var sourceAppName: String?

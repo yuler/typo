@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Status indicator at the top of the screen:
-/// - On notched displays: a black Dynamic Island silhouette growing out of the physical notch.
-/// - On non-notched displays: a floating Liquid Glass capsule below the menu bar, shown only while active.
+/// Status indicator:
+/// - Top on notched displays: a black Dynamic Island silhouette growing out of the physical notch.
+/// - Top on non-notched displays, bottom, or near cursor: a floating Liquid Glass capsule, shown only while active.
 struct IndicatorView: View {
   let refiner: Refiner
   let preferences: Preferences
+  let quickPick: QuickPickState
   let layout: IndicatorLayout
 
   private enum Display: Equatable {
@@ -16,11 +17,13 @@ struct IndicatorView: View {
     case failed(String)
   }
 
-  private func display(for geometry: IndicatorGeometry) -> Display {
-    guard preferences.indicatorMode != .silent else { return .hidden }
+  private func display(for geometry: IndicatorGeometry, position: IndicatorPosition) -> Display {
+    let mode = preferences.effectiveIndicatorMode
+    guard mode != .silent else { return .hidden }
+    if position == .cursor, quickPick.isOpen { return .hidden }
     switch refiner.phase {
     case .idle:
-      return geometry.hasNotch && preferences.indicatorMode == .pinned ? .ready : .hidden
+      return position == .top && geometry.hasNotch && mode == .pinned ? .ready : .hidden
     case let .working(label, since):
       return .working(label: label, since: since)
     case let .succeeded(message):
@@ -32,14 +35,15 @@ struct IndicatorView: View {
 
   var body: some View {
     let geometry = layout.geometry
-    let display = display(for: geometry)
+    let position = preferences.indicatorPosition
+    let display = display(for: geometry, position: position)
 
     Group {
-      if geometry.hasNotch {
+      if position == .top, geometry.hasNotch {
         notchIndicator(display: display, geometry: geometry)
       }
       else {
-        floatingPillIndicator(display: display, geometry: geometry)
+        floatingPillIndicator(display: display, geometry: geometry, position: position)
       }
     }
     .frame(width: IndicatorController.panelSize.width, height: IndicatorController.panelSize.height, alignment: .top)
@@ -67,22 +71,34 @@ struct IndicatorView: View {
     .environment(\.colorScheme, .dark)
   }
 
-  private func floatingPillIndicator(display: Display, geometry: IndicatorGeometry) -> some View {
-    let visible = display != .hidden
-
-    return VStack(spacing: 0) {
-      Group {
-        if visible {
-          floatingPillContent(display)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .liquidGlassSurface(in: Capsule())
-            .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
-            .transition(.opacity.combined(with: .scale(scale: 0.92)).combined(with: .offset(y: -8)))
-        }
+  private func floatingPillIndicator(display: Display, geometry: IndicatorGeometry, position: IndicatorPosition) -> some View {
+    VStack(spacing: 0) {
+      switch position {
+      case .top:
+        floatingPill(display: display, offsetY: -8)
+          .padding(.top, geometry.topInset + 10)
+        Spacer(minLength: 0)
+      case .bottom:
+        Spacer(minLength: 0)
+        floatingPill(display: display, offsetY: 8)
+          .padding(.bottom, 16)
+      case .cursor:
+        Spacer(minLength: 0)
+        floatingPill(display: display, offsetY: 4)
+        Spacer(minLength: 0)
       }
-      .padding(.top, geometry.topInset + 10)
-      Spacer(minLength: 0)
+    }
+  }
+
+  @ViewBuilder
+  private func floatingPill(display: Display, offsetY: CGFloat) -> some View {
+    if display != .hidden {
+      floatingPillContent(display)
+        .padding(.horizontal, 14)
+        .frame(height: IndicatorController.pillHeight)
+        .liquidGlassSurface(in: Capsule())
+        .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
+        .transition(.opacity.combined(with: .scale(scale: 0.92)).combined(with: .offset(y: offsetY)))
     }
   }
 

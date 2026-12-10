@@ -21,10 +21,20 @@ struct IndicatorGeometry: Equatable {
   /// Generic centered notch used only when `forceNotchPreview` is on and the display has none.
   static let previewNotch = IndicatorGeometry(notchWidth: 170, topInset: 38)
 
-  init(screen: NSScreen, forceNotchPreview: Bool = false) {
+  static func hasPhysicalNotch(on screen: NSScreen) -> Bool {
     let left = screen.auxiliaryTopLeftArea?.width ?? 0
     let right = screen.auxiliaryTopRightArea?.width ?? 0
-    if screen.safeAreaInsets.top > 0, left > 0, right > 0 {
+    return screen.safeAreaInsets.top > 0 && left > 0 && right > 0
+  }
+
+  static var hasAnyNotchedScreen: Bool {
+    NSScreen.screens.contains(where: hasPhysicalNotch(on:))
+  }
+
+  init(screen: NSScreen, forceNotchPreview: Bool = false) {
+    if Self.hasPhysicalNotch(on: screen) {
+      let left = screen.auxiliaryTopLeftArea?.width ?? 0
+      let right = screen.auxiliaryTopRightArea?.width ?? 0
       notchWidth = screen.frame.width - left - right
       topInset = screen.safeAreaInsets.top
     }
@@ -46,15 +56,18 @@ final class IndicatorLayout {
   var geometry = IndicatorGeometry.fallback
 }
 
-/// Keeps the status capsule panel at the top center of the screen the user is working on.
-/// The SwiftUI view decides what to draw from `Refiner.phase` and `Preferences.indicatorMode`.
+/// Keeps the status indicator panel positioned according to `Preferences.indicatorPosition`.
+/// The SwiftUI view decides what to draw from `Refiner.phase` and `Preferences`.
 @MainActor
 final class IndicatorController {
   static let panelSize = CGSize(width: 520, height: 120)
+  static let pillHeight: CGFloat = 36
 
   private let model: AppModel
   private let layout = IndicatorLayout()
   private var panel: OverlayPanel?
+  /// Captured once when a run begins in `.cursor` mode so the pill stays put while working.
+  private var cursorAnchor: CGRect?
 
   init(model: AppModel) {
     self.model = model
@@ -62,17 +75,25 @@ final class IndicatorController {
 
   func start() {
     let panel = OverlayPanel(size: Self.panelSize, acceptsKey: false, level: .statusBar) {
-      IndicatorView(refiner: model.refiner, preferences: model.preferences, layout: layout)
+      IndicatorView(
+        refiner: model.refiner,
+        preferences: model.preferences,
+        quickPick: model.quickPick.state,
+        layout: layout
+      )
     }
     self.panel = panel
     reposition()
     panel.orderFrontRegardless()
 
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-      MainActor.assumeIsolated { self?.reposition() }
+      MainActor.assumeIsolated {
+        self?.model.preferences.refreshScreenNotch()
+        self?.reposition()
+      }
     }
     observePhase()
-    observeForceNotchPreview()
+    observePreferences()
   }
 
   private func observePhase() {
@@ -80,31 +101,81 @@ final class IndicatorController {
       _ = model.refiner.phase
     } onChange: { [weak self] in
       Task { @MainActor in
-        self?.reposition()
+        self?.handlePhaseChange()
         self?.observePhase()
       }
     }
   }
 
-  private func observeForceNotchPreview() {
+  private func observePreferences() {
     withObservationTracking {
       _ = model.preferences.forceNotchPreview
+      _ = model.preferences.indicatorPosition
     } onChange: { [weak self] in
       Task { @MainActor in
+        self?.cursorAnchor = nil
         self?.reposition()
-        self?.observeForceNotchPreview()
+        self?.observePreferences()
       }
     }
   }
 
-  /// Moves to the screen under the mouse, which is where the user just selected text.
+  private func handlePhaseChange() {
+    if model.refiner.phase == .idle {
+      cursorAnchor = nil
+    }
+    else if model.preferences.indicatorPosition == .cursor, cursorAnchor == nil {
+      let mouse = NSEvent.mouseLocation
+      cursorAnchor = Accessibility.selectionBounds() ?? CGRect(x: mouse.x, y: mouse.y, width: 0, height: 0)
+    }
+    reposition()
+  }
+
+  /// Positions the panel for the active `IndicatorPosition`.
   private func reposition() {
     guard let panel else { return }
-    let mouse = NSEvent.mouseLocation
-    guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
-    layout.geometry = IndicatorGeometry(screen: screen, forceNotchPreview: model.preferences.forceNotchPreview)
     let size = Self.panelSize
-    let origin = CGPoint(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height)
-    panel.setFrame(CGRect(origin: origin, size: size), display: true)
+    let position = model.preferences.indicatorPosition
+
+    switch position {
+    case .top:
+      let mouse = NSEvent.mouseLocation
+      guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
+      layout.geometry = IndicatorGeometry(screen: screen, forceNotchPreview: model.preferences.forceNotchPreview)
+      let origin = CGPoint(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height)
+      panel.setFrame(CGRect(origin: origin, size: size), display: true)
+
+    case .bottom:
+      let mouse = NSEvent.mouseLocation
+      guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
+      layout.geometry = IndicatorGeometry(screen: screen, forceNotchPreview: model.preferences.forceNotchPreview)
+      let visible = screen.visibleFrame
+      let origin = CGPoint(x: visible.midX - size.width / 2, y: visible.minY)
+      panel.setFrame(CGRect(origin: origin, size: size), display: true)
+
+    case .cursor:
+      let mouse = NSEvent.mouseLocation
+      let target = cursorAnchor ?? CGRect(x: mouse.x, y: mouse.y, width: 0, height: 0)
+      guard let screen = NSScreen.screens.first(where: { $0.frame.contains(target.origin) }) ?? NSScreen.main else { return }
+      layout.geometry = IndicatorGeometry(screen: screen, forceNotchPreview: model.preferences.forceNotchPreview)
+      let visible = screen.visibleFrame
+      let gap: CGFloat = 10
+      let halfPillHeight = Self.pillHeight / 2
+      let margin: CGFloat = 8
+      let halfClampWidth: CGFloat = min(140, visible.width / 2)
+
+      let minCenterX = visible.minX + halfClampWidth
+      let maxCenterX = visible.maxX - halfClampWidth
+      let centerX = min(max(target.midX, minCenterX), maxCenterX)
+
+      var centerY = target.maxY + gap + halfPillHeight
+      if centerY + halfPillHeight > visible.maxY - margin {
+        centerY = target.minY - gap - halfPillHeight
+      }
+      centerY = min(max(centerY, visible.minY + halfPillHeight + margin), visible.maxY - halfPillHeight - margin)
+
+      let origin = CGPoint(x: centerX - size.width / 2, y: centerY - size.height / 2)
+      panel.setFrame(CGRect(origin: origin, size: size), display: true)
+    }
   }
 }

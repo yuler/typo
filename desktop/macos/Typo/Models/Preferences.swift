@@ -2,14 +2,26 @@ import AppKit
 import Observation
 import TypoKit
 
-/// When the status capsule at the top of the screen is visible.
+/// When the status indicator is visible.
 enum IndicatorMode: String, CaseIterable, Identifiable {
-  /// Always visible, showing Ready when idle.
+  /// Always visible, showing Ready when idle (notched displays at the top only).
   case pinned
   /// Only while working, and briefly after.
   case auto
   /// Never; only the menu bar icon changes.
   case silent
+
+  var id: String { rawValue }
+}
+
+/// Where the status indicator appears on screen.
+enum IndicatorPosition: String, CaseIterable, Identifiable {
+  /// Top center: Dynamic Island on notched displays, floating capsule otherwise.
+  case top
+  /// Bottom center, floating above the Dock.
+  case bottom
+  /// Floating next to the text selection / caret, falling back to the mouse pointer.
+  case cursor
 
   var id: String { rawValue }
 }
@@ -43,6 +55,23 @@ final class Preferences {
 
   var indicatorMode: IndicatorMode {
     didSet { defaults.set(indicatorMode.rawValue, forKey: Key.indicatorMode) }
+  }
+
+  var indicatorPosition: IndicatorPosition {
+    didSet { defaults.set(indicatorPosition.rawValue, forKey: Key.indicatorPosition) }
+  }
+
+  /// Whether any currently connected display has a physical notch (not persisted).
+  private(set) var hasNotchedScreen: Bool
+
+  /// Pinned mode only applies at the top of a notched display (or when notch preview is on).
+  var canPinIndicator: Bool {
+    indicatorPosition == .top && (forceNotchPreview || hasNotchedScreen)
+  }
+
+  /// Runtime indicator mode: Pinned falls back to Auto when pinning isn't available.
+  var effectiveIndicatorMode: IndicatorMode {
+    indicatorMode == .pinned && !canPinIndicator ? .auto : indicatorMode
   }
 
   /// Hidden preview: draw the notch silhouette on displays without a physical notch.
@@ -97,12 +126,15 @@ final class Preferences {
       Key.autoSelectAll: true,
       Key.copyResult: false,
       Key.indicatorMode: IndicatorMode.auto.rawValue,
+      Key.indicatorPosition: IndicatorPosition.top.rawValue,
       Key.forceNotchPreview: false,
     ])
     autoSelectAll = defaults.bool(forKey: Key.autoSelectAll)
     copyResult = defaults.bool(forKey: Key.copyResult)
     indicatorMode = IndicatorMode(rawValue: defaults.string(forKey: Key.indicatorMode) ?? "") ?? .auto
+    indicatorPosition = IndicatorPosition(rawValue: defaults.string(forKey: Key.indicatorPosition) ?? "") ?? .top
     forceNotchPreview = defaults.bool(forKey: Key.forceNotchPreview)
+    hasNotchedScreen = IndicatorGeometry.hasAnyNotchedScreen
     skippedSignIn = defaults.bool(forKey: Key.skippedSignIn)
     customCliPath = defaults.string(forKey: Key.customCliPath) ?? ""
     launchAtLogin = LaunchAtLogin.isEnabled
@@ -125,6 +157,12 @@ final class Preferences {
     if launchAtLogin != enabled { launchAtLogin = enabled }
   }
 
+  /// Refresh whether any connected display has a physical notch.
+  func refreshScreenNotch() {
+    let hasNotch = IndicatorGeometry.hasAnyNotchedScreen
+    if hasNotchedScreen != hasNotch { hasNotchedScreen = hasNotch }
+  }
+
   /// Copy the stored `forceNotchPreview` value into memory, for example after an external `defaults write`.
   func refreshForceNotchPreview() {
     let value = defaults.bool(forKey: Key.forceNotchPreview)
@@ -142,6 +180,7 @@ final class Preferences {
     static let autoSelectAll = "autoSelectAll"
     static let copyResult = "copyResult"
     static let indicatorMode = "indicatorMode"
+    static let indicatorPosition = "indicatorPosition"
     static let forceNotchPreview = "forceNotchPreview"
     static let skippedSignIn = "skippedSignIn"
     static let customCliPath = "customCliPath"

@@ -221,6 +221,17 @@
         }
       }
     },
+    "Bottom": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底部"
+          }
+        }
+      }
+    },
     "Can't reach Typo Cloud. Check your connection.": {
       "extractionState": "manual",
       "localizations": {
@@ -639,6 +650,17 @@
         }
       }
     },
+    "Near cursor": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光标附近"
+          }
+        }
+      }
+    },
     "Needed to read the selection and paste the result back. typo never reads anything else.": {
       "extractionState": "manual",
       "localizations": {
@@ -793,6 +815,17 @@
         }
       }
     },
+    "Pinned is only available at the top on notched displays.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「固定」仅在刘海屏的顶部位置可用。"
+          }
+        }
+      }
+    },
     "Pinned · always visible": {
       "extractionState": "manual",
       "localizations": {
@@ -822,6 +855,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "润色中"
+          }
+        }
+      }
+    },
+    "Position:": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置："
           }
         }
       }
@@ -1328,6 +1372,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 %@"
+          }
+        }
+      }
+    },
+    "Top": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶部"
           }
         }
       }
