@@ -144,8 +144,10 @@ struct GeneralTab: View {
       }
 
       Section {
-        Picker(selection: $preferences.indicatorMode) {
-          Text("Pinned · always visible").tag(IndicatorMode.pinned)
+        Picker(selection: indicatorModeBinding) {
+          Text("Pinned · always visible")
+            .tag(IndicatorMode.pinned)
+            .disabled(!preferences.canPinIndicator)
           Text("Auto · while working").tag(IndicatorMode.auto)
           Text("Silent · menu bar only").tag(IndicatorMode.silent)
         } label: {
@@ -158,6 +160,25 @@ struct GeneralTab: View {
         }
         .pickerStyle(.radioGroup)
         .help("Option-click the label to preview the notch indicator on non-notched displays.")
+
+        if !preferences.canPinIndicator {
+          LabeledContent {
+            Text("Pinned is only available at the top on notched displays.")
+              .font(.system(size: 11))
+              .foregroundStyle(.secondary)
+          } label: {
+            EmptyView()
+          }
+        }
+
+        Picker("Position:", selection: $preferences.indicatorPosition) {
+          Text("Top").tag(IndicatorPosition.top)
+          Text("Bottom").tag(IndicatorPosition.bottom)
+          Text("Near cursor").tag(IndicatorPosition.cursor)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(preferences.indicatorMode == .silent)
       }
 
       Section {
@@ -187,8 +208,19 @@ struct GeneralTab: View {
     }
     .onAppear {
       model.preferences.refreshLaunchAtLogin()
+      model.preferences.refreshScreenNotch()
       Task { await model.refreshCLI() }
     }
+  }
+
+  private var indicatorModeBinding: Binding<IndicatorMode> {
+    Binding(
+      get: { model.preferences.effectiveIndicatorMode },
+      set: { mode in
+        if mode == .pinned, !model.preferences.canPinIndicator { return }
+        model.preferences.indicatorMode = mode
+      }
+    )
   }
 }
 

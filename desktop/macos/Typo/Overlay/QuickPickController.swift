@@ -34,6 +34,12 @@ final class QuickPickController {
   }
 
   private func open() async {
+    // Read before any early failure and before the panel is shown, while the source app is focused.
+    let anchor = Accessibility.selectionBounds()
+    if !model.refiner.isWorking {
+      model.indicator.rememberQuickPickCursorAnchor(anchor)
+    }
+
     guard model.preferences.cliAvailable else {
       model.refiner.fail(RefineError.needsCLI)
       return
@@ -46,7 +52,6 @@ final class QuickPickController {
     guard !model.refiner.isWorking else { return }
 
     sourceApp = NSWorkspace.shared.frontmostApplication
-    let anchor = Accessibility.selectionBounds()
     guard let capture = await TextBridge.captureSelection(selectAllIfEmpty: model.preferences.autoSelectAll),
           !capture.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
       model.refiner.fail(RefineError.noSelection)
@@ -129,6 +134,7 @@ final class QuickPickController {
     keyMonitor = nil
     if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
     resignObserver = nil
+    state.isOpen = false
     panel?.orderOut(nil)
   }
 
@@ -146,6 +152,7 @@ final class QuickPickController {
       self.panel = panel
     }
     panel.setFrame(frame(near: anchor), display: true)
+    state.isOpen = true
     panel.makeKeyAndOrderFront(nil)
 
     keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
