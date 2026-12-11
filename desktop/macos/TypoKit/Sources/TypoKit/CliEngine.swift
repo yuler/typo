@@ -220,6 +220,46 @@ public final class CliEngine: @unchecked Sendable {
     _ = try await runRaw(["history", "delete", id])
   }
 
+  public func updateCheck(from: String? = nil, to: String? = nil) async throws -> UpdateCheckResult {
+    var args = ["update", "--check"]
+    if let from, !from.isEmpty {
+      args.append(contentsOf: ["--from", from])
+    }
+    if let to, !to.isEmpty {
+      args.append(contentsOf: ["--to", to])
+    }
+    return try await run(args, as: UpdateCheckResult.self)
+  }
+
+  public func updateCLI(to version: String? = nil) -> AsyncThrowingStream<UpdateEvent, Error> {
+    var args = ["update"]
+    if let version, !version.isEmpty {
+      args.append(contentsOf: ["--to", version])
+    }
+    let commandArgs = args
+    return AsyncThrowingStream { continuation in
+      Task {
+        do {
+          for try await data in events(commandArgs) {
+            let event = try CLIJSON.decoder.decode(UpdateEvent.self, from: data)
+            continuation.yield(event)
+            switch event {
+            case .done, .error, .cancelled:
+              continuation.finish()
+              return
+            default:
+              continue
+            }
+          }
+          continuation.finish()
+        }
+        catch {
+          continuation.finish(throwing: error)
+        }
+      }
+    }
+  }
+
   // MARK: - Private
 
   private func refineEvents(_ args: [String]) -> AsyncThrowingStream<RefineEvent, Error> {

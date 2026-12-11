@@ -5,12 +5,13 @@ import SwiftUI
 /// Manages the macOS menu bar `NSStatusItem` with left-click popover and right-click `NSMenu`,
 /// plus on-demand History and fallback Settings windows.
 @MainActor
-final class StatusBarController: NSObject, NSMenuDelegate {
+final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
   private let model: AppModel
   private let statusItem: NSStatusItem
   private let popover: NSPopover
   private var historyWindow: NSWindow?
   private var fallbackSettingsWindow: NSWindow?
+  private var updateWindow: NSWindow?
 
   init(model: AppModel) {
     self.model = model
@@ -21,6 +22,13 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     configurePopover()
     configureStatusButton()
     observeIconState()
+
+    model.updater.onPresentWindow = { [weak self] in
+      self?.openUpdateWindow()
+    }
+    model.updater.onDismissWindow = { [weak self] in
+      self?.closeUpdateWindow()
+    }
   }
 
   // MARK: - Setup
@@ -353,5 +361,34 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     window.center()
     window.isReleasedWhenClosed = false
     return window
+  }
+
+  func openUpdateWindow() {
+    closePopover()
+    let window = updateWindow ?? makeUpdateWindow()
+    updateWindow = window
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+  }
+
+  func closeUpdateWindow() {
+    updateWindow?.orderOut(nil)
+  }
+
+  private func makeUpdateWindow() -> NSWindow {
+    let controller = NSHostingController(rootView: UpdateWindow().environment(model))
+    let window = NSWindow(contentViewController: controller)
+    window.title = String(localized: "Software Update")
+    window.styleMask = [.titled, .closable]
+    window.center()
+    window.isReleasedWhenClosed = false
+    window.delegate = self
+    return window
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    if let closed = notification.object as? NSWindow, closed === updateWindow {
+      model.updater.handleWindowClosed()
+    }
   }
 }

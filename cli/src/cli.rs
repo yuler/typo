@@ -59,6 +59,9 @@ pub enum Commands {
         #[command(subcommand)]
         command: OllamaCommands,
     },
+
+    /// Check for updates, view merged changelogs, or self-update the typo CLI
+    Update(UpdateArgs),
 }
 
 #[derive(Debug, Args)]
@@ -257,4 +260,19 @@ pub enum OllamaCommands {
 
     /// List available local Ollama models
     Models,
+}
+
+#[derive(Debug, Args)]
+pub struct UpdateArgs {
+    /// Only check for updates and show merged changelogs (do not install)
+    #[arg(long)]
+    pub check: bool,
+
+    /// Starting version for changelog range (defaults to current CLI version)
+    #[arg(long)]
+    pub from: Option<String>,
+
+    /// Target version for changelog range or self-update (defaults to latest release)
+    #[arg(long)]
+    pub to: Option<String>,
 }

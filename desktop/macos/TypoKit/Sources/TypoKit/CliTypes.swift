@@ -202,3 +202,113 @@ extension AuthEvent: Decodable {
     }
   }
 }
+
+public struct ReleaseNotesEntry: Decodable, Equatable, Sendable, Identifiable {
+  public var version: String
+  public var tag: String
+  public var publishedAt: String?
+  public var url: String
+  public var changes: [String]
+
+  public var id: String { tag }
+
+  enum CodingKeys: String, CodingKey {
+    case version, tag
+    case publishedAt = "published_at"
+    case url, changes
+  }
+
+  public init(version: String, tag: String, publishedAt: String? = nil, url: String, changes: [String]) {
+    self.version = version
+    self.tag = tag
+    self.publishedAt = publishedAt
+    self.url = url
+    self.changes = changes
+  }
+}
+
+public struct UpdateCheckResult: Decodable, Equatable, Sendable {
+  public var currentVersion: String
+  public var latestVersion: String?
+  public var targetVersion: String?
+  public var updateAvailable: Bool
+  public var truncated: Bool
+  public var compareURL: String?
+  public var releases: [ReleaseNotesEntry]
+
+  enum CodingKeys: String, CodingKey {
+    case currentVersion = "current_version"
+    case latestVersion = "latest_version"
+    case targetVersion = "target_version"
+    case updateAvailable = "update_available"
+    case truncated
+    case compareURL = "compare_url"
+    case releases
+  }
+
+  public init(
+    currentVersion: String,
+    latestVersion: String? = nil,
+    targetVersion: String? = nil,
+    updateAvailable: Bool,
+    truncated: Bool = false,
+    compareURL: String? = nil,
+    releases: [ReleaseNotesEntry] = []
+  ) {
+    self.currentVersion = currentVersion
+    self.latestVersion = latestVersion
+    self.targetVersion = targetVersion
+    self.updateAvailable = updateAvailable
+    self.truncated = truncated
+    self.compareURL = compareURL
+    self.releases = releases
+  }
+}
+
+public enum UpdateEvent: Equatable, Sendable {
+  case checking
+  case downloading(version: String?, progress: Double?)
+  case verifying
+  case extracting
+  case done(version: String?, path: String)
+  case error(code: String, message: String)
+  case cancelled
+}
+
+extension UpdateEvent: Decodable {
+  private enum CodingKeys: String, CodingKey {
+    case event, version, progress, path, code, message
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let event = try c.decode(String.self, forKey: .event)
+    switch event {
+    case "checking":
+      self = .checking
+    case "downloading":
+      self = .downloading(
+        version: try c.decodeIfPresent(String.self, forKey: .version),
+        progress: try c.decodeIfPresent(Double.self, forKey: .progress)
+      )
+    case "verifying":
+      self = .verifying
+    case "extracting":
+      self = .extracting
+    case "done":
+      self = .done(
+        version: try c.decodeIfPresent(String.self, forKey: .version),
+        path: try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+      )
+    case "error":
+      self = .error(
+        code: try c.decodeIfPresent(String.self, forKey: .code) ?? "error",
+        message: try c.decodeIfPresent(String.self, forKey: .message) ?? "Update failed"
+      )
+    case "cancelled":
+      self = .cancelled
+    default:
+      throw DecodingError.dataCorruptedError(forKey: .event, in: c, debugDescription: "Unknown update event: \(event)")
+    }
+  }
+}

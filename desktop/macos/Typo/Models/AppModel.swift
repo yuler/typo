@@ -52,7 +52,7 @@ final class AppModel {
     let prompts = PromptLibrary(cli: cli, account: account)
     let history = HistoryStore(cli: cli, account: account)
     let refiner = Refiner(cli: cli, account: account, history: history, preferences: preferences)
-    let updater = AppUpdater()
+    let updater = AppUpdater(cli: cli)
     self.cli = cli
     self.preferences = preferences
     self.account = account
@@ -147,6 +147,21 @@ final class AppModel {
     let targetVersion = appVersion == "0.0.0" ? nil : appVersion
     cliInstall = .installing(status: String(localized: "Downloading typo CLI…"), progress: nil)
 
+    // Prefer CLI self-update (`typo update --to <ver> --json`) when a CLI is already installed.
+    // Fall back to Swift's bootstrap `CliInstaller` when CLI is missing or an older CLI lacks `update`.
+    if preferences.cliAvailable {
+      do {
+        if try await selfUpdateCLI(to: targetVersion) {
+          cliInstall = .idle
+          await refreshCLI()
+          return
+        }
+      }
+      catch {
+        Log.info("CLI self-update unavailable, falling back to bootstrap installer: \(error.localizedDescription)")
+      }
+    }
+
     do {
       let installedURL = try await CliInstaller.install(version: targetVersion) { [weak self] step in
         Task { @MainActor [weak self] in
@@ -174,6 +189,30 @@ final class AppModel {
       Log.error("CLI install failed: \(error)")
       cliInstall = .failed(error.localizedDescription)
     }
+  }
+
+  private func selfUpdateCLI(to targetVersion: String?) async throws -> Bool {
+    var completed = false
+    for try await event in cli.updateCLI(to: targetVersion) {
+      switch event {
+      case .checking:
+        cliInstall = .installing(status: String(localized: "Checking for CLI update…"), progress: nil)
+      case let .downloading(_, progress):
+        cliInstall = .installing(status: String(localized: "Downloading typo CLI…"), progress: progress)
+      case .verifying:
+        cliInstall = .installing(status: String(localized: "Verifying checksum…"), progress: nil)
+      case .extracting:
+        cliInstall = .installing(status: String(localized: "Installing…"), progress: nil)
+      case let .done(version, path):
+        Log.info("Self-updated typo CLI\(version.map { " to v\($0)" } ?? "") at \(path)")
+        completed = true
+      case let .error(_, message):
+        throw CliError.nonZeroExit(code: "update_failed", message: message, exitCode: 1)
+      case .cancelled:
+        throw CliError.cancelled
+      }
+    }
+    return completed
   }
 
   func sync() async {
