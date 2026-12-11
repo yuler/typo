@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Ui as Ui
 
+// Detail pane lives in HistoryDetailPane.qml; diff helper lives in TextDiff.js.
 Item {
   id: root
 
@@ -13,23 +14,83 @@ Item {
 
   signal openSettingsRequested()
 
-  property string confirmingDeleteId: ""
-  property string copiedId: ""
+  property string searchQuery: ""
+  property string selectedId: ""
 
-  Timer {
-    id: copiedResetTimer
-    interval: 1500
-    repeat: false
-    onTriggered: root.copiedId = ""
+  readonly property var filteredItems: {
+    var all = (root.backend && Array.isArray(root.backend.historyItems)) ? root.backend.historyItems : []
+    var q = String(root.searchQuery || "").trim().toLowerCase()
+    if (!q) return all
+    var out = []
+    for (var i = 0; i < all.length; i++) {
+      var item = all[i]
+      if (!item) continue
+      var hay = (
+        String(item.prompt_key || "/default") + " "
+        + String(item.input || "") + " "
+        + String(item.output || "")
+      ).toLowerCase()
+      if (hay.indexOf(q) !== -1) out.push(item)
+    }
+    return out
   }
 
-  function formatTime(iso) {
+  readonly property int selectedIndex: {
+    var list = root.filteredItems
+    if (list.length === 0) return -1
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id || "") === root.selectedId) return i
+    }
+    return 0
+  }
+
+  readonly property var selectedItem: {
+    var idx = root.selectedIndex
+    return (idx >= 0 && idx < root.filteredItems.length) ? root.filteredItems[idx] : null
+  }
+
+  onFilteredItemsChanged: {
+    if (filteredItems.length === 0) {
+      selectedId = ""
+      return
+    }
+    var found = false
+    for (var i = 0; i < filteredItems.length; i++) {
+      if (String(filteredItems[i].id || "") === selectedId) {
+        found = true
+        break
+      }
+    }
+    if (!found) {
+      selectedId = String(filteredItems[0].id || "")
+    }
+  }
+
+  function moveSelection(delta) {
+    var list = root.filteredItems
+    if (list.length === 0) return
+    var cur = root.selectedIndex >= 0 ? root.selectedIndex : 0
+    var next = Math.max(0, Math.min(list.length - 1, cur + delta))
+    root.selectedId = String(list[next].id || "")
+    historyList.positionViewAtIndex(next, ListView.Contain)
+  }
+
+  function formatShortTime(iso) {
     if (!iso) return ""
     var d = new Date(iso)
     if (isNaN(d.getTime())) return String(iso)
     function pad(n) { return n < 10 ? "0" + n : String(n) }
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
-      + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+    var now = new Date()
+    var sameDay = d.getFullYear() === now.getFullYear()
+      && d.getMonth() === now.getMonth()
+      && d.getDate() === now.getDate()
+    if (sameDay) return pad(d.getHours()) + ":" + pad(d.getMinutes())
+    return pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+  }
+
+  function singleLineSummary(item) {
+    var raw = String((item && (item.output || item.input)) || "")
+    return raw.replace(/\s+/g, " ").trim()
   }
 
   ColumnLayout {
@@ -137,188 +198,171 @@ Item {
       }
     }
 
-    // History list
-    ListView {
-      id: historyList
+    // Master-Detail two-column layout
+    RowLayout {
       visible: root.backend.authStatus.logged_in && root.backend.historyItems.length > 0
       Layout.fillWidth: true
       Layout.fillHeight: true
-      clip: true
-      spacing: Style.space(8)
-      boundsBehavior: Flickable.StopAtBounds
-      model: root.backend.historyItems
+      spacing: Style.space(12)
 
-      delegate: Rectangle {
-        id: itemCard
-        required property var modelData
-        readonly property string itemId: String(modelData.id || "")
-        readonly property bool confirming: root.confirmingDeleteId === itemId
+      // LEFT PANE: Search + compact history list
+      ColumnLayout {
+        Layout.preferredWidth: Style.space(280)
+        Layout.minimumWidth: Style.space(220)
+        Layout.fillHeight: true
+        spacing: Style.space(8)
 
-        width: historyList.width
-        height: cardCol.implicitHeight + Style.space(16)
-        radius: Math.max(2, Style.cornerRadius)
-        color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.05)
-        border.width: 1
-        border.color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
+        Ui.TextField {
+          id: filterField
+          Layout.fillWidth: true
+          foreground: root.fg
+          accent: root.accent
+          font.family: root.fontFamily
+          placeholderText: "Filter history..."
+          onTextChanged: root.searchQuery = text
+          Keys.onUpPressed: root.moveSelection(-1)
+          Keys.onDownPressed: root.moveSelection(1)
+        }
 
-        ColumnLayout {
-          id: cardCol
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.top: parent.top
-          anchors.margins: Style.space(8)
-          spacing: Style.space(6)
-
-          RowLayout {
-            Layout.fillWidth: true
-            spacing: Style.space(8)
-
-            Rectangle {
-              radius: Math.max(2, Style.cornerRadius)
-              color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
-              implicitWidth: keyLabel.implicitWidth + Style.space(10)
-              implicitHeight: keyLabel.implicitHeight + Style.space(4)
-
-              Text {
-                id: keyLabel
-                anchors.centerIn: parent
-                text: String(itemCard.modelData.prompt_key || "/default")
-                color: root.accent
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                font.bold: true
-              }
-            }
-
-            Text {
-              text: root.formatTime(itemCard.modelData.created_at)
-              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.55)
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
-              Layout.fillWidth: true
-            }
-
-            Text {
-              visible: typeof itemCard.modelData.duration_ms === "number"
-              text: (itemCard.modelData.duration_ms || 0) + "ms"
-              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.5)
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
-            }
-          }
+        Item {
+          visible: root.filteredItems.length === 0
+          Layout.fillWidth: true
+          Layout.fillHeight: true
 
           Text {
-            Layout.fillWidth: true
-            text: String(itemCard.modelData.output || "")
-            color: root.fg
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            wrapMode: Text.Wrap
-            maximumLineCount: 4
-            elide: Text.ElideRight
-          }
-
-          Text {
-            Layout.fillWidth: true
-            text: "Input: " + String(itemCard.modelData.input || "")
-            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.6)
+            anchors.centerIn: parent
+            text: "No matching records"
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.55)
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
+          }
+        }
+
+        ListView {
+          id: historyList
+          visible: root.filteredItems.length > 0
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          clip: true
+          spacing: Style.space(4)
+          boundsBehavior: Flickable.StopAtBounds
+          model: root.filteredItems
+
+          delegate: Rectangle {
+            id: listRow
+            required property var modelData
+            required property int index
+            readonly property string itemId: String(modelData.id || "")
+            readonly property bool selected: index === root.selectedIndex
+
+            width: historyList.width
+            height: rowCol.implicitHeight + Style.space(14)
+            radius: Math.max(2, Style.cornerRadius)
+            color: selected
+              ? Style.selectionFillFor(root.fg, root.accent)
+              : (rowMouse.containsMouse ? Style.hoverFillFor(root.fg, root.accent) : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.03))
+            border.width: 1
+            border.color: selected
+              ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.55)
+              : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.1)
+
+            ColumnLayout {
+              id: rowCol
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.leftMargin: Style.space(8)
+              anchors.rightMargin: Style.space(8)
+              spacing: Style.space(4)
+
+              RowLayout {
+                Layout.fillWidth: true
+                spacing: Style.space(6)
+
+                Rectangle {
+                  radius: Math.max(2, Style.cornerRadius)
+                  color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
+                  implicitWidth: rowKeyLabel.implicitWidth + Style.space(8)
+                  implicitHeight: rowKeyLabel.implicitHeight + Style.space(2)
+
+                  Text {
+                    id: rowKeyLabel
+                    anchors.centerIn: parent
+                    text: String(listRow.modelData.prompt_key || "/default")
+                    color: root.accent
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.bodySmall - 1
+                    font.bold: true
+                  }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                  text: root.formatShortTime(listRow.modelData.created_at)
+                  color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.5)
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall - 1
+                }
+              }
+
+              Text {
+                Layout.fillWidth: true
+                text: root.singleLineSummary(listRow.modelData)
+                color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, listRow.selected ? 0.95 : 0.78)
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+              }
+            }
+
+            MouseArea {
+              id: rowMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.selectedId = listRow.itemId
+            }
           }
 
-          RowLayout {
-            Layout.fillWidth: true
-            spacing: Style.space(6)
+          footer: Item {
+            width: historyList.width
+            height: root.backend.historyNextPage > 0 ? Style.space(42) : 0
+            visible: root.backend.historyNextPage > 0
 
             Ui.Button {
-              text: root.copiedId === (itemCard.itemId + ":out") ? "Copied!" : "Copy Result"
+              anchors.centerIn: parent
+              text: root.backend.historyLoading ? "Loading..." : "Load More"
               bordered: true
               foreground: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
               fontSize: Style.font.bodySmall
-              onClicked: {
-                root.backend.copyText(itemCard.modelData.output || "")
-                root.copiedId = itemCard.itemId + ":out"
-                copiedResetTimer.restart()
-              }
-            }
-
-            Ui.Button {
-              text: root.copiedId === (itemCard.itemId + ":in") ? "Copied!" : "Copy Input"
-              bordered: true
-              foreground: root.fg
-              accent: root.accent
-              fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
-              onClicked: {
-                root.backend.copyText(itemCard.modelData.input || "")
-                root.copiedId = itemCard.itemId + ":in"
-                copiedResetTimer.restart()
-              }
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Ui.Button {
-              visible: !itemCard.confirming
-              text: "Delete"
-              bordered: true
-              foreground: "#fca5a5"
-              accent: "#ef4444"
-              fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
-              onClicked: root.confirmingDeleteId = itemCard.itemId
-            }
-
-            Ui.Button {
-              visible: itemCard.confirming
-              text: "Confirm Delete"
-              bordered: true
-              selected: true
-              foreground: "#fecaca"
-              accent: "#ef4444"
-              fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
-              onClicked: {
-                root.confirmingDeleteId = ""
-                root.backend.deleteHistory(itemCard.itemId)
-              }
-            }
-
-            Ui.Button {
-              visible: itemCard.confirming
-              text: "Cancel"
-              bordered: true
-              foreground: root.fg
-              accent: root.accent
-              fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
-              onClicked: root.confirmingDeleteId = ""
+              enabled: !root.backend.historyLoading
+              onClicked: root.backend.loadHistory(root.backend.historyNextPage, true)
             }
           }
         }
       }
 
-      footer: Item {
-        width: historyList.width
-        height: root.backend.historyNextPage > 0 ? Style.space(44) : 0
-        visible: root.backend.historyNextPage > 0
+      // Vertical divider
+      Rectangle {
+        Layout.fillHeight: true
+        width: 1
+        color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
+      }
 
-        Ui.Button {
-          anchors.centerIn: parent
-          text: root.backend.historyLoading ? "Loading..." : "Load More"
-          bordered: true
-          foreground: root.fg
-          accent: root.accent
-          fontFamily: root.fontFamily
-          fontSize: Style.font.bodySmall
-          enabled: !root.backend.historyLoading
-          onClicked: root.backend.loadHistory(root.backend.historyNextPage, true)
-        }
+      // RIGHT PANE
+      HistoryDetailPane {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        backend: root.backend
+        item: root.selectedItem
+        fg: root.fg
+        accent: root.accent
+        fontFamily: root.fontFamily
       }
     }
   }

@@ -94,8 +94,8 @@ Item {
 
     Ui.BorderSurface {
       id: card
-      width: Math.min(Style.space(680), Math.max(Style.space(380), panel.width - Style.gapsOut * 2))
-      height: Math.min(Style.space(580), Math.max(Style.space(340), panel.height - Style.gapsOut * 2))
+      width: Math.min(Style.space(900), Math.max(Style.space(420), panel.width - Style.gapsOut * 2))
+      height: Math.min(Style.space(620), Math.max(Style.space(360), panel.height - Style.gapsOut * 2))
       radius: Style.cornerRadius
       anchors.centerIn: parent
       color: root.bg
