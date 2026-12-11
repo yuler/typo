@@ -27,6 +27,9 @@ pub enum Commands {
     /// Check that this desktop has what typo needs (clipboard, key injection, picker, sign-in)
     Doctor,
 
+    /// Capture the current selection and focused window metadata (for GUI quick pickers)
+    Capture(CaptureArgs),
+
     /// Paste text into the focused window (no AI). Used by desktop GUIs after a preview.
     Paste(PasteArgs),
 
@@ -103,6 +106,13 @@ pub struct RefineArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct CaptureArgs {
+    /// If selection is empty, trigger Ctrl/Cmd+A and retry selection capture
+    #[arg(long)]
+    pub autoselect: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct PasteArgs {
     /// Text to paste (if omitted, reads from stdin unless --input is set)
     pub text: Option<String>,
@@ -114,6 +124,10 @@ pub struct PasteArgs {
     /// Also leave the text on the clipboard after pasting
     #[arg(long, short = 'c')]
     pub copy: bool,
+
+    /// Refocus this window id (from `typo capture --json`) before pasting
+    #[arg(long)]
+    pub window: Option<String>,
 }
 
 #[derive(Debug, Args)]

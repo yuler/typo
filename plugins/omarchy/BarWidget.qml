@@ -35,7 +35,7 @@ BarWidget {
   ManagementOverlay {
     id: managementOverlay
     backend: backend
-    onQuickPickRequested: quickPickOverlay.open()
+    onQuickPickRequested: quickPickOverlay.open(100)
   }
 
   QuickPickOverlay {
@@ -301,7 +301,7 @@ BarWidget {
         onTriggered: {
           root.menuOpen = false
           managementOverlay.close()
-          quickPickOverlay.open()
+          quickPickOverlay.open(100)
         }
       }
 

@@ -98,9 +98,21 @@ Item {
     onTriggered: {
       if (root.busy) {
         if (refineProc.running) refineProc.running = false
+        if (quickPickClient.handleTimeout()) return
         root.failRefine("Refine timed out after 60s")
       }
     }
+  }
+
+  function beginWorkingStatus(nextStatus, startWatchdog) {
+    statusResetTimer.stop()
+    root.status = nextStatus
+    if (startWatchdog) watchdogTimer.restart()
+  }
+
+  function finishWorkingStatus() {
+    watchdogTimer.stop()
+    if (root.busy) root.status = "idle"
   }
 
   function setTransientStatus(nextStatus, holdMs) {
@@ -169,8 +181,8 @@ Item {
   function checkCli() {
     if (probeProc.running) return
     var custom = String(root.customCliPath || "").trim()
-    var devRelease = root.pluginDir + "/../cli/target/release/typo"
-    var devDebug = root.pluginDir + "/../cli/target/debug/typo"
+    var devRelease = root.pluginDir + "/../../cli/target/release/typo"
+    var devDebug = root.pluginDir + "/../../cli/target/debug/typo"
     var script = [
       'for cand in "$1" "$(command -v typo 2>/dev/null || true)" "$HOME/.local/bin/typo" "$HOME/.cargo/bin/typo" "$2" "$3"; do',
       '  if [ -n "$cand" ] && [ -x "$cand" ]; then',
@@ -328,6 +340,21 @@ Item {
     }
     refineProc.command = cmd
     refineProc.running = true
+  }
+
+  // QuickPick capture/refine/paste runner lives in QuickPickClient.qml.
+  QuickPickClient {
+    id: quickPickClient
+    backend: root
+  }
+
+  function captureSelection(cb) { quickPickClient.captureSelection(cb) }
+  function refineText(inputText, promptOverride, onSuccess, onError) {
+    quickPickClient.refineText(inputText, promptOverride, onSuccess, onError)
+  }
+  function cancelRefineText() { quickPickClient.cancelRefineText() }
+  function pasteText(text, windowId, copyAlso, cb) {
+    quickPickClient.pasteText(text, windowId, copyAlso, cb)
   }
 
   // --- Config operations ---

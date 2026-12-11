@@ -1,6 +1,7 @@
 mod ai;
 mod api;
 mod auth;
+mod capture;
 mod cli;
 mod desktop;
 mod doctor;
@@ -52,6 +53,7 @@ async fn run(cli: Cli) -> Result<()> {
         Commands::Refine(args) => refine::run(&storage, &api, args, json).await,
         Commands::Pick(args) => pick::run(&storage, &api, args, json).await,
         Commands::Doctor => doctor::run(&storage, json),
+        Commands::Capture(args) => capture::run(&storage, args, json).await,
         Commands::Paste(args) => paste::run(args, json).await,
 
         Commands::Auth { command } => match command {
