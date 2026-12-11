@@ -553,7 +553,7 @@ private final class SparkleUserDriverBridge: NSObject, SPUUserDriver, SPUUpdater
     owner?.handleExtractionProgress(progress)
   }
 
-  func showReadyToInstallAndRelaunch(_ reply: @escaping (SPUUserUpdateChoice) -> Void) {
+  func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
     owner?.handleReadyToInstall(reply: reply)
   }
 
