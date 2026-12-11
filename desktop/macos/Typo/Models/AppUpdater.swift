@@ -123,7 +123,7 @@ final class AppUpdater {
     }
 
     do {
-      try spuUpdater.startUpdater()
+      try spuUpdater.start()
     }
     catch {
       Log.error("Sparkle updater failed to start: \(error.localizedDescription)")
