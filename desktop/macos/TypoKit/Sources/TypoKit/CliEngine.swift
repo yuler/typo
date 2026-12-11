@@ -236,10 +236,11 @@ public final class CliEngine: @unchecked Sendable {
     if let version, !version.isEmpty {
       args.append(contentsOf: ["--to", version])
     }
+    let commandArgs = args
     return AsyncThrowingStream { continuation in
       Task {
         do {
-          for try await data in events(args) {
+          for try await data in events(commandArgs) {
             let event = try CLIJSON.decoder.decode(UpdateEvent.self, from: data)
             continuation.yield(event)
             switch event {
