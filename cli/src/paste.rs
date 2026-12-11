@@ -1,11 +1,13 @@
 use std::io::{self, IsTerminal, Read};
+use std::time::Duration;
 
 use serde::Serialize;
 
 use crate::cli::PasteArgs;
+use crate::desktop::Environment;
 use crate::error::{Result, TypoError};
 use crate::output::emit_json;
-use crate::system::{self, PasteOutcome};
+use crate::system::{self, FocusedWindow, PasteOutcome};
 
 #[derive(Serialize)]
 struct DoneEvent {
@@ -17,15 +19,29 @@ struct DoneEvent {
 /// Paste already-refined text into the focused window (Quick Pick accept, etc.).
 pub async fn run(args: PasteArgs, json: bool) -> Result<()> {
     let copy = args.copy;
+    let window_id = args.window.clone().filter(|s| !s.trim().is_empty());
     let text = resolve_text(args)?;
     if text.is_empty() {
         return Err(TypoError::InvalidInput("No text to paste.".into()));
     }
 
     let to_paste = text.clone();
-    let outcome = tokio::task::spawn_blocking(move || system::paste_text(&to_paste))
-        .await
-        .map_err(|e| TypoError::System(e.to_string()))??;
+    let outcome = tokio::task::spawn_blocking(move || {
+        if let Some(id) = window_id {
+            let env = Environment::current();
+            system::refocus(
+                &env,
+                &FocusedWindow {
+                    app: None,
+                    id: Some(id),
+                },
+            );
+            std::thread::sleep(Duration::from_millis(120));
+        }
+        system::paste_text(&to_paste)
+    })
+    .await
+    .map_err(|e| TypoError::System(e.to_string()))??;
 
     if copy && outcome != PasteOutcome::Copied {
         let to_copy = text;

@@ -31,7 +31,7 @@ pub enum PasteOutcome {
 #[derive(Debug, Clone, Default)]
 pub struct FocusedWindow {
     pub app: Option<String>,
-    id: Option<String>,
+    pub id: Option<String>,
 }
 
 pub fn capture_selection(autoselect: bool) -> Result<String> {
