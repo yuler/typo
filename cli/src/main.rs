@@ -15,6 +15,8 @@ mod refine;
 mod slash_prompts;
 mod storage;
 mod system;
+mod update;
+mod update_install;
 
 use clap::Parser;
 
@@ -89,6 +91,8 @@ async fn run(cli: Cli) -> Result<()> {
             OllamaCommands::Status => ai::ollama_status(&api, json).await,
             OllamaCommands::Models => ai::ollama_models(&api, json).await,
         },
+
+        Commands::Update(args) => update::run(&api, args, json).await,
     }
 }
 

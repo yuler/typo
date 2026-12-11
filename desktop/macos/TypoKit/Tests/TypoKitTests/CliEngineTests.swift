@@ -106,4 +106,42 @@ struct CliEngineTests {
       Issue.record("unexpected error \(error)")
     }
   }
+
+  @Test func decodeUpdateCheckResult() async throws {
+    let payload = """
+    {"current_version":"1.0.0","latest_version":"1.5.0","target_version":"1.5.0","update_available":true,"truncated":false,"compare_url":"https://github.com/yuler/typo/compare/v1.0.0...v1.5.0","releases":[{"version":"1.5.0","tag":"v1.5.0","published_at":"2026-12-10T00:00:00Z","url":"https://github.com/yuler/typo/releases/tag/v1.5.0","changes":["✨ feat (#10)"]}]}
+    """
+    let runner = FakeRunner(results: [
+      ProcessResult(exitCode: 0, stdout: Data(payload.utf8), stderr: Data()),
+    ])
+    let engine = CliEngine(runner: runner, executableURL: URL(fileURLWithPath: "/usr/bin/true"))
+    let result = try await engine.updateCheck(from: "1.0.0", to: "1.5.0")
+    #expect(result.updateAvailable == true)
+    #expect(result.releases.count == 1)
+    #expect(result.releases.first?.tag == "v1.5.0")
+    #expect(result.releases.first?.changes == ["✨ feat (#10)"])
+  }
+
+  @Test func decodeUpdateEvents() async throws {
+    let runner = FakeRunner(streams: [[
+      .stdoutLine(#"{"event":"checking"}"#),
+      .stdoutLine(#"{"event":"downloading","version":"1.5.0","progress":0.5}"#),
+      .stdoutLine(#"{"event":"verifying"}"#),
+      .stdoutLine(#"{"event":"extracting"}"#),
+      .stdoutLine(#"{"event":"done","version":"1.5.0","path":"/tmp/typo"}"#),
+      .exited(0),
+    ]])
+    let engine = CliEngine(runner: runner, executableURL: URL(fileURLWithPath: "/usr/bin/true"))
+    var received: [UpdateEvent] = []
+    for try await event in engine.updateCLI(to: "1.5.0") {
+      received.append(event)
+    }
+    #expect(received == [
+      .checking,
+      .downloading(version: "1.5.0", progress: 0.5),
+      .verifying,
+      .extracting,
+      .done(version: "1.5.0", path: "/tmp/typo"),
+    ])
+  }
 }
