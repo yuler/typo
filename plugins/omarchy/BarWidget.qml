@@ -83,19 +83,19 @@ BarWidget {
     function history(): void {
       root.menuOpen = false
       quickPickOverlay.close()
-      managementOverlay.open("history")
+      managementOverlay.toggle("history")
     }
 
     function prompts(): void {
       root.menuOpen = false
       quickPickOverlay.close()
-      managementOverlay.open("prompts")
+      managementOverlay.toggle("prompts")
     }
 
     function settings(): void {
       root.menuOpen = false
       quickPickOverlay.close()
-      managementOverlay.open("settings")
+      managementOverlay.toggle("settings")
     }
 
     function close(): void {
