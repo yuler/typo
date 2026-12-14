@@ -2,7 +2,7 @@ import KeyboardShortcuts
 import SwiftUI
 import TypoKit
 
-/// A small pill: accent-tinted for prompt keys, neutral for metadata.
+/// A small pill: accent-outlined for prompt keys, neutral for metadata.
 struct TagView: View {
   enum Style { case accent, plain, success }
 
@@ -18,7 +18,14 @@ struct TagView: View {
       .foregroundStyle(foreground)
       .background(background, in: Capsule())
       .overlay {
-        if style == .plain { Capsule().strokeBorder(.separator, lineWidth: 0.5) }
+        switch style {
+        case .accent:
+          Capsule().strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 0.75)
+        case .plain:
+          Capsule().strokeBorder(.separator, lineWidth: 0.5)
+        case .success:
+          EmptyView()
+        }
       }
       .fixedSize()
   }
@@ -33,7 +40,7 @@ struct TagView: View {
 
   private var background: Color {
     switch style {
-    case .accent: .accentColor.opacity(0.14)
+    case .accent: .clear
     case .plain: Color(nsColor: .quaternarySystemFill)
     case .success: .clear
     }
