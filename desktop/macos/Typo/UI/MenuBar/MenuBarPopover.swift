@@ -149,8 +149,8 @@ struct MenuBarPopover: View {
 
   private var shortcuts: some View {
     HStack {
-      ShortcutTile(name: .refine, label: "refine")
-      ShortcutTile(name: .quickPick, label: "quick pick")
+      ShortcutTile(name: .refine, label: "refine") { showSettings(.shortcuts) }
+      ShortcutTile(name: .quickPick, label: "quick pick") { showSettings(.shortcuts) }
     }
     .padding(.vertical, 12)
     .frame(maxWidth: .infinity)
@@ -253,13 +253,22 @@ private struct StatusDot: View {
 private struct ShortcutTile: View {
   let name: KeyboardShortcuts.Name
   let label: LocalizedStringKey
+  let action: () -> Void
+  @State private var hovering = false
 
   var body: some View {
-    VStack(spacing: 6) {
-      ShortcutKeycaps(name: name)
-      Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+    Button(action: action) {
+      VStack(spacing: 6) {
+        ShortcutKeycaps(name: name)
+        Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity)
+      .contentShape(Rectangle())
     }
-    .frame(maxWidth: .infinity)
+    .buttonStyle(.plain)
+    .opacity(hovering ? 0.65 : 1)
+    .onHover { hovering = $0 }
+    .help("Change shortcut")
   }
 }
 
