@@ -40,7 +40,7 @@ struct QuickPickView: View {
     }
     .frame(maxWidth: .infinity)
     .liquidGlassSurface(in: cardShape)
-    .shadow(color: .black.opacity(0.22), radius: 22, y: 10)
+    .overlay(cardShape.strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
     .animation(.snappy(duration: 0.2), value: state.stage)
   }
 
