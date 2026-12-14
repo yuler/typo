@@ -20,6 +20,41 @@ Item {
   readonly property string itemId: item ? String(item.id || "") : ""
   readonly property bool confirming: itemId.length > 0 && confirmingDeleteId === itemId
 
+  clip: true
+
+  function copyResult() {
+    if (!root.item) return
+    root.backend.copyText(root.item.output || "")
+    root.copiedId = root.itemId + ":out"
+    copiedResetTimer.restart()
+  }
+
+  function copyInput() {
+    if (!root.item) return
+    root.backend.copyText(root.item.input || "")
+    root.copiedId = root.itemId + ":in"
+    copiedResetTimer.restart()
+  }
+
+  function requestOrConfirmDelete() {
+    if (!root.item || root.itemId.length === 0) return
+    if (root.confirming) {
+      var idToDelete = root.itemId
+      root.confirmingDeleteId = ""
+      root.backend.deleteHistory(idToDelete)
+    } else {
+      root.confirmingDeleteId = root.itemId
+    }
+  }
+
+  function cancelDelete() {
+    if (root.confirmingDeleteId.length > 0) {
+      root.confirmingDeleteId = ""
+      return true
+    }
+    return false
+  }
+
   readonly property var diffHtml: {
     if (!root.item) return { originalHtml: "", refinedHtml: "" }
     var removedBg = "rgba(239, 68, 68, 0.22)"
@@ -156,11 +191,12 @@ Item {
 
             TextEdit {
               Layout.fillWidth: true
+              Layout.minimumWidth: 0
               textFormat: TextEdit.RichText
               text: root.diffHtml.refinedHtml
               readOnly: true
               selectByMouse: true
-              wrapMode: TextEdit.Wrap
+              wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
               color: root.fg
               selectionColor: root.accent
               selectedTextColor: Color.menu.background
@@ -196,11 +232,12 @@ Item {
 
             TextEdit {
               Layout.fillWidth: true
+              Layout.minimumWidth: 0
               textFormat: TextEdit.RichText
               text: root.diffHtml.originalHtml
               readOnly: true
               selectByMouse: true
-              wrapMode: TextEdit.Wrap
+              wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
               color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.85)
               selectionColor: root.accent
               selectedTextColor: Color.menu.background
@@ -226,12 +263,7 @@ Item {
         accent: root.accent
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
-        onClicked: {
-          if (!root.item) return
-          root.backend.copyText(root.item.output || "")
-          root.copiedId = root.itemId + ":out"
-          copiedResetTimer.restart()
-        }
+        onClicked: root.copyResult()
       }
 
       Ui.Button {
@@ -241,12 +273,7 @@ Item {
         accent: root.accent
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
-        onClicked: {
-          if (!root.item) return
-          root.backend.copyText(root.item.input || "")
-          root.copiedId = root.itemId + ":in"
-          copiedResetTimer.restart()
-        }
+        onClicked: root.copyInput()
       }
 
       Item { Layout.fillWidth: true }
@@ -259,7 +286,7 @@ Item {
         accent: "#ef4444"
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
-        onClicked: root.confirmingDeleteId = root.itemId
+        onClicked: root.requestOrConfirmDelete()
       }
 
       Ui.Button {
@@ -271,11 +298,7 @@ Item {
         accent: "#ef4444"
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
-        onClicked: {
-          var idToDelete = root.itemId
-          root.confirmingDeleteId = ""
-          root.backend.deleteHistory(idToDelete)
-        }
+        onClicked: root.requestOrConfirmDelete()
       }
 
       Ui.Button {
@@ -286,7 +309,7 @@ Item {
         accent: root.accent
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
-        onClicked: root.confirmingDeleteId = ""
+        onClicked: root.cancelDelete()
       }
     }
   }

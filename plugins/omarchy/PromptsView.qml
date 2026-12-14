@@ -23,6 +23,83 @@ Item {
   property string confirmingDeleteKey: ""
   property bool syncing: false
 
+  readonly property bool isTextInputFocused: defaultArea.activeFocus
+    || keyField.activeFocus
+    || aliasesField.activeFocus
+    || valueArea.activeFocus
+
+  function saveDefaultPrompt() {
+    if (root.defaultSaving || !root.backend || !root.backend.cliAvailable) return
+    root.defaultSaving = true
+    root.backend.saveDefaultPrompt(defaultArea.text, function(err) {
+      root.defaultSaving = false
+      root.defaultFeedback = err ? (err.message || "Save failed") : "Saved"
+      feedbackTimer.restart()
+    })
+  }
+
+  function triggerSync() {
+    if (root.syncing || !root.backend || !root.backend.authStatus.logged_in) return
+    root.syncing = true
+    root.promptError = ""
+    root.backend.syncPrompts(function(err) {
+      root.syncing = false
+      if (err) root.promptError = err.message || "Sync failed"
+    })
+  }
+
+  function handleEscape() {
+    if (root.confirmingDeleteKey.length > 0) {
+      root.confirmingDeleteKey = ""
+      return true
+    }
+    if (root.editorOpen) {
+      root.editorOpen = false
+      return true
+    }
+    if (root.isTextInputFocused) {
+      defaultArea.focus = false
+      keyField.focus = false
+      aliasesField.focus = false
+      valueArea.focus = false
+      return true
+    }
+    return false
+  }
+
+  function handleKey(event, inTextInput) {
+    var ctrl = !!(event.modifiers & Qt.ControlModifier)
+    var shift = !!(event.modifiers & Qt.ShiftModifier)
+    var alt = !!(event.modifiers & Qt.AltModifier)
+
+    if (ctrl && !alt && event.key === Qt.Key_S) {
+      if (root.editorOpen) {
+        if (!root.editorSaving) root.saveEditor()
+        return true
+      }
+      if (defaultArea.activeFocus) {
+        root.saveDefaultPrompt()
+        return true
+      }
+    }
+
+    if (inTextInput) return false
+
+    if (!ctrl && !shift && !alt && event.key === Qt.Key_N) {
+      if (root.backend && root.backend.cliAvailable) {
+        root.openNewEditor()
+        return true
+      }
+    }
+    if (!ctrl && !shift && !alt && event.key === Qt.Key_S) {
+      if (root.backend && root.backend.authStatus.logged_in) {
+        root.triggerSync()
+        return true
+      }
+    }
+    return false
+  }
+
   function syncDefaultFromBackend() {
     if (!defaultArea.activeFocus) {
       defaultArea.text = root.backend ? root.backend.defaultPrompt : ""
@@ -146,14 +223,7 @@ Item {
           fontFamily: root.fontFamily
           fontSize: Style.font.bodySmall
           enabled: !root.defaultSaving && root.backend.cliAvailable
-          onClicked: {
-            root.defaultSaving = true
-            root.backend.saveDefaultPrompt(defaultArea.text, function(err) {
-              root.defaultSaving = false
-              root.defaultFeedback = err ? (err.message || "Save failed") : "Saved"
-              feedbackTimer.restart()
-            })
-          }
+          onClicked: root.saveDefaultPrompt()
         }
       }
 
@@ -218,14 +288,7 @@ Item {
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
         enabled: !root.syncing
-        onClicked: {
-          root.syncing = true
-          root.promptError = ""
-          root.backend.syncPrompts(function(err) {
-            root.syncing = false
-            if (err) root.promptError = err.message || "Sync failed"
-          })
-        }
+        onClicked: root.triggerSync()
       }
 
       Ui.Button {

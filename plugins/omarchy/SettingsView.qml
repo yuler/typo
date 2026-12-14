@@ -20,11 +20,38 @@ Flickable {
   property bool copiedBindings: false
   property bool copiedCode: false
 
+  readonly property bool isTextInputFocused: deepseekField.activeFocus || ollamaModelField.activeFocus
+
   readonly property string hyprlandSnippet:
     "o.bind(\"CTRL + SHIFT + X\", \"Typo: refine selection\", \"omarchy-shell -q typo refine\", { release = true })\n"
-    + "o.bind(\"CTRL + SHIFT + SLASH\", \"Typo: quick pick\", \"omarchy-shell -q typo quickpick\", { release = true })"
+    + "o.bind(\"CTRL + SHIFT + SLASH\", \"Typo: quick pick\", \"omarchy-shell -q typo quickpick\", { release = true })\n"
+    + "o.bind(\"SUPER + CTRL + SHIFT + T\", \"Typo: history\", \"omarchy-shell -q typo history\")"
 
   readonly property string currentProvider: String((backend && backend.config && backend.config.ai_provider) || "typo")
+
+  function handleEscape() {
+    if (root.isTextInputFocused) {
+      deepseekField.focus = false
+      ollamaModelField.focus = false
+      return true
+    }
+    return false
+  }
+
+  function handleKey(event, inTextInput) {
+    var ctrl = !!(event.modifiers & Qt.ControlModifier)
+    var shift = !!(event.modifiers & Qt.ShiftModifier)
+    var alt = !!(event.modifiers & Qt.AltModifier)
+
+    if ((ctrl && !alt && event.key === Qt.Key_R) || (!inTextInput && !ctrl && !shift && !alt && event.key === Qt.Key_R)) {
+      if (root.backend) {
+        root.backend.checkCli()
+        if (root.currentProvider === "ollama") root.backend.loadOllama()
+      }
+      return true
+    }
+    return false
+  }
 
   Timer {
     id: feedbackTimer

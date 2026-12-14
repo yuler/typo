@@ -17,6 +17,11 @@ Item {
   property string searchQuery: ""
   property string selectedId: ""
 
+  readonly property bool isTextInputFocused: filterField.activeFocus
+  readonly property bool isConfirmingDelete: detailPane.confirming
+
+  clip: true
+
   readonly property var filteredItems: {
     var all = (root.backend && Array.isArray(root.backend.historyItems)) ? root.backend.historyItems : []
     var q = String(root.searchQuery || "").trim().toLowerCase()
@@ -73,6 +78,92 @@ Item {
     var next = Math.max(0, Math.min(list.length - 1, cur + delta))
     root.selectedId = String(list[next].id || "")
     historyList.positionViewAtIndex(next, ListView.Contain)
+  }
+
+  function focusSearch() {
+    if (!root.backend || !root.backend.authStatus.logged_in) return false
+    filterField.forceActiveFocus()
+    filterField.selectAll()
+    return true
+  }
+
+  function handleEscape() {
+    if (detailPane.cancelDelete()) return true
+    if (filterField.activeFocus) {
+      if (filterField.text.length > 0) {
+        filterField.text = ""
+      } else {
+        filterField.focus = false
+      }
+      return true
+    }
+    if (filterField.text.length > 0) {
+      filterField.text = ""
+      return true
+    }
+    return false
+  }
+
+  function handleKey(event, inTextInput) {
+    if (!root.backend || !root.backend.authStatus.logged_in) return false
+    var ctrl = !!(event.modifiers & Qt.ControlModifier)
+    var shift = !!(event.modifiers & Qt.ShiftModifier)
+    var alt = !!(event.modifiers & Qt.AltModifier)
+
+    // Ctrl shortcuts work even when filterField has focus
+    if (ctrl && !alt) {
+      if (event.key === Qt.Key_F) {
+        return focusSearch()
+      }
+      if (event.key === Qt.Key_R) {
+        if (!root.backend.historyLoading) root.backend.loadHistory(1, false)
+        return true
+      }
+      if (event.key === Qt.Key_N) {
+        moveSelection(1)
+        return true
+      }
+      if (event.key === Qt.Key_P) {
+        moveSelection(-1)
+        return true
+      }
+    }
+
+    if (inTextInput) return false
+
+    if (event.key === Qt.Key_Up || (!ctrl && !shift && !alt && event.key === Qt.Key_K)) {
+      moveSelection(-1)
+      return true
+    }
+    if (event.key === Qt.Key_Down || (!ctrl && !shift && !alt && event.key === Qt.Key_J)) {
+      moveSelection(1)
+      return true
+    }
+    if (!ctrl && !alt && event.key === Qt.Key_Slash) {
+      return focusSearch()
+    }
+    if (!ctrl && !shift && !alt && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+      if (detailPane.confirming) detailPane.requestOrConfirmDelete()
+      else detailPane.copyResult()
+      return true
+    }
+    if (!ctrl && !shift && !alt && event.key === Qt.Key_C) {
+      detailPane.copyResult()
+      return true
+    }
+    if (!ctrl && shift && !alt && event.key === Qt.Key_C) {
+      detailPane.copyInput()
+      return true
+    }
+    if ((!ctrl && !shift && !alt && event.key === Qt.Key_D) || event.key === Qt.Key_Delete) {
+      detailPane.requestOrConfirmDelete()
+      return true
+    }
+    if (!ctrl && !shift && !alt && event.key === Qt.Key_R) {
+      if (!root.backend.historyLoading) root.backend.loadHistory(1, false)
+      return true
+    }
+    return false
   }
 
   function formatShortTime(iso) {
@@ -198,19 +289,29 @@ Item {
       }
     }
 
-    // Master-Detail two-column layout
+    // Master-Detail two-column layout (~38% list / ~62% detail, strictly clipped)
     RowLayout {
+      id: splitRow
       visible: root.backend.authStatus.logged_in && root.backend.historyItems.length > 0
       Layout.fillWidth: true
       Layout.fillHeight: true
       spacing: Style.space(12)
+      clip: true
+
+      readonly property real leftPaneWidth: Math.max(
+        Style.space(240),
+        Math.min(Style.space(380), Math.round(width * 0.38))
+      )
 
       // LEFT PANE: Search + compact history list
       ColumnLayout {
-        Layout.preferredWidth: Style.space(280)
-        Layout.minimumWidth: Style.space(220)
+        Layout.fillWidth: false
+        Layout.preferredWidth: splitRow.leftPaneWidth
+        Layout.minimumWidth: splitRow.leftPaneWidth
+        Layout.maximumWidth: splitRow.leftPaneWidth
         Layout.fillHeight: true
         spacing: Style.space(8)
+        clip: true
 
         Ui.TextField {
           id: filterField
@@ -218,10 +319,12 @@ Item {
           foreground: root.fg
           accent: root.accent
           font.family: root.fontFamily
-          placeholderText: "Filter history..."
+          placeholderText: "Filter history... (/)"
           onTextChanged: root.searchQuery = text
           Keys.onUpPressed: root.moveSelection(-1)
           Keys.onDownPressed: root.moveSelection(1)
+          Keys.onReturnPressed: detailPane.copyResult()
+          Keys.onEnterPressed: detailPane.copyResult()
         }
 
         Item {
@@ -349,15 +452,21 @@ Item {
 
       // Vertical divider
       Rectangle {
+        Layout.fillWidth: false
+        Layout.preferredWidth: 1
+        Layout.minimumWidth: 1
+        Layout.maximumWidth: 1
         Layout.fillHeight: true
-        width: 1
         color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
       }
 
       // RIGHT PANE
       HistoryDetailPane {
+        id: detailPane
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: Math.max(0, splitRow.width - splitRow.leftPaneWidth - splitRow.spacing * 2 - 1)
         backend: root.backend
         item: root.selectedItem
         fg: root.fg

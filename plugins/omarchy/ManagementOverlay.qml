@@ -62,8 +62,81 @@ Item {
     }
   }
 
+  readonly property bool activeTextInputFocused: {
+    if (root.currentTab === 0) return historyView.isTextInputFocused
+    if (root.currentTab === 1) return promptsView.isTextInputFocused
+    if (root.currentTab === 2) return settingsView.isTextInputFocused
+    return false
+  }
+
   onCurrentTabChanged: {
-    if (root.opened) refreshCurrentTab()
+    if (root.opened) {
+      refreshCurrentTab()
+      Qt.callLater(function() { keyScope.forceActiveFocus() })
+    }
+  }
+
+  function handleOverlayEscape() {
+    var consumed = false
+    if (root.currentTab === 0) consumed = historyView.handleEscape()
+    else if (root.currentTab === 1) consumed = promptsView.handleEscape()
+    else if (root.currentTab === 2) consumed = settingsView.handleEscape()
+
+    if (consumed) {
+      if (!root.activeTextInputFocused) {
+        Qt.callLater(function() { keyScope.forceActiveFocus() })
+      }
+      return
+    }
+    root.close()
+  }
+
+  function handleOverlayKey(event) {
+    var ctrl = !!(event.modifiers & Qt.ControlModifier)
+    var shift = !!(event.modifiers & Qt.ShiftModifier)
+    var alt = !!(event.modifiers & Qt.AltModifier)
+    var inInput = root.activeTextInputFocused
+
+    if (event.key === Qt.Key_Escape) {
+      handleOverlayEscape()
+      event.accepted = true
+      return
+    }
+
+    // Tab switching: Ctrl+1/2/3 always; 1/2/3 when not typing in an input
+    if ((ctrl && !alt) || (!inInput && !ctrl && !shift && !alt)) {
+      if (event.key === Qt.Key_1) {
+        root.currentTab = 0
+        event.accepted = true
+        return
+      }
+      if (event.key === Qt.Key_2) {
+        root.currentTab = 1
+        event.accepted = true
+        return
+      }
+      if (event.key === Qt.Key_3) {
+        root.currentTab = 2
+        event.accepted = true
+        return
+      }
+    }
+
+    // QuickPick shortcut when not typing
+    if (!inInput && !ctrl && !shift && !alt && event.key === Qt.Key_Q) {
+      root.close()
+      root.quickPickRequested()
+      event.accepted = true
+      return
+    }
+
+    // Delegate to active tab
+    var handled = false
+    if (root.currentTab === 0) handled = historyView.handleKey(event, inInput)
+    else if (root.currentTab === 1) handled = promptsView.handleKey(event, inInput)
+    else if (root.currentTab === 2) handled = settingsView.handleKey(event, inInput)
+
+    if (handled) event.accepted = true
   }
 
   PanelWindow {
@@ -94,13 +167,14 @@ Item {
 
     Ui.BorderSurface {
       id: card
-      width: Math.min(Style.space(900), Math.max(Style.space(420), panel.width - Style.gapsOut * 2))
-      height: Math.min(Style.space(620), Math.max(Style.space(360), panel.height - Style.gapsOut * 2))
+      width: Math.min(Style.space(960), Math.max(Style.space(480), panel.width - Style.gapsOut * 2))
+      height: Math.min(Style.space(640), Math.max(Style.space(380), panel.height - Style.gapsOut * 2))
       radius: Style.cornerRadius
       anchors.centerIn: parent
       color: root.bg
       borderSpec: root.borderSpec
       padding: Style.space(16)
+      clip: true
 
       MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -111,7 +185,7 @@ Item {
         anchors.rightMargin: card.contentRightInset
         anchors.bottomMargin: card.contentBottomInset
         anchors.leftMargin: card.contentLeftInset
-        Keys.onEscapePressed: root.close()
+        Keys.onPressed: function(event) { root.handleOverlayKey(event) }
 
         ColumnLayout {
           anchors.fill: parent
@@ -243,8 +317,10 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: root.currentTab
+            clip: true
 
             HistoryView {
+              id: historyView
               backend: root.backend
               fg: root.fg
               accent: root.accent
@@ -253,6 +329,7 @@ Item {
             }
 
             PromptsView {
+              id: promptsView
               backend: root.backend
               fg: root.fg
               accent: root.accent
@@ -260,11 +337,68 @@ Item {
             }
 
             SettingsView {
+              id: settingsView
               backend: root.backend
               fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
             }
+          }
+
+          // Subtle footer shortcut bar
+          Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.12)
+          }
+
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: Style.space(10)
+
+            // History hints
+            RowLayout {
+              visible: root.currentTab === 0
+              spacing: Style.space(10)
+
+              KeyHint { keys: "↑↓/jk"; label: "Navigate"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "/"; label: "Search"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "↵/c"; label: "Copy Result"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "⇧C"; label: "Copy Input"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "d"; label: historyView.isConfirmingDelete ? "Confirm Delete" : "Delete"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "r"; label: "Refresh"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            }
+
+            // Prompts hints
+            RowLayout {
+              visible: root.currentTab === 1 && !promptsView.editorOpen
+              spacing: Style.space(10)
+
+              KeyHint { keys: "n"; label: "New Prompt"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { visible: root.backend && root.backend.authStatus.logged_in; keys: "s"; label: "Sync"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            }
+
+            RowLayout {
+              visible: root.currentTab === 1 && promptsView.editorOpen
+              spacing: Style.space(10)
+
+              KeyHint { keys: "Ctrl+S"; label: "Save"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "Esc"; label: "Cancel"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            }
+
+            // Settings hints
+            RowLayout {
+              visible: root.currentTab === 2
+              spacing: Style.space(10)
+
+              KeyHint { keys: "r"; label: "Recheck CLI"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            KeyHint { keys: "1-3"; label: "Tabs"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            KeyHint { keys: "q"; label: "QuickPick"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            KeyHint { keys: "Esc"; label: "Close"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
           }
         }
       }
