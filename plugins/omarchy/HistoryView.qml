@@ -337,6 +337,15 @@ Item {
       }
     }
 
+    // Initial loading skeleton shimmer
+    HistorySkeleton {
+      visible: root.backend.authStatus.logged_in && root.backend.historyLoading && root.backend.historyItems.length === 0
+      Layout.fillWidth: true
+      Layout.fillHeight: true
+      fg: root.fg
+      accent: root.accent
+    }
+
     // Empty history state
     Item {
       visible: root.backend.authStatus.logged_in && !root.backend.historyLoading && root.backend.historyItems.length === 0 && root.backend.historyError.length === 0

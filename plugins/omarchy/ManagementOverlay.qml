@@ -205,38 +205,38 @@ Item {
             }
 
             RowLayout {
-              spacing: Style.space(4)
+              spacing: Style.space(6)
 
-              Ui.Button {
-                text: "History"
-                bordered: true
-                selected: root.currentTab === 0
-                foreground: root.fg
+              KeyHint {
+                keys: "1"
+                label: "History"
+                interactive: true
+                primary: root.currentTab === 0
+                fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
                 onClicked: root.currentTab = 0
               }
 
-              Ui.Button {
-                text: "Prompts"
-                bordered: true
-                selected: root.currentTab === 1
-                foreground: root.fg
+              KeyHint {
+                keys: "2"
+                label: "Prompts"
+                interactive: true
+                primary: root.currentTab === 1
+                fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
                 onClicked: root.currentTab = 1
               }
 
-              Ui.Button {
-                text: "Settings"
-                bordered: true
-                selected: root.currentTab === 2
-                foreground: root.fg
+              KeyHint {
+                keys: "3"
+                label: "Settings"
+                interactive: true
+                primary: root.currentTab === 2
+                fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
                 onClicked: root.currentTab = 2
               }
             }
@@ -409,7 +409,6 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            KeyHint { keys: "1-3"; label: "Tabs"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
             KeyHint { keys: "q"; label: "QuickPick"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
             KeyHint { keys: "Esc"; label: "Close"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
           }
