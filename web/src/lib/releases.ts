@@ -19,6 +19,12 @@ export const releases: ReleaseData[] = Object.values(modules)
   .map(m => m.default)
   .sort((a, b) => compareSemverDesc(a.version, b.version))
 
+export function getLatestVersion(): string {
+  if (typeof __APP_VERSION__ === 'string' && __APP_VERSION__ && __APP_VERSION__ !== '0.0.0')
+    return __APP_VERSION__
+  return releases[0]?.version || '0.0.0'
+}
+
 export type PlatformKey = 'macos' | 'windows' | 'linux'
 
 export interface LatestDownloadAsset {

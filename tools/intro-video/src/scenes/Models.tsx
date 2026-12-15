@@ -1,68 +1,57 @@
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { fadeOut, Words } from '../components'
+import { useIntro } from '../context'
+import { MacMenuBar } from '../devices/MacMenuBar'
+import { TrayPopover } from '../devices/TrayPopover'
 import { Sfx } from '../sound'
-import { copy } from '../strings'
-import { color, sans, sec } from '../theme'
+import { sec } from '../theme'
 
-export const MODELS_FRAMES = sec(2.8)
-
-const CARD_AT = (i: number) => 12 + i * 8
-const TILE = ['#4d6bfe', '#18181b']
+export const MODELS_FRAMES = sec(4.2)
 
 export function Models() {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
+  const { copy } = useIntro()
+
+  const trayIn = spring({ frame: frame - 10, fps, config: { damping: 16, stiffness: 160 } })
+
   return (
-    <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', gap: 80, opacity: fadeOut(frame, MODELS_FRAMES) }}>
-      {copy.providers.map((provider, i) => (
-        <Sfx key={provider.name} name="click" at={CARD_AT(i)} volume={0.4} />
-      ))}
-      <Words text={copy.models} size={88} delay={2} accent={['本地']} />
-      <div style={{ display: 'flex', gap: 36 }}>
-        {copy.providers.map((provider, i) => {
-          const p = spring({ frame: frame - CARD_AT(i), fps, config: { damping: 14, stiffness: 150 } })
-          return (
-            <div
-              key={provider.name}
-              style={{
-                width: 420,
-                padding: '36px 40px',
-                borderRadius: 24,
-                background: color.bg,
-                border: `1px solid ${color.border}`,
-                boxShadow: '0 20px 50px rgba(15,23,42,0.08)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 28,
-                fontFamily: sans,
-                opacity: Math.min(1, p),
-                transform: `translateY(${(1 - p) * 40}px) scale(${0.9 + 0.1 * p})`,
-              }}
-            >
-              <div
-                style={{
-                  width: 88,
-                  height: 88,
-                  borderRadius: 22,
-                  flexShrink: 0,
-                  background: TILE[i],
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 44,
-                  fontWeight: 800,
-                }}
-              >
-                {provider.name[0]}
-              </div>
-              <div>
-                <div style={{ fontSize: 38, fontWeight: 700, color: color.text, letterSpacing: '-0.02em' }}>{provider.name}</div>
-                <div style={{ fontSize: 24, color: color.secondary, marginTop: 6 }}>{provider.note}</div>
-              </div>
-            </div>
-          )
-        })}
+    <AbsoluteFill style={{ opacity: fadeOut(frame, MODELS_FRAMES, 14) }}>
+      <MacMenuBar appName="typo" typoActive />
+      <Sfx name="pop" at={10} volume={0.65} />
+
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          paddingTop: 90,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 96,
+        }}
+      >
+        <div style={{ maxWidth: 680 }}>
+          <Words text={copy.trayHeadline} size={74} delay={2} accent={copy.trayAccent} />
+        </div>
+
+        <div
+          style={{
+            opacity: Math.min(1, trayIn),
+            transform: `translateY(${(1 - trayIn) * -36}px) scale(${0.94 + 0.06 * trayIn})`,
+          }}
+        >
+          <TrayPopover
+            readyLabel={copy.trayReady}
+            providerLabel={copy.trayProvider}
+            refineLabel={copy.trayRefineLabel}
+            quickPickLabel={copy.trayQuickPickLabel}
+            stats={copy.trayStats}
+            recentTitle={copy.trayRecentTitle}
+            recent={copy.trayRecent}
+            footerLinks={copy.trayFooter}
+          />
+        </div>
       </div>
     </AbsoluteFill>
   )
