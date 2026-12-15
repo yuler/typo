@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           CHANGED="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
 
-          JS_FILES="$(echo "$CHANGED" | grep -Ev '^(core/|cli/|desktop/linux/|desktop/macos/|plugins/|packages/releases/data/|packages/languages/src/generated/|bun\.lock$)' | grep -E '\.(js|jsx|ts|tsx|mjs|cjs|vue|json|jsonc|md|mdx|yml|yaml|css|html)$' || true)"
+          JS_FILES="$(echo "$CHANGED" | grep -Ev '^(core/|cli/|desktop/linux/|desktop/macos/|plugins/|prototypes/|packages/releases/data/|packages/languages/src/generated/|bun\.lock$)' | grep -E '\.(js|jsx|ts|tsx|mjs|cjs|vue|json|jsonc|md|mdx|yml|yaml|css|html)$' || true)"
           RUBY_FILES="$(echo "$CHANGED" | grep -E '^core/.*(\.rb|Gemfile|Rakefile|\.ru)$' || true)"
 
           [[ -n "$JS_FILES" ]] && echo "js=true" >> "$GITHUB_OUTPUT" || echo "js=false" >> "$GITHUB_OUTPUT"
