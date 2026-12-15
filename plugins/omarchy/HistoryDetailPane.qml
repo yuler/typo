@@ -64,17 +64,24 @@ Item {
     var maxY = Math.max(0, detailFlick.contentHeight - detailFlick.height)
     if (expanded && maxY > 2) {
       var step = Math.max(Style.space(48), Math.round(detailFlick.height * 0.28))
-      if (delta > 0 && detailFlick.contentY < maxY - 2) {
-        detailFlick.contentY = Math.min(maxY, detailFlick.contentY + step)
-        return
+      if (delta > 0) {
+        if (detailFlick.contentY < maxY - 2) {
+          detailFlick.contentY = Math.min(maxY, detailFlick.contentY + step)
+          return
+        }
+        if (root.focusedBlock === 1) return
       }
-      if (delta < 0 && detailFlick.contentY > 2) {
-        detailFlick.contentY = Math.max(0, detailFlick.contentY - step)
-        return
+      if (delta < 0) {
+        if (detailFlick.contentY > 2) {
+          detailFlick.contentY = Math.max(0, detailFlick.contentY - step)
+          return
+        }
+        if (root.focusedBlock === 0) return
       }
     }
 
     var next = Math.max(0, Math.min(1, root.focusedBlock + delta))
+    if (next === root.focusedBlock) return
     root.focusedBlock = next
     Qt.callLater(ensureFocusedVisible)
   }

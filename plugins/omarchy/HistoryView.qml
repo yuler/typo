@@ -18,6 +18,7 @@ Item {
   property string selectedId: ""
   property bool detailFocused: false
   property bool showShortcutHints: true
+  property real _pendingRestoreY: -1
 
   readonly property bool isTextInputFocused: filterField.activeFocus
   readonly property bool isConfirmingDelete: detailPane.confirming
@@ -86,6 +87,7 @@ Item {
   function maybeLoadMore() {
     if (!root.backend || !root.backend.authStatus.logged_in) return
     if (root.backend.historyLoading || root.backend.historyNextPage <= 0) return
+    root._pendingRestoreY = historyList.contentY
     root.backend.loadHistory(root.backend.historyNextPage, true)
   }
 
@@ -96,6 +98,9 @@ Item {
     var next = Math.max(0, Math.min(list.length - 1, cur + delta))
     root.selectedId = String(list[next].id || "")
     historyList.positionViewAtIndex(next, ListView.Contain)
+    if (root._pendingRestoreY >= 0) {
+      root._pendingRestoreY = historyList.contentY
+    }
     if (delta > 0 && next >= list.length - 3) {
       maybeLoadMore()
     }
@@ -434,13 +439,29 @@ Item {
           boundsBehavior: Flickable.StopAtBounds
           model: root.filteredItems
 
+          onModelChanged: {
+            if (root._pendingRestoreY >= 0) {
+              var targetY = root._pendingRestoreY
+              root._pendingRestoreY = -1
+              var maxY = Math.max(0, contentHeight - height)
+              contentY = Math.min(maxY, targetY)
+              Qt.callLater(function() {
+                var settledMax = Math.max(0, historyList.contentHeight - historyList.height)
+                historyList.contentY = Math.min(settledMax, targetY)
+              })
+            }
+          }
           onContentYChanged: {
-            if (contentHeight > height && contentY + height >= contentHeight - Style.space(80)) {
+            if (root._pendingRestoreY >= 0 && contentY > 0) {
+              root._pendingRestoreY = contentY
+              return
+            }
+            if (root._pendingRestoreY < 0 && contentHeight > height && contentY + height >= contentHeight - Style.space(80)) {
               root.maybeLoadMore()
             }
           }
           onAtYEndChanged: {
-            if (atYEnd && contentHeight > height) {
+            if (root._pendingRestoreY < 0 && atYEnd && contentHeight > height) {
               root.maybeLoadMore()
             }
           }
@@ -528,11 +549,9 @@ Item {
           }
         }
 
-        // Pagination footer outside ListView so it is never clipped or swallowed by ListView.footer
+        // Constant-height pagination strip while more pages exist (avoids list resize jitter)
         RowLayout {
-          visible: root.filteredItems.length > 0
-            && root.backend.historyNextPage > 0
-            && (root.backend.historyLoading || historyList.atYEnd || historyList.contentHeight <= historyList.height)
+          visible: root.filteredItems.length > 0 && root.backend.historyNextPage > 0
           Layout.fillWidth: true
           spacing: Style.space(6)
 
