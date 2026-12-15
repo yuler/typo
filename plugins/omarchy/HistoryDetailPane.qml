@@ -29,6 +29,27 @@ Item {
   readonly property bool focusedBlockCollapsible: focusedBlock === 0 ? originalBlock.collapsible : polishedBlock.collapsible
   readonly property bool focusedBlockExpanded: focusedBlock === 0 ? originalExpanded : polishedExpanded
 
+  // Dynamic vertical flex budget so both blocks + ↓ arrow fit simultaneously when collapsed
+  readonly property real usableFlexHeight: Math.max(
+    Style.space(140),
+    detailFlick.height - arrowSlot.implicitHeight - detailCol.spacing * 2
+  )
+  readonly property real halfFlexHeight: Math.floor(usableFlexHeight / 2)
+  readonly property real originalMaxBlockHeight: {
+    var origNat = originalBlock.naturalHeight
+    var polNat = polishedBlock.naturalHeight
+    if (origNat + polNat <= usableFlexHeight) return usableFlexHeight
+    if (polNat <= halfFlexHeight) return Math.max(Style.space(76), usableFlexHeight - polNat)
+    return halfFlexHeight
+  }
+  readonly property real polishedMaxBlockHeight: {
+    var origNat = originalBlock.naturalHeight
+    var polNat = polishedBlock.naturalHeight
+    if (origNat + polNat <= usableFlexHeight) return usableFlexHeight
+    if (origNat <= halfFlexHeight) return Math.max(Style.space(76), usableFlexHeight - origNat)
+    return halfFlexHeight
+  }
+
   clip: true
 
   function enterFocus() {
@@ -37,6 +58,21 @@ Item {
   }
 
   function moveBlockFocus(delta) {
+    // When a block is expanded and content overflows, scroll first before switching blocks at boundaries
+    var expanded = root.focusedBlock === 0 ? root.originalExpanded : root.polishedExpanded
+    var maxY = Math.max(0, detailFlick.contentHeight - detailFlick.height)
+    if (expanded && maxY > 2) {
+      var step = Math.max(Style.space(48), Math.round(detailFlick.height * 0.28))
+      if (delta > 0 && detailFlick.contentY < maxY - 2) {
+        detailFlick.contentY = Math.min(maxY, detailFlick.contentY + step)
+        return
+      }
+      if (delta < 0 && detailFlick.contentY > 2) {
+        detailFlick.contentY = Math.max(0, detailFlick.contentY - step)
+        return
+      }
+    }
+
     var next = Math.max(0, Math.min(1, root.focusedBlock + delta))
     root.focusedBlock = next
     Qt.callLater(ensureFocusedVisible)
@@ -64,6 +100,10 @@ Item {
     var target = root.focusedBlock === 0 ? originalBlock : polishedBlock
     if (!target || detailFlick.height <= 0) return
     var maxY = Math.max(0, detailFlick.contentHeight - detailFlick.height)
+    if (maxY <= 0) {
+      detailFlick.contentY = 0
+      return
+    }
     if (target.y < detailFlick.contentY) {
       detailFlick.contentY = Math.max(0, Math.min(maxY, target.y))
     } else if (target.y + target.height > detailFlick.contentY + detailFlick.height) {
@@ -153,16 +193,25 @@ Item {
     property bool focused: false
     property bool expanded: false
     property bool copied: false
-    property real collapsedMaxHeight: Style.space(132)
+    property real maxBlockHeight: Style.space(180)
 
-    readonly property bool collapsible: textBody.implicitHeight > collapsedMaxHeight + 4
+    readonly property real baseChromeHeight: headerRow.implicitHeight + Style.space(16) + blockCol.spacing
+    readonly property real toggleChromeHeight: togglePill.implicitHeight + blockCol.spacing
+    readonly property real naturalHeight: baseChromeHeight + textBody.implicitHeight
+    readonly property bool collapsible: naturalHeight > maxBlockHeight + 2
+    readonly property real collapsedBodyHeight: Math.max(
+      Style.space(24),
+      maxBlockHeight - baseChromeHeight - toggleChromeHeight
+    )
 
     signal activated()
     signal copyRequested()
     signal toggleExpandRequested()
 
     Layout.fillWidth: true
-    implicitHeight: blockCol.implicitHeight + Style.space(16)
+    implicitHeight: (collapsible && !expanded)
+      ? maxBlockHeight
+      : (naturalHeight + (collapsible ? toggleChromeHeight : 0))
     radius: Math.max(2, Style.cornerRadius)
     color: {
       if (focused) {
@@ -208,6 +257,7 @@ Item {
       spacing: Style.space(6)
 
       RowLayout {
+        id: headerRow
         Layout.fillWidth: true
         spacing: Style.space(6)
 
@@ -241,7 +291,7 @@ Item {
       Item {
         Layout.fillWidth: true
         Layout.preferredHeight: (block.collapsible && !block.expanded)
-          ? block.collapsedMaxHeight
+          ? block.collapsedBodyHeight
           : textBody.implicitHeight
         clip: true
 
@@ -267,7 +317,7 @@ Item {
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.bottom: parent.bottom
-          height: Style.space(28)
+          height: Math.min(Style.space(24), parent.height * 0.45)
           gradient: Gradient {
             GradientStop { position: 0.0; color: "transparent" }
             GradientStop { position: 1.0; color: Qt.rgba(Color.menu.background.r, Color.menu.background.g, Color.menu.background.b, 0.88) }
@@ -283,6 +333,7 @@ Item {
         Item { Layout.fillWidth: true }
 
         Rectangle {
+          id: togglePill
           radius: Math.max(2, Style.cornerRadius)
           color: toggleMouse.containsMouse
             ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16)
@@ -398,6 +449,7 @@ Item {
           focused: root.paneFocused && root.focusedBlock === 0
           expanded: root.originalExpanded
           copied: root.copiedId === (root.itemId + ":in")
+          maxBlockHeight: root.originalMaxBlockHeight
           onActivated: {
             root.focusedBlock = 0
             root.blockClicked(0)
@@ -411,6 +463,7 @@ Item {
 
         // Direction indicator: Original -> Polished
         Item {
+          id: arrowSlot
           Layout.fillWidth: true
           implicitHeight: directionArrow.implicitHeight + Style.space(2)
 
@@ -435,6 +488,7 @@ Item {
           focused: root.paneFocused && root.focusedBlock === 1
           expanded: root.polishedExpanded
           copied: root.copiedId === (root.itemId + ":out")
+          maxBlockHeight: root.polishedMaxBlockHeight
           onActivated: {
             root.focusedBlock = 1
             root.blockClicked(1)
