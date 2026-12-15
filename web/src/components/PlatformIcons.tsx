@@ -15,12 +15,10 @@ export function PlatformIcon({ platform, className = 'w-6 h-6' }: { platform: st
     )
   }
 
+  // Linux (Tux) silhouette icon matching Apple / Windows filled monochrome style
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <rect x="3" y="4" width="18" height="14" rx="2" />
-      <path d="M7 20h10" />
-      <path d="m9 9 2 2-2 2" />
-      <path d="M13 13h3" />
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12.01 1.5c-2.36 0-3.78 1.72-3.78 4.24 0 .93.2 1.82.34 2.66-1.15 1.15-2.48 2.86-3.07 4.73-.44 1.38-.52 2.75-.08 3.68.26.55.76.84 1.29.93-.28.43-.56.92-.56 1.49 0 .95.77 1.62 2.02 1.62 1.13 0 2.03-.42 2.65-.92.41.09.8.14 1.19.14.4 0 .8-.05 1.21-.14.62.5 1.52.92 2.65.92 1.25 0 2.02-.67 2.02-1.62 0-.57-.28-1.06-.56-1.49.53-.09 1.03-.38 1.29-.93.44-.93.36-2.3-.08-3.68-.59-1.87-1.92-3.58-3.07-4.73.14-.84.34-1.73.34-2.66 0-2.52-1.42-4.24-3.78-4.24zm-1.42 4.18a.78.78 0 1 1 0 1.56.78.78 0 0 1 0-1.56zm2.84 0a.78.78 0 1 1 0 1.56.78.78 0 0 1 0-1.56zm-1.42 1.97c.74 0 1.48.36 1.48.72 0 .44-.74.88-1.48.88s-1.48-.44-1.48-.88c0-.36.74-.72 1.48-.72zm0 2.9c1.9 0 3.34 2.13 3.34 4.55 0 1.88-.93 3.16-3.34 3.16s-3.34-1.28-3.34-3.16c0-2.42 1.44-4.55 3.34-4.55z" />
     </svg>
   )
 }

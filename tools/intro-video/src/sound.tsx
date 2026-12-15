@@ -44,7 +44,7 @@ export const Voice: React.FC<{ at: number }> = ({ at }) => {
   if (!src)
     return null
   return (
-    <Sequence from={Math.round(at)} layout="none">
+    <Sequence from={Math.round(at)} durationInFrames={240} layout="none">
       <Audio src={src} />
     </Sequence>
   )
