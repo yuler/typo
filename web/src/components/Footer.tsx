@@ -174,7 +174,10 @@ export function Footer({ locale }: { locale: Locale }) {
               ))}
             </div>
             <span aria-hidden="true" className="opacity-40">·</span>
-            <span>◐ {tr('footer.theme_label')}</span>
+            <span>
+              ◐
+              {tr('footer.theme_label')}
+            </span>
           </div>
         </div>
       </div>
