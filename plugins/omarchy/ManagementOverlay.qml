@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -11,6 +12,13 @@ Item {
   required property var backend
   property bool opened: false
   property int currentTab: 0 // 0 = History, 1 = Prompts, 2 = Settings
+
+  Settings {
+    id: uiPrefs
+    location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/typo/omarchy-ui.conf"
+    category: "ui"
+    property bool showShortcutHints: true
+  }
 
   signal quickPickRequested()
 
@@ -205,51 +213,55 @@ Item {
             }
 
             RowLayout {
-              spacing: Style.space(4)
+              spacing: Style.space(6)
 
-              Ui.Button {
-                text: "History"
-                bordered: true
-                selected: root.currentTab === 0
-                foreground: root.fg
+              KeyHint {
+                keys: "1"
+                label: "History"
+                interactive: true
+                primary: root.currentTab === 0
+                showKeycap: uiPrefs.showShortcutHints
+                fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
                 onClicked: root.currentTab = 0
               }
 
-              Ui.Button {
-                text: "Prompts"
-                bordered: true
-                selected: root.currentTab === 1
-                foreground: root.fg
+              KeyHint {
+                keys: "2"
+                label: "Prompts"
+                interactive: true
+                primary: root.currentTab === 1
+                showKeycap: uiPrefs.showShortcutHints
+                fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
                 onClicked: root.currentTab = 1
               }
 
-              Ui.Button {
-                text: "Settings"
-                bordered: true
-                selected: root.currentTab === 2
-                foreground: root.fg
+              KeyHint {
+                keys: "3"
+                label: "Settings"
+                interactive: true
+                primary: root.currentTab === 2
+                showKeycap: uiPrefs.showShortcutHints
+                fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
                 onClicked: root.currentTab = 2
               }
             }
 
             Item { Layout.fillWidth: true }
 
-            Ui.Button {
-              text: "QuickPick"
-              bordered: true
-              foreground: root.fg
+            KeyHint {
+              keys: "q"
+              label: "QuickPick"
+              interactive: true
+              showKeycap: uiPrefs.showShortcutHints
+              fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
               onClicked: {
                 root.close()
                 root.quickPickRequested()
@@ -325,6 +337,7 @@ Item {
               fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
+              showShortcutHints: uiPrefs.showShortcutHints
               onOpenSettingsRequested: root.currentTab = 2
             }
 
@@ -342,31 +355,48 @@ Item {
               fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
+              showShortcutHints: uiPrefs.showShortcutHints
+              onToggleShortcutHintsRequested: uiPrefs.showShortcutHints = !uiPrefs.showShortcutHints
             }
           }
 
           // Subtle footer shortcut bar
           Rectangle {
+            visible: uiPrefs.showShortcutHints
             Layout.fillWidth: true
             height: 1
             color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.12)
           }
 
           RowLayout {
+            visible: uiPrefs.showShortcutHints
             Layout.fillWidth: true
             spacing: Style.space(10)
 
-            // History hints
+            // History hints (left list focused)
             RowLayout {
-              visible: root.currentTab === 0
+              visible: root.currentTab === 0 && !historyView.detailFocused
               spacing: Style.space(10)
 
               KeyHint { keys: "↑↓/jk"; label: "Navigate"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "→/l"; label: "Detail"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
               KeyHint { keys: "/"; label: "Search"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
               KeyHint { keys: "↵/c"; label: "Copy Result"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
               KeyHint { keys: "⇧C"; label: "Copy Input"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
               KeyHint { keys: "d"; label: historyView.isConfirmingDelete ? "Confirm Delete" : "Delete"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
               KeyHint { keys: "r"; label: "Refresh"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            }
+
+            // History hints (right detail pane focused)
+            RowLayout {
+              visible: root.currentTab === 0 && historyView.detailFocused
+              spacing: Style.space(10)
+
+              KeyHint { keys: "↑↓/jk"; label: "Select"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { visible: historyView.focusedBlockCollapsible; keys: "↵/Space"; label: historyView.focusedBlockExpanded ? "Collapse" : "Expand"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "c"; label: "Copy"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "d"; label: historyView.isConfirmingDelete ? "Confirm Delete" : "Delete"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "←/h"; label: "Back"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
             }
 
             // Prompts hints
@@ -396,7 +426,6 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            KeyHint { keys: "1-3"; label: "Tabs"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
             KeyHint { keys: "q"; label: "QuickPick"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
             KeyHint { keys: "Esc"; label: "Close"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
           }
