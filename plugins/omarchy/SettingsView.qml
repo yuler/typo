@@ -10,6 +10,9 @@ Flickable {
   property color fg: Color.menu.text
   property color accent: Color.accent
   property string fontFamily: Style.font.menuFamily || Style.font.family
+  property bool showShortcutHints: true
+
+  signal toggleShortcutHintsRequested()
 
   clip: true
   contentWidth: width
@@ -615,6 +618,36 @@ Flickable {
             var next = !(root.backend.config && root.backend.config.copy_result)
             root.backend.setConfig("copy_result", next ? "true" : "false")
           }
+        }
+      }
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(8)
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(2)
+
+          Text {
+            text: "Show shortcut hints"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+          Text {
+            text: "Display keycap badges on buttons and the bottom shortcut bar"
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.58)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        Ui.ToggleSwitch {
+          checked: root.showShortcutHints
+          foreground: root.fg
+          accent: root.accent
+          onToggled: root.toggleShortcutHintsRequested()
         }
       }
     }

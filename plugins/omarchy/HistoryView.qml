@@ -17,6 +17,7 @@ Item {
   property string searchQuery: ""
   property string selectedId: ""
   property bool detailFocused: false
+  property bool showShortcutHints: true
 
   readonly property bool isTextInputFocused: filterField.activeFocus
   readonly property bool isConfirmingDelete: detailPane.confirming
@@ -82,6 +83,12 @@ Item {
     return true
   }
 
+  function maybeLoadMore() {
+    if (!root.backend || !root.backend.authStatus.logged_in) return
+    if (root.backend.historyLoading || root.backend.historyNextPage <= 0) return
+    root.backend.loadHistory(root.backend.historyNextPage, true)
+  }
+
   function moveSelection(delta) {
     var list = root.filteredItems
     if (list.length === 0) return
@@ -89,6 +96,9 @@ Item {
     var next = Math.max(0, Math.min(list.length - 1, cur + delta))
     root.selectedId = String(list[next].id || "")
     historyList.positionViewAtIndex(next, ListView.Contain)
+    if (delta > 0 && next >= list.length - 3) {
+      maybeLoadMore()
+    }
   }
 
   function focusSearch() {
@@ -268,14 +278,15 @@ Item {
         Layout.fillWidth: true
       }
 
-      Ui.Button {
+      KeyHint {
         visible: root.backend.authStatus.logged_in
-        text: root.backend.historyLoading ? "Loading..." : "Refresh"
-        bordered: true
-        foreground: root.fg
+        keys: "r"
+        label: root.backend.historyLoading ? "Loading..." : "Refresh"
+        interactive: true
+        showKeycap: root.showShortcutHints
+        fg: root.fg
         accent: root.accent
         fontFamily: root.fontFamily
-        fontSize: Style.font.bodySmall
         enabled: !root.backend.historyLoading
         onClicked: root.backend.loadHistory(1, false)
       }
@@ -391,7 +402,7 @@ Item {
           foreground: root.fg
           accent: root.accent
           font.family: root.fontFamily
-          placeholderText: "Filter history... (/)"
+          placeholderText: root.showShortcutHints ? "Filter history... (/)" : "Filter history..."
           onTextChanged: root.searchQuery = text
           Keys.onUpPressed: root.moveSelection(-1)
           Keys.onDownPressed: root.moveSelection(1)
@@ -422,6 +433,17 @@ Item {
           spacing: Style.space(4)
           boundsBehavior: Flickable.StopAtBounds
           model: root.filteredItems
+
+          onContentYChanged: {
+            if (contentHeight > height && contentY + height >= contentHeight - Style.space(80)) {
+              root.maybeLoadMore()
+            }
+          }
+          onAtYEndChanged: {
+            if (atYEnd && contentHeight > height) {
+              root.maybeLoadMore()
+            }
+          }
 
           delegate: Rectangle {
             id: listRow
@@ -504,24 +526,32 @@ Item {
               }
             }
           }
+        }
 
-          footer: Item {
-            width: historyList.width
-            height: root.backend.historyNextPage > 0 ? Style.space(42) : 0
-            visible: root.backend.historyNextPage > 0
+        // Pagination footer outside ListView so it is never clipped or swallowed by ListView.footer
+        RowLayout {
+          visible: root.filteredItems.length > 0
+            && root.backend.historyNextPage > 0
+            && (root.backend.historyLoading || historyList.atYEnd || historyList.contentHeight <= historyList.height)
+          Layout.fillWidth: true
+          spacing: Style.space(6)
 
-            Ui.Button {
-              anchors.centerIn: parent
-              text: root.backend.historyLoading ? "Loading..." : "Load More"
-              bordered: true
-              foreground: root.fg
-              accent: root.accent
-              fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
-              enabled: !root.backend.historyLoading
-              onClicked: root.backend.loadHistory(root.backend.historyNextPage, true)
-            }
+          Item { Layout.fillWidth: true }
+
+          Ui.Button {
+            text: root.backend.historyLoading
+              ? "Loading more..."
+              : ("Load More (" + root.backend.historyItems.length + "/" + root.backend.historyTotalCount + ")")
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall - 1
+            enabled: !root.backend.historyLoading
+            onClicked: root.maybeLoadMore()
           }
+
+          Item { Layout.fillWidth: true }
         }
       }
 
@@ -548,6 +578,7 @@ Item {
         accent: root.accent
         fontFamily: root.fontFamily
         paneFocused: root.detailFocused
+        showShortcutHints: root.showShortcutHints
         onBlockClicked: function() {
           root.detailFocused = true
         }

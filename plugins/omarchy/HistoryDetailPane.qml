@@ -15,6 +15,7 @@ Item {
   property string fontFamily: Style.font.menuFamily || Style.font.family
 
   property bool paneFocused: false
+  property bool showShortcutHints: true
   property int focusedBlock: 1 // 0 = Original (top), 1 = Polished (bottom)
   property bool originalExpanded: false
   property bool polishedExpanded: false
@@ -189,6 +190,7 @@ Item {
 
     property string title: ""
     property string htmlText: ""
+    property string copyKey: ""
     property bool accentTone: false
     property bool focused: false
     property bool expanded: false
@@ -273,14 +275,15 @@ Item {
 
         Item { Layout.fillWidth: true }
 
-        Ui.Button {
-          text: block.copied ? "Copied!" : "Copy"
-          bordered: true
-          selected: block.copied
-          foreground: root.fg
+        KeyHint {
+          keys: block.copyKey
+          label: block.copied ? "Copied!" : "Copy"
+          interactive: true
+          primary: block.copied
+          showKeycap: root.showShortcutHints
+          fg: root.fg
           accent: root.accent
           fontFamily: root.fontFamily
-          fontSize: Style.font.bodySmall - 1
           onClicked: {
             block.activated()
             block.copyRequested()
@@ -445,6 +448,7 @@ Item {
           id: originalBlock
           title: "ORIGINAL"
           htmlText: root.diffHtml.originalHtml
+          copyKey: root.paneFocused ? (root.focusedBlock === 0 ? "c" : "") : "⇧C"
           accentTone: false
           focused: root.paneFocused && root.focusedBlock === 0
           expanded: root.originalExpanded
@@ -484,6 +488,7 @@ Item {
           id: polishedBlock
           title: "POLISHED"
           htmlText: root.diffHtml.refinedHtml
+          copyKey: root.paneFocused ? (root.focusedBlock === 1 ? "c" : "") : "c"
           accentTone: true
           focused: root.paneFocused && root.focusedBlock === 1
           expanded: root.polishedExpanded
@@ -510,37 +515,42 @@ Item {
 
       Item { Layout.fillWidth: true }
 
-      Ui.Button {
+      KeyHint {
         visible: !root.confirming
-        text: "Delete"
-        bordered: true
-        foreground: "#fca5a5"
-        accent: "#ef4444"
-        fontFamily: root.fontFamily
-        fontSize: Style.font.bodySmall
-        onClicked: root.requestOrConfirmDelete()
-      }
-
-      Ui.Button {
-        visible: root.confirming
-        text: "Confirm Delete"
-        bordered: true
-        selected: true
-        foreground: "#fecaca"
-        accent: "#ef4444"
-        fontFamily: root.fontFamily
-        fontSize: Style.font.bodySmall
-        onClicked: root.requestOrConfirmDelete()
-      }
-
-      Ui.Button {
-        visible: root.confirming
-        text: "Cancel"
-        bordered: true
-        foreground: root.fg
+        keys: "d"
+        label: "Delete"
+        interactive: true
+        danger: true
+        showKeycap: root.showShortcutHints
+        fg: root.fg
         accent: root.accent
         fontFamily: root.fontFamily
-        fontSize: Style.font.bodySmall
+        onClicked: root.requestOrConfirmDelete()
+      }
+
+      KeyHint {
+        visible: root.confirming
+        keys: "d"
+        label: "Confirm Delete"
+        interactive: true
+        primary: true
+        danger: true
+        showKeycap: root.showShortcutHints
+        fg: root.fg
+        accent: root.accent
+        fontFamily: root.fontFamily
+        onClicked: root.requestOrConfirmDelete()
+      }
+
+      KeyHint {
+        visible: root.confirming
+        keys: "Esc"
+        label: "Cancel"
+        interactive: true
+        showKeycap: root.showShortcutHints
+        fg: root.fg
+        accent: root.accent
+        fontFamily: root.fontFamily
         onClicked: root.cancelDelete()
       }
     }

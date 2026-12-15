@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -11,6 +12,13 @@ Item {
   required property var backend
   property bool opened: false
   property int currentTab: 0 // 0 = History, 1 = Prompts, 2 = Settings
+
+  Settings {
+    id: uiPrefs
+    location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/typo/omarchy-ui.conf"
+    category: "ui"
+    property bool showShortcutHints: true
+  }
 
   signal quickPickRequested()
 
@@ -212,6 +220,7 @@ Item {
                 label: "History"
                 interactive: true
                 primary: root.currentTab === 0
+                showKeycap: uiPrefs.showShortcutHints
                 fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
@@ -223,6 +232,7 @@ Item {
                 label: "Prompts"
                 interactive: true
                 primary: root.currentTab === 1
+                showKeycap: uiPrefs.showShortcutHints
                 fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
@@ -234,6 +244,7 @@ Item {
                 label: "Settings"
                 interactive: true
                 primary: root.currentTab === 2
+                showKeycap: uiPrefs.showShortcutHints
                 fg: root.fg
                 accent: root.accent
                 fontFamily: root.fontFamily
@@ -243,13 +254,14 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            Ui.Button {
-              text: "QuickPick"
-              bordered: true
-              foreground: root.fg
+            KeyHint {
+              keys: "q"
+              label: "QuickPick"
+              interactive: true
+              showKeycap: uiPrefs.showShortcutHints
+              fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
-              fontSize: Style.font.bodySmall
               onClicked: {
                 root.close()
                 root.quickPickRequested()
@@ -325,6 +337,7 @@ Item {
               fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
+              showShortcutHints: uiPrefs.showShortcutHints
               onOpenSettingsRequested: root.currentTab = 2
             }
 
@@ -342,17 +355,21 @@ Item {
               fg: root.fg
               accent: root.accent
               fontFamily: root.fontFamily
+              showShortcutHints: uiPrefs.showShortcutHints
+              onToggleShortcutHintsRequested: uiPrefs.showShortcutHints = !uiPrefs.showShortcutHints
             }
           }
 
           // Subtle footer shortcut bar
           Rectangle {
+            visible: uiPrefs.showShortcutHints
             Layout.fillWidth: true
             height: 1
             color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.12)
           }
 
           RowLayout {
+            visible: uiPrefs.showShortcutHints
             Layout.fillWidth: true
             spacing: Style.space(10)
 
