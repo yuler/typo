@@ -46,7 +46,10 @@ export const NotchIndicator: React.FC<NotchIndicatorProps> = ({ state, label, el
         {state === 'idle' && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 18, color: '#a1a1aa', fontWeight: 600 }}>
             <span style={{ width: 8, height: 8, borderRadius: 99, background: '#4ade80' }} />
-            <span>typo · {label}</span>
+            <span>
+              typo ·
+              {label}
+            </span>
           </div>
         )}
 
@@ -70,7 +73,8 @@ export const NotchIndicator: React.FC<NotchIndicatorProps> = ({ state, label, el
                 <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em' }}>{label}</span>
               </div>
               <span style={{ fontFamily: mono, fontSize: 20, color: 'rgba(255,255,255,0.6)', fontVariantNumeric: 'tabular-nums' }}>
-                {elapsedSeconds.toFixed(1)}s
+                {elapsedSeconds.toFixed(1)}
+                s
               </span>
             </div>
             <div style={{ height: 5, width: '100%', borderRadius: 99, background: 'rgba(255,255,255,0.16)', overflow: 'hidden', position: 'relative' }}>

@@ -127,7 +127,10 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
               {notchState === 'idle' && (
                 <div className="flex items-center justify-center gap-1.5 text-[10px] font-medium text-zinc-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
-                  <span>typo · {notchLabel}</span>
+                  <span>
+                    typo ·
+                    {notchLabel}
+                  </span>
                 </div>
               )}
 
