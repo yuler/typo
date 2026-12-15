@@ -40,7 +40,7 @@ export function FeatureGrid({ locale }: { locale: Locale }) {
             </div>
           </article>
 
-          {/* Card 2: Global Hotkeys */}
+          {/* Card 2: Global Hotkeys (Refine + Quick Pick) */}
           <article className="flex flex-col justify-between gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs transition hover:border-zinc-300 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700">
             <div>
               <h3 className="text-base font-bold tracking-tight text-zinc-900 sm:text-lg dark:text-zinc-50">
@@ -50,20 +50,37 @@ export function FeatureGrid({ locale }: { locale: Locale }) {
                 {tr('features.items.hotkeys.body')}
               </p>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-3 dark:border-zinc-800 dark:bg-zinc-950/60">
-              <div className="inline-flex items-center gap-1.5" aria-label="Command Shift X">
-                {['⌘', '⇧', 'X'].map(key => (
-                  <kbd
-                    key={key}
-                    className="inline-flex min-w-7 items-center justify-center rounded-md border border-zinc-300 bg-white px-2 py-1 font-mono text-xs font-bold text-zinc-900 shadow-[inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]"
-                  >
-                    {key}
-                  </kbd>
-                ))}
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="inline-flex items-center gap-1" aria-label="Shift Command X">
+                  {['⇧', '⌘', 'X'].map(key => (
+                    <kbd
+                      key={key}
+                      className="inline-flex min-w-6 items-center justify-center rounded-md border border-zinc-300 bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-zinc-900 shadow-[inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]"
+                    >
+                      {key}
+                    </kbd>
+                  ))}
+                </div>
+                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {tr('features.items.hotkeys.refine')}
+                </span>
               </div>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                {tr('features.items.hotkeys.hint')}
-              </span>
+              <div className="flex flex-col items-center gap-1.5 border-l border-zinc-200 pl-2.5 dark:border-zinc-800">
+                <div className="inline-flex items-center gap-1" aria-label="Shift Command Slash">
+                  {['⇧', '⌘', '/'].map(key => (
+                    <kbd
+                      key={key}
+                      className="inline-flex min-w-6 items-center justify-center rounded-md border border-zinc-300 bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-zinc-900 shadow-[inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]"
+                    >
+                      {key}
+                    </kbd>
+                  ))}
+                </div>
+                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {tr('features.items.hotkeys.quick_pick')}
+                </span>
+              </div>
             </div>
           </article>
 
@@ -87,7 +104,7 @@ export function FeatureGrid({ locale }: { locale: Locale }) {
             </div>
           </article>
 
-          {/* Card 4: Highly Tailorable · 5 Slash Commands */}
+          {/* Card 4: Highly Tailorable · Custom Slash Commands */}
           <article className="flex flex-col justify-between gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs transition hover:border-zinc-300 sm:col-span-2 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700">
             <div>
               <h3 className="text-base font-bold tracking-tight text-zinc-900 sm:text-lg dark:text-zinc-50">
@@ -111,8 +128,8 @@ export function FeatureGrid({ locale }: { locale: Locale }) {
                 <span className="hidden rounded-md border border-zinc-300 bg-white px-2.5 py-1 font-mono text-xs text-zinc-600 sm:inline-block dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
                   {tr('features.items.customizable.cmd_s')}
                 </span>
-                <span className="hidden rounded-md border border-zinc-300 bg-white px-2.5 py-1 font-mono text-xs text-zinc-600 sm:inline-block dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
-                  {tr('features.items.customizable.cmd_en')}
+                <span className="rounded-md border border-dashed border-zinc-400 bg-transparent px-2.5 py-1 font-mono text-xs text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">
+                  {tr('features.items.customizable.cmd_custom')}
                 </span>
               </div>
             </div>

@@ -122,9 +122,26 @@ html {
   }
 }
 
+@keyframes typo-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(150%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.notch-indeterminate {
+  animation: typo-indeterminate 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-ambient-glow,
-  .hero-particle {
+  .hero-particle,
+  .notch-indeterminate {
     animation: none !important;
   }
 }
