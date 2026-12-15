@@ -16,6 +16,7 @@ export default antfu({
     'cli/**',
     'core/**',
     'plugins/**',
+    'prototypes/**',
     'web/dist/**',
     'packages/languages/src/generated/**',
     'packages/releases/data/**',
