@@ -1,19 +1,17 @@
 import { AbsoluteFill, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { clamp, fadeOut, Headline, Keycap, progress } from '../components'
+import { useIntro } from '../context'
 import { Indicator } from '../devices/Indicator'
 import { MacWindow } from '../devices/MacWindow'
 import { MailPane } from '../devices/MailPane'
 import { Sfx, Voice } from '../sound'
-import { copy } from '../strings'
 import { sec } from '../theme'
 
 // Length of public/voice.wav, printed by `mise run intro-video:voice`.
 export const VOICE_SECONDS = 3.5
 
-const DRAFT = Array.from(copy.draft)
 const TYPE_START = sec(0.4)
 const TYPE_FRAMES = sec(1.8)
-const CHARS_PER_FRAME = DRAFT.length / TYPE_FRAMES
 const SELECT = sec(2.5)
 const KEY_AT = (i: number) => sec(3.1) + i * sec(0.2)
 const PRESS = sec(3.9)
@@ -29,11 +27,14 @@ const DOCK_TOP = 900
 export function Refine() {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
+  const { copy } = useIntro()
 
+  const draftChars = Array.from(copy.draft)
+  const charsPerFrame = draftChars.length / TYPE_FRAMES
   const winIn = spring({ frame, fps, config: { damping: 18 } })
-  const typed = Math.floor(Math.max(0, frame - TYPE_START) * CHARS_PER_FRAME)
+  const typed = Math.floor(Math.max(0, frame - TYPE_START) * charsPerFrame)
   const done = frame >= RESULT
-  const text = done ? copy.polished : DRAFT.slice(0, typed).join('')
+  const text = done ? copy.polished : draftChars.slice(0, typed).join('')
   const selected = done ? 0 : progress(frame, SELECT, sec(0.5))
   const flash = done ? 1 - progress(frame, RESULT + 30, 50) : 0
 
@@ -54,10 +55,10 @@ export function Refine() {
       <Sfx name="pop" at={RESULT} />
 
       <Sequence durationInFrames={RESULT} layout="none">
-        <Headline text={copy.select} frames={RESULT} accent={['⌘⇧X']} />
+        <Headline text={copy.select} frames={RESULT} accent={copy.selectAccent} />
       </Sequence>
       <Sequence from={RESULT} durationInFrames={REFINE_FRAMES - RESULT} layout="none">
-        <Headline text={copy.refined} frames={REFINE_FRAMES - RESULT} accent={['原地替换']} />
+        <Headline text={copy.refined} frames={REFINE_FRAMES - RESULT} accent={copy.refinedAccent} />
       </Sequence>
 
       <div

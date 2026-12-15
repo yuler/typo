@@ -1,10 +1,10 @@
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { clamp, fadeOut, progress, Words } from '../components'
+import { useIntro } from '../context'
 import { Indicator } from '../devices/Indicator'
 import { MacWindow } from '../devices/MacWindow'
 import { Selectable } from '../devices/Selectable'
 import { Sfx } from '../sound'
-import { copy } from '../strings'
 import { color, mono, sans, sec } from '../theme'
 
 const START = sec(0.6)
@@ -14,7 +14,7 @@ const SELECT = sec(0.75)
 const PRESS = sec(1.2)
 const RESULT = sec(2.2)
 const HIDE = sec(2.85)
-export const SLASH_FRAMES = START + CASE * copy.commands.length + sec(0.3)
+export const SLASH_FRAMES = START + CASE * 3 + sec(0.3)
 
 const WIN = { left: 360, top: 360, width: 1200, height: 300 }
 const CASE_AT = (i: number) => START + i * CASE
@@ -22,6 +22,7 @@ const CASE_AT = (i: number) => START + i * CASE
 export function Slash() {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
+  const { copy } = useIntro()
   const winIn = spring({ frame: frame - 6, fps, config: { damping: 18 } })
 
   const index = Math.min(copy.commands.length - 1, Math.max(0, Math.floor((frame - START) / CASE)))
@@ -48,7 +49,7 @@ export function Slash() {
       ))}
 
       <AbsoluteFill style={{ alignItems: 'center', top: 110 }}>
-        <Words text={copy.slash} size={68} delay={4} stagger={3} accent={['斜杠命令']} />
+        <Words text={copy.slash} size={68} delay={4} stagger={3} accent={copy.slashAccent} />
       </AbsoluteFill>
 
       <div style={{ position: 'absolute', left: 0, right: 0, top: 250, display: 'flex', justifyContent: 'center', gap: 20 }}>

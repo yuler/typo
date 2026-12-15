@@ -13,13 +13,13 @@
   --site-footer-height: 7.5rem;
 }
 
-/* Softer dark surfaces (zinc-900 base instead of near-black zinc-950). */
+/* Dark surfaces aligned with DESIGN.md (zinc-950 base + zinc-900 surface). */
 .dark {
-  --surface-base: #18181b;
-  --surface-raised: #27272a;
-  --surface-muted: #3f3f46;
-  --border-subtle: #3f3f46;
-  --text-primary: #f4f4f5;
+  --surface-base: #09090b;
+  --surface-raised: #18181b;
+  --surface-muted: #27272a;
+  --border-subtle: #27272a;
+  --text-primary: #fafafa;
   --text-secondary: #d4d4d8;
   --text-muted: #a1a1aa;
 }
@@ -60,4 +60,71 @@ html {
 
 @utility animate-dropdown-in {
   animation: dropdown-in 0.15s ease-out forwards;
+}
+
+/* Hero Ambient Particle Nebula & Breathing Grid Glow */
+.hero-ambient-grid {
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 18%, #000 10%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 18%, #000 10%, transparent 80%);
+}
+
+.dark .hero-ambient-grid {
+  background-image:
+    linear-gradient(to right, rgba(250, 250, 250, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(250, 250, 250, 0.05) 1px, transparent 1px);
+}
+
+.hero-ambient-glow {
+  background: radial-gradient(ellipse at center, rgba(24, 24, 27, 0.065) 0%, transparent 72%);
+  animation: typo-breathe 7s ease-in-out infinite;
+}
+
+.dark .hero-ambient-glow {
+  background: radial-gradient(ellipse at center, rgba(250, 250, 250, 0.085) 0%, transparent 72%);
+}
+
+.hero-particle {
+  background: rgba(24, 24, 27, 0.34);
+  animation: typo-drift var(--dur, 12s) ease-in-out var(--del, 0s) infinite;
+}
+
+.dark .hero-particle {
+  background: rgba(250, 250, 250, 0.48);
+}
+
+@keyframes typo-breathe {
+  0%, 100% {
+    opacity: 0.65;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.1);
+  }
+}
+
+@keyframes typo-drift {
+  0%, 100% {
+    transform: translate(0, 0);
+    opacity: 0.25;
+  }
+  35% {
+    transform: translate(var(--dx, 14px), var(--dy, -18px));
+    opacity: 0.9;
+  }
+  70% {
+    transform: translate(calc(var(--dx, 14px) * -0.5), calc(var(--dy, -18px) * 0.6));
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ambient-glow,
+  .hero-particle {
+    animation: none !important;
+  }
 }
