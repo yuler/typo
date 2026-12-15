@@ -40,8 +40,8 @@ export const QuickPick: React.FC<QuickPickProps> = ({
   return (
     <div
       style={{
-        width: 980,
-        borderRadius: 28,
+        width: 720,
+        borderRadius: 26,
         background: 'rgba(255, 255, 255, 0.97)',
         border: '1px solid #e4e4e7',
         boxShadow: '0 40px 100px rgba(15, 23, 42, 0.22), 0 8px 24px rgba(15, 23, 42, 0.08)',

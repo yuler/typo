@@ -4,7 +4,7 @@ import { $t } from '@/lib/i18n'
 
 type Scenario = 'chat' | 'pick'
 
-const STEP_DURATION_MS = 2800
+const STEP_DURATION_MS = 2600
 
 export function HeroStepsDemo({ locale }: { locale: Locale }) {
   const tr = $t(locale)
@@ -15,18 +15,26 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
   const totalSteps = scenario === 'chat' ? 3 : 4
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       setPaused(true)
-      return
-    }
+  }, [])
+
+  useEffect(() => {
     if (paused)
       return
 
-    const id = window.setInterval(() => {
-      setStep(prev => (prev + 1) % totalSteps)
+    const id = window.setTimeout(() => {
+      if (step + 1 < totalSteps) {
+        setStep(step + 1)
+      }
+      else {
+        // Seamlessly hand off from WeChat Refine -> Quick Pick -> WeChat Refine
+        setScenario(prev => (prev === 'chat' ? 'pick' : 'chat'))
+        setStep(0)
+      }
     }, STEP_DURATION_MS)
-    return () => window.clearInterval(id)
-  }, [paused, totalSteps])
+    return () => window.clearTimeout(id)
+  }, [paused, scenario, step, totalSteps])
 
   function selectScenario(next: Scenario) {
     setScenario(next)
@@ -54,24 +62,20 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
       ][step]
 
   return (
-    <div
-      className="w-full"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* Top 2-scenario switcher */}
-      <div className="mb-3 flex justify-center lg:justify-start">
+    <div className="w-full">
+      {/* Top 2-scenario switcher + Play/Pause button */}
+      <div className="mb-3 flex items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="Interactive macOS scenarios"
-          className="inline-flex w-full flex-nowrap gap-1 rounded-xl border border-zinc-200 bg-white/85 p-1 backdrop-blur-sm sm:w-auto dark:border-zinc-800 dark:bg-zinc-900/85"
+          className="inline-flex min-w-0 flex-1 flex-nowrap gap-1 rounded-xl border border-zinc-200 bg-white/85 p-1 backdrop-blur-sm sm:flex-none dark:border-zinc-800 dark:bg-zinc-900/85"
         >
           <button
             type="button"
             role="tab"
             aria-selected={scenario === 'chat'}
             onClick={() => selectScenario('chat')}
-            className={`flex-1 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none ${
+            className={`flex-1 cursor-pointer truncate whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none ${
               scenario === 'chat'
                 ? 'bg-zinc-900 text-zinc-50 shadow-xs dark:bg-zinc-50 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
@@ -84,7 +88,7 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
             role="tab"
             aria-selected={scenario === 'pick'}
             onClick={() => selectScenario('pick')}
-            className={`flex-1 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none ${
+            className={`flex-1 cursor-pointer truncate whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none ${
               scenario === 'pick'
                 ? 'bg-zinc-900 text-zinc-50 shadow-xs dark:bg-zinc-50 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
@@ -93,6 +97,33 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
             {tr('hero.steps.tab_pick')}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setPaused(prev => !prev)}
+          aria-pressed={paused}
+          aria-label={paused ? tr('hero.stage.resume') : tr('hero.stage.pause')}
+          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 bg-white/90 px-3 text-xs font-semibold text-zinc-700 shadow-2xs transition hover:bg-white hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-50"
+        >
+          {paused
+            ? (
+                <>
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.92-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
+                  </svg>
+                  <span className="hidden sm:inline">{tr('hero.stage.resume')}</span>
+                </>
+              )
+            : (
+                <>
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" rx="1" />
+                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                  </svg>
+                  <span className="hidden sm:inline">{tr('hero.stage.pause')}</span>
+                </>
+              )}
+        </button>
       </div>
 
       {/* Notched macOS Desktop Frame */}
@@ -175,7 +206,7 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
         </div>
 
         {/* macOS Desktop Workspace */}
-        <div className="relative min-h-[320px] p-4 pt-9 sm:min-h-[336px] sm:p-5 sm:pt-10">
+        <div className="relative min-h-[340px] p-4 pt-9 sm:min-h-[355px] sm:p-5 sm:pt-10">
           {scenario === 'chat'
             ? (
                 /* Scenario 1: WeChat Desktop Window + ⇧⌘X In-place Refine */
@@ -194,7 +225,7 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
                   </div>
 
                   {/* Chat Messages */}
-                  <div className="space-y-3 bg-zinc-50/70 px-4 py-3.5 dark:bg-zinc-950/40">
+                  <div className="space-y-3 bg-zinc-50/70 px-4 py-4 dark:bg-zinc-950/40">
                     <div className="flex items-start gap-2.5">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-200 text-xs font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                         PM
@@ -207,7 +238,7 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
 
                   {/* WeChat Input Composer */}
                   <div className="border-t border-zinc-200/80 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-                    <div className="min-h-[64px] text-sm leading-relaxed">
+                    <div className="min-h-[68px] text-sm leading-relaxed">
                       {step < 2
                         ? (
                             <span className="rounded bg-blue-500/15 px-1 py-0.5 text-zinc-900 ring-1 ring-blue-500/35 dark:bg-blue-400/20 dark:text-zinc-50 dark:ring-blue-400/35">
@@ -244,10 +275,10 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
                 </div>
               )
             : (
-                /* Scenario 2: Select Unfamiliar English -> Quick Pick ⇧⌘/ -> Notch Processing -> Result Card (replace / copy / discard) */
+                /* Scenario 2: Select Unfamiliar English -> Compact Quick Pick anchored right below selection caret -> Notch -> Result Popover */
                 <div className="relative mx-auto">
                   {/* Background Browser / Article Window */}
-                  <div className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="min-h-[260px] overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
                     <div className="flex items-center justify-between border-b border-zinc-200/80 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/70">
                       <div className="flex items-center gap-1.5" aria-hidden="true">
                         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
@@ -260,23 +291,28 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
                       <span className="w-10" aria-hidden="true" />
                     </div>
                     <div className="p-4 text-xs leading-relaxed text-zinc-600 sm:text-sm dark:text-zinc-400">
-                      <span>{tr('hero.steps.pick_sentence_prefix')}</span>
-                      <span className="rounded bg-blue-500/18 px-1 py-0.5 font-medium text-zinc-900 ring-1 ring-blue-500/35 dark:bg-blue-400/20 dark:text-zinc-50">
-                        {tr('hero.steps.pick_selected')}
-                      </span>
-                      <span>{tr('hero.steps.pick_sentence_suffix')}</span>
+                      <p>
+                        <span>{tr('hero.steps.pick_sentence_prefix')}</span>
+                        <span className="relative inline rounded bg-blue-500/18 px-1 py-0.5 font-medium text-zinc-900 ring-1 ring-blue-500/35 dark:bg-blue-400/20 dark:text-zinc-50">
+                          {tr('hero.steps.pick_selected')}
+                        </span>
+                        <span>{tr('hero.steps.pick_sentence_suffix')}</span>
+                      </p>
+                      <p className="mt-3 text-zinc-400/75 dark:text-zinc-600">
+                        Each request carries a deterministic key so retries never duplicate side effects.
+                      </p>
                     </div>
                   </div>
 
-                  {/* Step 0: Shortcut prompt */}
+                  {/* Step 0: Floating shortcut hint near selection */}
                   {step === 0 && (
-                    <div className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-zinc-300 bg-white/80 px-3.5 py-2.5 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-300">
-                      <span>Quick Pick</span>
+                    <div className="absolute left-6 top-[92px] z-20 inline-flex items-center gap-2 rounded-xl border border-zinc-200/90 bg-white/95 px-3 py-2 text-xs text-zinc-600 shadow-lg backdrop-blur-md sm:left-16 dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-300">
+                      <span className="font-medium">Quick Pick</span>
                       <div className="inline-flex items-center gap-1 font-mono">
                         {['⇧', '⌘', '/'].map(k => (
                           <kbd
                             key={k}
-                            className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                            className="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                           >
                             {k}
                           </kbd>
@@ -285,43 +321,69 @@ export function HeroStepsDemo({ locale }: { locale: Locale }) {
                     </div>
                   )}
 
-                  {/* Step 1 & 2: Quick Pick Global Popover */}
+                  {/* Step 1 & 2: Compact macOS Quick Pick Popover anchored at selection caret (faithful to Screenshot 1) */}
                   {(step === 1 || step === 2) && (
-                    <div className="mt-2.5 overflow-hidden rounded-xl border border-zinc-200 bg-white/95 shadow-xl backdrop-blur-md dark:border-zinc-700 dark:bg-zinc-900/95">
-                      <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800">
+                    <div className="absolute left-4 top-[84px] z-20 w-[min(336px,calc(100%-2rem))] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-md sm:left-14 dark:border-zinc-700/90 dark:bg-zinc-900/95">
+                      <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-3 py-2 text-[11px] dark:border-zinc-800">
                         <span className="flex min-w-0 items-center gap-1.5">
                           <span className="font-bold text-blue-500">›</span>
                           <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
                             {tr('hero.steps.pick_query')}
                           </span>
-                          <span className="inline-block h-3.5 w-0.5 animate-pulse bg-blue-500" aria-hidden="true" />
+                          <span className="inline-block h-3.5 w-0.5 shrink-0 animate-pulse bg-blue-500" aria-hidden="true" />
                         </span>
-                        <span className="ml-2 shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                        <span className="shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 text-[9.5px] font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                           Safari · 1 lines
                         </span>
                       </div>
-                      <div className="p-1.5 text-xs">
-                        <div className="flex items-center justify-between rounded-lg bg-blue-50 px-2.5 py-2 dark:bg-blue-500/15">
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span className="rounded bg-zinc-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100">
+                      <div className="space-y-0.5 p-1.5 text-[11px]">
+                        <div className="flex items-center justify-between rounded-lg bg-[#e0eeff] px-2 py-1.5 dark:bg-blue-500/20">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="rounded bg-zinc-200/90 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100">
                               ›
                             </span>
                             <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
                               {tr('hero.steps.pick_run_custom')}
                             </span>
                           </span>
-                          <span className="ml-2 font-mono text-[11px] font-bold text-blue-600 dark:text-blue-400">↵</span>
+                          <span className="ml-1.5 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">↵</span>
                         </div>
-                        <div className="mt-1 px-2 py-1 font-mono text-[10px] text-zinc-400">
-                          ↑↓ choose · ↵ run · esc close
+                        <div className="flex items-center justify-between rounded-lg px-2 py-1 text-zinc-500 dark:text-zinc-400">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                              default
+                            </span>
+                            <span className="truncate">Default prompt</span>
+                          </span>
                         </div>
+                        <div className="flex items-center justify-between rounded-lg px-2 py-1 text-zinc-500 dark:text-zinc-400">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
+                              /email
+                            </span>
+                            <span className="truncate">Polish into email…</span>
+                          </span>
+                          <span className="font-mono text-[9.5px] opacity-65">/mail</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-lg px-2 py-1 text-zinc-500 dark:text-zinc-400">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
+                              /replay
+                            </span>
+                            <span className="truncate">Draft concise reply…</span>
+                          </span>
+                          <span className="font-mono text-[9.5px] opacity-65">/r</span>
+                        </div>
+                      </div>
+                      <div className="border-t border-zinc-100 bg-zinc-50/90 px-3 py-1.5 font-mono text-[9.5px] text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/60">
+                        ↑↓ choose · ↵ run · esc close
                       </div>
                     </div>
                   )}
 
-                  {/* Step 3: Result Popover with Replace / Copy / Discard */}
+                  {/* Step 3: Compact Result Popover anchored at selection caret with Replace / Copy / Discard */}
                   {step === 3 && (
-                    <div className="mt-2.5 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                    <div className="absolute left-4 top-[84px] z-20 w-[min(344px,calc(100%-2rem))] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-md sm:left-14 dark:border-zinc-700/90 dark:bg-zinc-900/95">
                       <div className="bg-blue-500/[0.06] px-3.5 py-3 dark:bg-blue-400/[0.08]">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                           {tr('hero.steps.pick_result_title')}

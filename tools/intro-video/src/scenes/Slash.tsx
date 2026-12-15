@@ -82,19 +82,16 @@ export function Slash() {
         </MacWindow>
       </div>
 
-      {/* macOS Quick Pick -> Result Popover (replace / copy / discard) */}
+      {/* macOS Quick Pick -> Result Popover anchored near selection caret */}
       {frame >= PICK_IN && (
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 345,
-            display: 'flex',
-            justifyContent: 'center',
+            left: 520,
+            top: 395,
             zIndex: 20,
             opacity: pickIn,
-            transform: `translateY(${(1 - pickIn) * 40}px) scale(${0.94 + 0.06 * pickIn})`,
+            transform: `translateY(${(1 - pickIn) * 32}px) scale(${0.94 + 0.06 * pickIn})`,
           }}
         >
           <QuickPick
