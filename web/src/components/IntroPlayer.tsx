@@ -20,19 +20,11 @@ const SHARED_SFX = {
   typing: typingUrl,
 }
 
-export interface IntroPlayerProps {
-  locale: Locale
-  mode: 'preview' | 'theater'
-  paused?: boolean
-}
-
-export default function IntroPlayer({ locale, mode, paused = false }: IntroPlayerProps) {
+export default function IntroPlayer({ locale }: { locale: Locale }) {
   const playerRef = useRef<PlayerRef>(null)
-  const isPreview = mode === 'preview'
 
   const assets = useMemo<IntroAssets>(
     () => ({
-      logo: '/favicon.svg',
       music: musicUrl,
       voice: locale === 'zh' ? zhVoiceUrl : undefined,
       sfx: SHARED_SFX,
@@ -44,53 +36,38 @@ export default function IntroPlayer({ locale, mode, paused = false }: IntroPlaye
     () => ({
       locale,
       assets,
-      muted: isPreview,
+      muted: false,
     }),
-    [locale, assets, isPreview],
+    [locale, assets],
   )
 
   useEffect(() => {
-    const player = playerRef.current
-    if (!player)
-      return
-
-    if (isPreview) {
-      if (paused) {
-        player.pause()
+    const id = requestAnimationFrame(() => {
+      try {
+        playerRef.current?.play()
       }
-      else {
-        player.play()
+      catch {
+        // Browser may block autoplay; user can click play in Player controls.
       }
-    }
-    else {
-      const id = requestAnimationFrame(() => {
-        try {
-          player.play()
-        }
-        catch {
-          // Browser may block autoplay; user can click play in Player controls.
-        }
-      })
-      return () => cancelAnimationFrame(id)
-    }
-  }, [isPreview, paused, locale])
+    })
+    return () => cancelAnimationFrame(id)
+  }, [locale])
 
   return (
     <Player
       ref={playerRef}
-      key={`${mode}-${locale}`}
+      key={locale}
       component={Intro}
       inputProps={inputProps}
       durationInFrames={INTRO_FRAMES}
       fps={FPS}
       compositionWidth={WIDTH}
       compositionHeight={HEIGHT}
-      loop={isPreview}
-      autoPlay={!isPreview || !paused}
-      controls={!isPreview}
-      clickToPlay={!isPreview}
-      spaceKeyToPlayOrPause={!isPreview}
-      initiallyMuted={isPreview}
+      autoPlay
+      controls
+      clickToPlay
+      spaceKeyToPlayOrPause
+      numberOfSharedAudioTags={10}
       acknowledgeRemotionLicense
       style={{
         width: '100%',

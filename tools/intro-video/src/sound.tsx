@@ -6,14 +6,16 @@ import { useIntro } from './context'
 export type SfxName = 'click' | 'whoosh' | 'pop' | 'typing'
 
 const LEVEL: Record<SfxName, number> = { click: 0.75, whoosh: 0.35, pop: 0.6, typing: 0.45 }
+const DEFAULT_FRAMES: Record<SfxName, number> = { click: 18, pop: 24, whoosh: 48, typing: 120 }
 
 export const Sfx: React.FC<{ name: SfxName, at: number, frames?: number, volume?: number }> = ({ name, at, frames, volume = 1 }) => {
   const { assets, muted } = useIntro()
   if (muted)
     return null
   const src = assets?.sfx?.[name] ?? staticFile(`audio/${name}.wav`)
+  const duration = Math.max(1, Math.round(frames ?? DEFAULT_FRAMES[name]))
   return (
-    <Sequence from={Math.round(at)} durationInFrames={frames ? Math.max(1, Math.round(frames)) : undefined} layout="none">
+    <Sequence from={Math.round(at)} durationInFrames={duration} layout="none">
       <Audio src={src} volume={LEVEL[name] * volume} />
     </Sequence>
   )
