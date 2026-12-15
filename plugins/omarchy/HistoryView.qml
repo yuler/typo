@@ -16,9 +16,12 @@ Item {
 
   property string searchQuery: ""
   property string selectedId: ""
+  property bool detailFocused: false
 
   readonly property bool isTextInputFocused: filterField.activeFocus
   readonly property bool isConfirmingDelete: detailPane.confirming
+  readonly property bool focusedBlockCollapsible: detailPane.focusedBlockCollapsible
+  readonly property bool focusedBlockExpanded: detailPane.focusedBlockExpanded
 
   clip: true
 
@@ -57,6 +60,7 @@ Item {
   onFilteredItemsChanged: {
     if (filteredItems.length === 0) {
       selectedId = ""
+      detailFocused = false
       return
     }
     var found = false
@@ -71,6 +75,13 @@ Item {
     }
   }
 
+  function enterDetailFocus() {
+    if (!root.selectedItem) return false
+    root.detailFocused = true
+    detailPane.enterFocus()
+    return true
+  }
+
   function moveSelection(delta) {
     var list = root.filteredItems
     if (list.length === 0) return
@@ -82,6 +93,7 @@ Item {
 
   function focusSearch() {
     if (!root.backend || !root.backend.authStatus.logged_in) return false
+    root.detailFocused = false
     filterField.forceActiveFocus()
     filterField.selectAll()
     return true
@@ -89,6 +101,10 @@ Item {
 
   function handleEscape() {
     if (detailPane.cancelDelete()) return true
+    if (root.detailFocused) {
+      root.detailFocused = false
+      return true
+    }
     if (filterField.activeFocus) {
       if (filterField.text.length > 0) {
         filterField.text = ""
@@ -120,17 +136,64 @@ Item {
         return true
       }
       if (event.key === Qt.Key_N) {
-        moveSelection(1)
+        if (root.detailFocused) detailPane.moveBlockFocus(1)
+        else moveSelection(1)
         return true
       }
       if (event.key === Qt.Key_P) {
-        moveSelection(-1)
+        if (root.detailFocused) detailPane.moveBlockFocus(-1)
+        else moveSelection(-1)
         return true
       }
     }
 
     if (inTextInput) return false
 
+    if (root.detailFocused) {
+      if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab
+          || (!ctrl && !shift && !alt && (event.key === Qt.Key_H || event.key === Qt.Key_Tab))) {
+        root.detailFocused = false
+        return true
+      }
+      if (event.key === Qt.Key_Up || (!ctrl && !shift && !alt && event.key === Qt.Key_K)) {
+        detailPane.moveBlockFocus(-1)
+        return true
+      }
+      if (event.key === Qt.Key_Down || (!ctrl && !shift && !alt && event.key === Qt.Key_J)) {
+        detailPane.moveBlockFocus(1)
+        return true
+      }
+      if (!ctrl && !shift && !alt && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+        if (detailPane.confirming) detailPane.requestOrConfirmDelete()
+        else detailPane.toggleFocusedExpand()
+        return true
+      }
+      if (!ctrl && !shift && !alt && event.key === Qt.Key_Space) {
+        detailPane.toggleFocusedExpand()
+        return true
+      }
+      if (!ctrl && !shift && !alt && event.key === Qt.Key_C) {
+        detailPane.copyFocusedBlock()
+        return true
+      }
+      if ((!ctrl && !shift && !alt && event.key === Qt.Key_D) || event.key === Qt.Key_Delete) {
+        detailPane.requestOrConfirmDelete()
+        return true
+      }
+      if (!ctrl && !alt && event.key === Qt.Key_Slash) {
+        return focusSearch()
+      }
+      if (!ctrl && !shift && !alt && event.key === Qt.Key_R) {
+        if (!root.backend.historyLoading) root.backend.loadHistory(1, false)
+        return true
+      }
+      return false
+    }
+
+    if (event.key === Qt.Key_Right
+        || (!ctrl && !shift && !alt && (event.key === Qt.Key_L || event.key === Qt.Key_Tab))) {
+      return enterDetailFocus()
+    }
     if (event.key === Qt.Key_Up || (!ctrl && !shift && !alt && event.key === Qt.Key_K)) {
       moveSelection(-1)
       return true
@@ -362,11 +425,11 @@ Item {
             height: rowCol.implicitHeight + Style.space(14)
             radius: Math.max(2, Style.cornerRadius)
             color: selected
-              ? Style.selectionFillFor(root.fg, root.accent)
+              ? (root.detailFocused ? Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.08) : Style.selectionFillFor(root.fg, root.accent))
               : (rowMouse.containsMouse ? Style.hoverFillFor(root.fg, root.accent) : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.03))
             border.width: 1
             border.color: selected
-              ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.55)
+              ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, root.detailFocused ? 0.3 : 0.55)
               : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.1)
 
             ColumnLayout {
@@ -426,7 +489,10 @@ Item {
               anchors.fill: parent
               hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
-              onClicked: root.selectedId = listRow.itemId
+              onClicked: {
+                root.detailFocused = false
+                root.selectedId = listRow.itemId
+              }
             }
           }
 
@@ -472,6 +538,10 @@ Item {
         fg: root.fg
         accent: root.accent
         fontFamily: root.fontFamily
+        paneFocused: root.detailFocused
+        onBlockClicked: function() {
+          root.detailFocused = true
+        }
       }
     }
   }

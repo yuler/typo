@@ -4,7 +4,7 @@ import qs.Commons
 import qs.Ui as Ui
 import "TextDiff.js" as TextDiff
 
-// Right-hand detail pane for HistoryView.qml (meta bar + word-level diff + actions).
+// Right-hand detail pane for HistoryView.qml (meta bar + peer Original/Polished diff blocks + delete).
 Item {
   id: root
 
@@ -14,13 +14,65 @@ Item {
   property color accent: Color.accent
   property string fontFamily: Style.font.menuFamily || Style.font.family
 
+  property bool paneFocused: false
+  property int focusedBlock: 1 // 0 = Original (top), 1 = Polished (bottom)
+  property bool originalExpanded: false
+  property bool polishedExpanded: false
+
   property string confirmingDeleteId: ""
   property string copiedId: ""
 
+  signal blockClicked(int blockIndex)
+
   readonly property string itemId: item ? String(item.id || "") : ""
   readonly property bool confirming: itemId.length > 0 && confirmingDeleteId === itemId
+  readonly property bool focusedBlockCollapsible: focusedBlock === 0 ? originalBlock.collapsible : polishedBlock.collapsible
+  readonly property bool focusedBlockExpanded: focusedBlock === 0 ? originalExpanded : polishedExpanded
 
   clip: true
+
+  function enterFocus() {
+    root.focusedBlock = 1
+    Qt.callLater(ensureFocusedVisible)
+  }
+
+  function moveBlockFocus(delta) {
+    var next = Math.max(0, Math.min(1, root.focusedBlock + delta))
+    root.focusedBlock = next
+    Qt.callLater(ensureFocusedVisible)
+  }
+
+  function toggleFocusedExpand() {
+    if (!root.item) return
+    if (root.focusedBlock === 0) {
+      if (!originalBlock.collapsible) return
+      root.originalExpanded = !root.originalExpanded
+    } else {
+      if (!polishedBlock.collapsible) return
+      root.polishedExpanded = !root.polishedExpanded
+    }
+    Qt.callLater(ensureFocusedVisible)
+  }
+
+  function copyFocusedBlock() {
+    if (!root.item) return
+    if (root.focusedBlock === 0) copyInput()
+    else copyResult()
+  }
+
+  function ensureFocusedVisible() {
+    var target = root.focusedBlock === 0 ? originalBlock : polishedBlock
+    if (!target || detailFlick.height <= 0) return
+    var maxY = Math.max(0, detailFlick.contentHeight - detailFlick.height)
+    if (target.y < detailFlick.contentY) {
+      detailFlick.contentY = Math.max(0, Math.min(maxY, target.y))
+    } else if (target.y + target.height > detailFlick.contentY + detailFlick.height) {
+      var desired = target.height > detailFlick.height
+        ? target.y
+        : (target.y + target.height - detailFlick.height)
+      detailFlick.contentY = Math.max(0, Math.min(maxY, desired))
+    }
+  }
 
   function copyResult() {
     if (!root.item) return
@@ -71,6 +123,8 @@ Item {
 
   onItemChanged: {
     confirmingDeleteId = ""
+    originalExpanded = false
+    polishedExpanded = false
     detailFlick.contentY = 0
   }
 
@@ -88,6 +142,177 @@ Item {
     function pad(n) { return n < 10 ? "0" + n : String(n) }
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
       + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+  }
+
+  component HistoryBlock: Rectangle {
+    id: block
+
+    property string title: ""
+    property string htmlText: ""
+    property bool accentTone: false
+    property bool focused: false
+    property bool expanded: false
+    property bool copied: false
+    property real collapsedMaxHeight: Style.space(132)
+
+    readonly property bool collapsible: textBody.implicitHeight > collapsedMaxHeight + 4
+
+    signal activated()
+    signal copyRequested()
+    signal toggleExpandRequested()
+
+    Layout.fillWidth: true
+    implicitHeight: blockCol.implicitHeight + Style.space(16)
+    radius: Math.max(2, Style.cornerRadius)
+    color: {
+      if (focused) {
+        return accentTone
+          ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.13)
+          : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.08)
+      }
+      return accentTone
+        ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.06)
+        : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.04)
+    }
+    border.width: 1
+    border.color: {
+      if (focused) return root.accent
+      return accentTone
+        ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.24)
+        : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
+    }
+
+    // Left accent stripe when focused via keyboard/click
+    Rectangle {
+      visible: block.focused
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.margins: 1
+      width: 3
+      radius: Math.max(1, block.radius - 1)
+      color: root.accent
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      onClicked: block.activated()
+    }
+
+    ColumnLayout {
+      id: blockCol
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: parent.top
+      anchors.margins: Style.space(8)
+      spacing: Style.space(6)
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(6)
+
+        Text {
+          text: block.title
+          color: block.focused || block.accentTone
+            ? root.accent
+            : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.65)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall - 1
+          font.bold: true
+        }
+
+        Item { Layout.fillWidth: true }
+
+        Ui.Button {
+          text: block.copied ? "Copied!" : "Copy"
+          bordered: true
+          selected: block.copied
+          foreground: root.fg
+          accent: root.accent
+          fontFamily: root.fontFamily
+          fontSize: Style.font.bodySmall - 1
+          onClicked: {
+            block.activated()
+            block.copyRequested()
+          }
+        }
+      }
+
+      Item {
+        Layout.fillWidth: true
+        Layout.preferredHeight: (block.collapsible && !block.expanded)
+          ? block.collapsedMaxHeight
+          : textBody.implicitHeight
+        clip: true
+
+        TextEdit {
+          id: textBody
+          width: parent.width
+          textFormat: TextEdit.RichText
+          text: block.htmlText
+          readOnly: true
+          activeFocusOnPress: false
+          selectByMouse: true
+          wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+          color: block.accentTone ? root.fg : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.88)
+          selectionColor: root.accent
+          selectedTextColor: Color.menu.background
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.body
+        }
+
+        // Subtle fade at the bottom when collapsed
+        Rectangle {
+          visible: block.collapsible && !block.expanded
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          height: Style.space(28)
+          gradient: Gradient {
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: Qt.rgba(Color.menu.background.r, Color.menu.background.g, Color.menu.background.b, 0.88) }
+          }
+        }
+      }
+
+      RowLayout {
+        visible: block.collapsible
+        Layout.fillWidth: true
+        spacing: Style.space(4)
+
+        Item { Layout.fillWidth: true }
+
+        Rectangle {
+          radius: Math.max(2, Style.cornerRadius)
+          color: toggleMouse.containsMouse
+            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16)
+            : "transparent"
+          implicitWidth: toggleLabel.implicitWidth + Style.space(10)
+          implicitHeight: toggleLabel.implicitHeight + Style.space(4)
+
+          Text {
+            id: toggleLabel
+            anchors.centerIn: parent
+            text: block.expanded ? "Show less ▴" : "More ▾"
+            color: root.accent
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall - 1
+            font.bold: true
+          }
+
+          MouseArea {
+            id: toggleMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+              block.activated()
+              block.toggleExpandRequested()
+            }
+          }
+        }
+      }
+    }
   }
 
   ColumnLayout {
@@ -149,7 +374,7 @@ Item {
       Item { Layout.fillWidth: true }
     }
 
-    // Scrollable diff sections (Polished + Original)
+    // Scrollable peer diff blocks (Original ↓ Polished)
     Flickable {
       id: detailFlick
       visible: !!root.item
@@ -163,87 +388,61 @@ Item {
       ColumnLayout {
         id: detailCol
         width: detailFlick.width
-        spacing: Style.space(10)
+        spacing: Style.space(6)
 
-        Rectangle {
-          Layout.fillWidth: true
-          implicitHeight: polishedCol.implicitHeight + Style.space(16)
-          radius: Math.max(2, Style.cornerRadius)
-          color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.07)
-          border.width: 1
-          border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.22)
-
-          ColumnLayout {
-            id: polishedCol
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Style.space(8)
-            spacing: Style.space(6)
-
-            Text {
-              text: "POLISHED"
-              color: root.accent
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall - 1
-              font.bold: true
-            }
-
-            TextEdit {
-              Layout.fillWidth: true
-              Layout.minimumWidth: 0
-              textFormat: TextEdit.RichText
-              text: root.diffHtml.refinedHtml
-              readOnly: true
-              selectByMouse: true
-              wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-              color: root.fg
-              selectionColor: root.accent
-              selectedTextColor: Color.menu.background
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
+        HistoryBlock {
+          id: originalBlock
+          title: "ORIGINAL"
+          htmlText: root.diffHtml.originalHtml
+          accentTone: false
+          focused: root.paneFocused && root.focusedBlock === 0
+          expanded: root.originalExpanded
+          copied: root.copiedId === (root.itemId + ":in")
+          onActivated: {
+            root.focusedBlock = 0
+            root.blockClicked(0)
+          }
+          onCopyRequested: root.copyInput()
+          onToggleExpandRequested: {
+            root.originalExpanded = !root.originalExpanded
+            Qt.callLater(root.ensureFocusedVisible)
           }
         }
 
-        Rectangle {
+        // Direction indicator: Original -> Polished
+        Item {
           Layout.fillWidth: true
-          implicitHeight: originalCol.implicitHeight + Style.space(16)
-          radius: Math.max(2, Style.cornerRadius)
-          color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.04)
-          border.width: 1
-          border.color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.12)
+          implicitHeight: directionArrow.implicitHeight + Style.space(2)
 
-          ColumnLayout {
-            id: originalCol
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Style.space(8)
-            spacing: Style.space(6)
+          Text {
+            id: directionArrow
+            anchors.centerIn: parent
+            text: "↓"
+            color: root.paneFocused
+              ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
+              : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.45)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body + 1
+            font.bold: true
+          }
+        }
 
-            Text {
-              text: "ORIGINAL"
-              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.55)
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall - 1
-              font.bold: true
-            }
-
-            TextEdit {
-              Layout.fillWidth: true
-              Layout.minimumWidth: 0
-              textFormat: TextEdit.RichText
-              text: root.diffHtml.originalHtml
-              readOnly: true
-              selectByMouse: true
-              wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.85)
-              selectionColor: root.accent
-              selectedTextColor: Color.menu.background
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
+        HistoryBlock {
+          id: polishedBlock
+          title: "POLISHED"
+          htmlText: root.diffHtml.refinedHtml
+          accentTone: true
+          focused: root.paneFocused && root.focusedBlock === 1
+          expanded: root.polishedExpanded
+          copied: root.copiedId === (root.itemId + ":out")
+          onActivated: {
+            root.focusedBlock = 1
+            root.blockClicked(1)
+          }
+          onCopyRequested: root.copyResult()
+          onToggleExpandRequested: {
+            root.polishedExpanded = !root.polishedExpanded
+            Qt.callLater(root.ensureFocusedVisible)
           }
         }
       }
@@ -254,27 +453,6 @@ Item {
       visible: !!root.item
       Layout.fillWidth: true
       spacing: Style.space(6)
-
-      Ui.Button {
-        text: root.copiedId === (root.itemId + ":out") ? "Copied!" : "Copy Result"
-        bordered: true
-        selected: true
-        foreground: root.fg
-        accent: root.accent
-        fontFamily: root.fontFamily
-        fontSize: Style.font.bodySmall
-        onClicked: root.copyResult()
-      }
-
-      Ui.Button {
-        text: root.copiedId === (root.itemId + ":in") ? "Copied!" : "Copy Input"
-        bordered: true
-        foreground: root.fg
-        accent: root.accent
-        fontFamily: root.fontFamily
-        fontSize: Style.font.bodySmall
-        onClicked: root.copyInput()
-      }
 
       Item { Layout.fillWidth: true }
 
