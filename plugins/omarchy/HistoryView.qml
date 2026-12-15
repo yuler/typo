@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Ui as Ui
 
-// Detail pane lives in HistoryDetailPane.qml; diff helper lives in TextDiff.js.
+// List pane lives in HistoryListPane.qml; detail pane in HistoryDetailPane.qml; skeleton in HistorySkeleton.qml.
 Item {
   id: root
 
@@ -18,9 +18,8 @@ Item {
   property string selectedId: ""
   property bool detailFocused: false
   property bool showShortcutHints: true
-  property real _pendingRestoreY: -1
 
-  readonly property bool isTextInputFocused: filterField.activeFocus
+  readonly property bool isTextInputFocused: listPane.isTextInputFocused
   readonly property bool isConfirmingDelete: detailPane.confirming
   readonly property bool focusedBlockCollapsible: detailPane.focusedBlockCollapsible
   readonly property bool focusedBlockExpanded: detailPane.focusedBlockExpanded
@@ -87,7 +86,6 @@ Item {
   function maybeLoadMore() {
     if (!root.backend || !root.backend.authStatus.logged_in) return
     if (root.backend.historyLoading || root.backend.historyNextPage <= 0) return
-    root._pendingRestoreY = historyList.contentY
     root.backend.loadHistory(root.backend.historyNextPage, true)
   }
 
@@ -97,10 +95,7 @@ Item {
     var cur = root.selectedIndex >= 0 ? root.selectedIndex : 0
     var next = Math.max(0, Math.min(list.length - 1, cur + delta))
     root.selectedId = String(list[next].id || "")
-    historyList.positionViewAtIndex(next, ListView.Contain)
-    if (root._pendingRestoreY >= 0) {
-      root._pendingRestoreY = historyList.contentY
-    }
+    listPane.positionAtIndex(next)
     if (delta > 0 && next >= list.length - 3) {
       maybeLoadMore()
     }
@@ -109,8 +104,7 @@ Item {
   function focusSearch() {
     if (!root.backend || !root.backend.authStatus.logged_in) return false
     root.detailFocused = false
-    filterField.forceActiveFocus()
-    filterField.selectAll()
+    listPane.focusSearch()
     return true
   }
 
@@ -120,19 +114,7 @@ Item {
       root.detailFocused = false
       return true
     }
-    if (filterField.activeFocus) {
-      if (filterField.text.length > 0) {
-        filterField.text = ""
-      } else {
-        filterField.focus = false
-      }
-      return true
-    }
-    if (filterField.text.length > 0) {
-      filterField.text = ""
-      return true
-    }
-    return false
+    return listPane.handleEscape()
   }
 
   function handleKey(event, inTextInput) {
@@ -242,24 +224,6 @@ Item {
       return true
     }
     return false
-  }
-
-  function formatShortTime(iso) {
-    if (!iso) return ""
-    var d = new Date(iso)
-    if (isNaN(d.getTime())) return String(iso)
-    function pad(n) { return n < 10 ? "0" + n : String(n) }
-    var now = new Date()
-    var sameDay = d.getFullYear() === now.getFullYear()
-      && d.getMonth() === now.getMonth()
-      && d.getDate() === now.getDate()
-    if (sameDay) return pad(d.getHours()) + ":" + pad(d.getMinutes())
-    return pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
-  }
-
-  function singleLineSummary(item) {
-    var raw = String((item && (item.output || item.input)) || "")
-    return raw.replace(/\s+/g, " ").trim()
   }
 
   ColumnLayout {
@@ -391,187 +355,31 @@ Item {
         Math.min(Style.space(380), Math.round(width * 0.38))
       )
 
-      // LEFT PANE: Search + compact history list
-      ColumnLayout {
+      // LEFT PANE
+      HistoryListPane {
+        id: listPane
         Layout.fillWidth: false
         Layout.preferredWidth: splitRow.leftPaneWidth
         Layout.minimumWidth: splitRow.leftPaneWidth
         Layout.maximumWidth: splitRow.leftPaneWidth
         Layout.fillHeight: true
-        spacing: Style.space(8)
-        clip: true
-
-        Ui.TextField {
-          id: filterField
-          Layout.fillWidth: true
-          foreground: root.fg
-          accent: root.accent
-          font.family: root.fontFamily
-          placeholderText: root.showShortcutHints ? "Filter history... (/)" : "Filter history..."
-          onTextChanged: root.searchQuery = text
-          Keys.onUpPressed: root.moveSelection(-1)
-          Keys.onDownPressed: root.moveSelection(1)
-          Keys.onReturnPressed: detailPane.copyResult()
-          Keys.onEnterPressed: detailPane.copyResult()
+        backend: root.backend
+        items: root.filteredItems
+        selectedId: root.selectedId
+        selectedIndex: root.selectedIndex
+        detailFocused: root.detailFocused
+        showShortcutHints: root.showShortcutHints
+        fg: root.fg
+        accent: root.accent
+        fontFamily: root.fontFamily
+        onSearchQueryChanged: function(query) { root.searchQuery = query }
+        onItemSelected: function(itemId) {
+          root.detailFocused = false
+          root.selectedId = itemId
         }
-
-        Item {
-          visible: root.filteredItems.length === 0
-          Layout.fillWidth: true
-          Layout.fillHeight: true
-
-          Text {
-            anchors.centerIn: parent
-            text: "No matching records"
-            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.55)
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-          }
-        }
-
-        ListView {
-          id: historyList
-          visible: root.filteredItems.length > 0
-          Layout.fillWidth: true
-          Layout.fillHeight: true
-          clip: true
-          spacing: Style.space(4)
-          boundsBehavior: Flickable.StopAtBounds
-          model: root.filteredItems
-
-          onModelChanged: {
-            if (root._pendingRestoreY >= 0) {
-              var targetY = root._pendingRestoreY
-              root._pendingRestoreY = -1
-              var maxY = Math.max(0, contentHeight - height)
-              contentY = Math.min(maxY, targetY)
-              Qt.callLater(function() {
-                var settledMax = Math.max(0, historyList.contentHeight - historyList.height)
-                historyList.contentY = Math.min(settledMax, targetY)
-              })
-            }
-          }
-          onContentYChanged: {
-            if (root._pendingRestoreY >= 0 && contentY > 0) {
-              root._pendingRestoreY = contentY
-              return
-            }
-            if (root._pendingRestoreY < 0 && contentHeight > height && contentY + height >= contentHeight - Style.space(80)) {
-              root.maybeLoadMore()
-            }
-          }
-          onAtYEndChanged: {
-            if (root._pendingRestoreY < 0 && atYEnd && contentHeight > height) {
-              root.maybeLoadMore()
-            }
-          }
-
-          delegate: Rectangle {
-            id: listRow
-            required property var modelData
-            required property int index
-            readonly property string itemId: String(modelData.id || "")
-            readonly property bool selected: index === root.selectedIndex
-
-            width: historyList.width
-            height: rowCol.implicitHeight + Style.space(14)
-            radius: Math.max(2, Style.cornerRadius)
-            color: selected
-              ? (root.detailFocused ? Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.08) : Style.selectionFillFor(root.fg, root.accent))
-              : (rowMouse.containsMouse ? Style.hoverFillFor(root.fg, root.accent) : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.03))
-            border.width: 1
-            border.color: selected
-              ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, root.detailFocused ? 0.3 : 0.55)
-              : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.1)
-
-            ColumnLayout {
-              id: rowCol
-              anchors.left: parent.left
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              anchors.leftMargin: Style.space(8)
-              anchors.rightMargin: Style.space(8)
-              spacing: Style.space(4)
-
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.space(6)
-
-                Rectangle {
-                  radius: Math.max(2, Style.cornerRadius)
-                  color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
-                  implicitWidth: rowKeyLabel.implicitWidth + Style.space(8)
-                  implicitHeight: rowKeyLabel.implicitHeight + Style.space(2)
-
-                  Text {
-                    id: rowKeyLabel
-                    anchors.centerIn: parent
-                    text: String(listRow.modelData.prompt_key || "/default")
-                    color: root.accent
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.bodySmall - 1
-                    font.bold: true
-                  }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                  text: root.formatShortTime(listRow.modelData.created_at)
-                  color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.5)
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall - 1
-                }
-              }
-
-              Text {
-                Layout.fillWidth: true
-                text: root.singleLineSummary(listRow.modelData)
-                color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, listRow.selected ? 0.95 : 0.78)
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-              }
-            }
-
-            MouseArea {
-              id: rowMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: {
-                root.detailFocused = false
-                root.selectedId = listRow.itemId
-              }
-            }
-          }
-        }
-
-        // Constant-height pagination strip while more pages exist (avoids list resize jitter)
-        RowLayout {
-          visible: root.filteredItems.length > 0 && root.backend.historyNextPage > 0
-          Layout.fillWidth: true
-          spacing: Style.space(6)
-
-          Item { Layout.fillWidth: true }
-
-          Ui.Button {
-            text: root.backend.historyLoading
-              ? "Loading more..."
-              : ("Load More (" + root.backend.historyItems.length + "/" + root.backend.historyTotalCount + ")")
-            bordered: true
-            foreground: root.fg
-            accent: root.accent
-            fontFamily: root.fontFamily
-            fontSize: Style.font.bodySmall - 1
-            enabled: !root.backend.historyLoading
-            onClicked: root.maybeLoadMore()
-          }
-
-          Item { Layout.fillWidth: true }
-        }
+        onMoveRequested: function(delta) { root.moveSelection(delta) }
+        onCopyResultRequested: detailPane.copyResult()
+        onLoadMoreRequested: root.maybeLoadMore()
       }
 
       // Vertical divider
