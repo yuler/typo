@@ -253,8 +253,13 @@ jobs:
 
   desktop-macos:
     name: desktop-macos (SwiftUI)
-    needs: plan
-    if: needs.plan.outputs.skip == 'false' && needs.plan.outputs.run_macos == 'true'
+    needs: [plan, cli]
+    if: |
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.plan.outputs.skip == 'false' &&
+      needs.plan.outputs.run_macos == 'true' &&
+      (needs.cli.result == 'success' || needs.cli.result == 'skipped')
     runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && fromJSON('["self-hosted","macOS","ARM64","typo"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v6
@@ -339,12 +344,73 @@ jobs:
           echo "SIGN_KEYCHAIN=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
           echo "Using identity: $IDENTITY"
 
+      - name: Download built macOS CLI archives
+        if: needs.plan.outputs.run_cli == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: cli-macos
+          path: ${{ runner.temp }}/cli-macos
+
+      - name: Download latest released macOS CLI archives
+        if: needs.plan.outputs.run_cli != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          CLI_DIR="$RUNNER_TEMP/cli-macos"
+          rm -rf "$CLI_DIR"
+          mkdir -p "$CLI_DIR"
+          PREV_TAG="$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName)"
+          if [[ -z "$PREV_TAG" ]]; then
+            echo "error: no previous GitHub release found to source macOS CLI binaries" >&2
+            exit 1
+          fi
+          echo "Downloading macOS CLI archives from ${PREV_TAG}..."
+          gh release download "$PREV_TAG" \
+            --repo "${{ github.repository }}" \
+            --dir "$CLI_DIR" \
+            --clobber \
+            -p "typo-cli-aarch64-apple-darwin.tar.gz" \
+            -p "typo-cli-aarch64-apple-darwin.tar.gz.sha256" \
+            -p "typo-cli-x86_64-apple-darwin.tar.gz" \
+            -p "typo-cli-x86_64-apple-darwin.tar.gz.sha256"
+
+      - name: Prepare universal typo CLI binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          CLI_DIR="$RUNNER_TEMP/cli-macos"
+          STAGE="$RUNNER_TEMP/cli-universal"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/arm64" "$STAGE/x86_64"
+
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            archive="typo-cli-${target}.tar.gz"
+            if [[ ! -f "$CLI_DIR/$archive" ]]; then
+              echo "error: missing $CLI_DIR/$archive" >&2
+              exit 1
+            fi
+            if [[ -f "$CLI_DIR/${archive}.sha256" ]]; then
+              (cd "$CLI_DIR" && shasum -a 256 -c "${archive}.sha256")
+            fi
+          done
+
+          tar -xzf "$CLI_DIR/typo-cli-aarch64-apple-darwin.tar.gz" -C "$STAGE/arm64"
+          tar -xzf "$CLI_DIR/typo-cli-x86_64-apple-darwin.tar.gz" -C "$STAGE/x86_64"
+          lipo -create "$STAGE/arm64/typo" "$STAGE/x86_64/typo" -output "$STAGE/typo"
+          chmod 755 "$STAGE/typo"
+          lipo -info "$STAGE/typo"
+          "$STAGE/typo" --version
+          echo "CLI_BINARY=$STAGE/typo" >> "$GITHUB_ENV"
+
       - name: Package signed + notarized DMG
         env:
           VERSION: ${{ needs.plan.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           NOTARIZE: '1'
+          REQUIRE_CLI: '1'
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}

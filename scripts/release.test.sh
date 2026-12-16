@@ -70,6 +70,20 @@ pass
 
 git tag -a v1.1.0 -m "Release v1.1.0"
 
+# 1b2. Pure CLI change also triggers desktop-macos (since Typo.app bundles the CLI)
+echo "rs2" > cli/update.rs
+git add . && git commit -qm "fix(cli): refine prompt sync"
+plan="$(run_plan env EVENT_NAME=push)"
+assert_kv "$plan" skip false
+assert_kv "$plan" run_cli true
+assert_kv "$plan" run_macos true
+assert_kv "$plan" run_linux false
+assert_kv "$plan" run_windows false
+assert_kv "$plan" scopes "cli, desktop-macos"
+pass
+
+git tag -a v1.1.1 -m "Release v1.1.1"
+
 # 1c. Pure Linux change
 echo "cpp" > desktop/linux/main.cpp
 git add . && git commit -qm "fix(linux): tray icon"
@@ -82,7 +96,7 @@ assert_kv "$plan" run_windows false
 assert_kv "$plan" scopes "desktop-linux"
 pass
 
-git tag -a v1.1.1 -m "Release v1.1.1"
+git tag -a v1.1.2 -m "Release v1.1.2"
 
 # 1d. Windows change via shared packages/ui
 echo "ts" > packages/ui/button.ts
@@ -96,7 +110,7 @@ assert_kv "$plan" run_windows true
 assert_kv "$plan" scopes "desktop-windows"
 pass
 
-git tag -a v1.1.2 -m "Release v1.1.2"
+git tag -a v1.1.3 -m "Release v1.1.3"
 
 # 1e. Workflow / release script / web / packages/releases changes do not auto-release
 echo "yml" > .github/workflows/release.yml

@@ -93,7 +93,7 @@ struct CliEngineTests {
     ])
     let engine = CliEngine(runner: runner)
     do {
-      _ = try await engine.resolve(customPath: "/usr/bin/true")
+      _ = try await engine.resolve(customPath: "/usr/bin/true", bundledURL: nil)
       Issue.record("expected missing CLI")
     }
     catch let error as CliError {
@@ -143,5 +143,28 @@ struct CliEngineTests {
       .extracting,
       .done(version: "1.5.0", path: "/tmp/typo"),
     ])
+  }
+
+  @Test func resolvePrefersBundledCLIOverExternalCandidates() async throws {
+    let bundled = URL(fileURLWithPath: "/usr/bin/true")
+    let runner = FakeRunner(results: [
+      ProcessResult(exitCode: 0, stdout: Data(#"{"dir":"/tmp/typo"}"#.utf8), stderr: Data()),
+    ])
+    let engine = CliEngine(runner: runner)
+    let resolved = try await engine.resolve(customPath: nil, bundledURL: bundled, forceRecheck: true)
+    #expect(resolved == bundled)
+    #expect(engine.isUsingBundledCLI == true)
+  }
+
+  @Test func resolvePrefersCustomPathOverBundledCLI() async throws {
+    let custom = "/usr/bin/true"
+    let bundled = URL(fileURLWithPath: "/usr/bin/false")
+    let runner = FakeRunner(results: [
+      ProcessResult(exitCode: 0, stdout: Data(#"{"dir":"/tmp/typo"}"#.utf8), stderr: Data()),
+    ])
+    let engine = CliEngine(runner: runner)
+    let resolved = try await engine.resolve(customPath: custom, bundledURL: bundled, forceRecheck: true)
+    #expect(resolved.path == custom)
+    #expect(engine.isUsingBundledCLI == false)
   }
 }

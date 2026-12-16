@@ -10,6 +10,8 @@
 #   APPLE_API_KEY_ID / APPLE_API_ISSUER_ID / APPLE_API_KEY_P8
 #   SPARKLE_PUBLIC_ED_KEY     Sparkle EdDSA public key embedded in Info.plist (optional)
 #   SPARKLE_EDDSA_PRIVATE_KEY Sparkle EdDSA private key for signing the DMG (optional)
+#   CLI_BINARY       Path to universal `typo` CLI binary to bundle into Typo.app/Contents/MacOS/typo (optional)
+#   REQUIRE_CLI      If "1", abort when CLI_BINARY is unset (used by release CI)
 #   DIST_DIR         Output directory (default: desktop/macos/dist)
 set -euo pipefail
 
@@ -79,6 +81,20 @@ if [[ ! -d "$APP_PATH" ]]; then
   exit 1
 fi
 
+BUNDLED_CLI="$APP_PATH/Contents/MacOS/typo"
+if [[ -n "${CLI_BINARY:-}" ]]; then
+  if [[ ! -x "$CLI_BINARY" ]]; then
+    echo "CLI_BINARY is not an executable file: $CLI_BINARY" >&2
+    exit 1
+  fi
+  echo "==> Embed typo CLI ($CLI_BINARY) into Typo.app/Contents/MacOS/typo"
+  cp "$CLI_BINARY" "$BUNDLED_CLI"
+  chmod 755 "$BUNDLED_CLI"
+elif [[ "${REQUIRE_CLI:-0}" == "1" ]]; then
+  echo "error: CLI_BINARY is required when REQUIRE_CLI=1" >&2
+  exit 1
+fi
+
 ENTITLEMENTS="$root/Typo/Typo.entitlements"
 if [[ ! -f "$ENTITLEMENTS" ]]; then
   # XcodeGen may emit entitlements next to the project; fall back to generated path.
@@ -87,20 +103,29 @@ fi
 
 if [[ "$SIGN_IDENTITY" != "-" ]]; then
   echo "==> Codesign Typo.app with $SIGN_IDENTITY"
-  codesign_args=(
-    --force --deep --options runtime --timestamp
+  codesign_common=(
+    --force --options runtime --timestamp
     --sign "$SIGN_IDENTITY"
   )
   if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
-    codesign_args+=(--keychain "$SIGN_KEYCHAIN")
+    codesign_common+=(--keychain "$SIGN_KEYCHAIN")
   fi
+  if [[ -x "$BUNDLED_CLI" ]]; then
+    codesign "${codesign_common[@]}" "$BUNDLED_CLI"
+  fi
+  codesign_args=("${codesign_common[@]}" --deep)
   if [[ -f "$ENTITLEMENTS" ]]; then
     codesign_args+=(--entitlements "$ENTITLEMENTS")
   fi
   codesign "${codesign_args[@]}" "$APP_PATH"
   codesign --verify --deep --strict --verbose=2 "$APP_PATH"
 else
-  echo "==> Ad-hoc signed archive (SIGN_IDENTITY=-); skipping Developer ID re-sign"
+  if [[ -x "$BUNDLED_CLI" ]]; then
+    echo "==> Ad-hoc re-signing Typo.app with embedded CLI (SIGN_IDENTITY=-)"
+    codesign --force --deep --sign - "$APP_PATH"
+  else
+    echo "==> Ad-hoc signed archive (SIGN_IDENTITY=-); skipping Developer ID re-sign"
+  fi
 fi
 
 echo "==> Create $DMG_NAME"

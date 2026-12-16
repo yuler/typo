@@ -189,6 +189,8 @@ while IFS= read -r file; do
   case "$file" in
     cli/*)
       RUN_CLI=true
+      # macOS bundles the typo CLI inside Typo.app, so CLI changes also cut a macOS release.
+      RUN_MACOS=true
       ;;
     desktop/macos/*|scripts/generate-macos-appcast.mjs)
       RUN_MACOS=true

@@ -123,6 +123,7 @@ final class AppModel {
       let version = await cli.cliVersion()
       preferences.cliPath = url.path
       preferences.cliVersion = version
+      preferences.cliIsBundled = cli.isUsingBundledCLI
       preferences.cliAvailable = true
       preferences.cliError = nil
 
@@ -135,6 +136,7 @@ final class AppModel {
     catch {
       preferences.cliPath = ""
       preferences.cliVersion = nil
+      preferences.cliIsBundled = false
       preferences.cliAvailable = false
       preferences.cliError = ErrorText.describe(error)
       Log.error("CLI probe failed: \(error)")
