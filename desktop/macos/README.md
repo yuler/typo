@@ -5,11 +5,11 @@ Menu bar UI shell over the **`typo` CLI engine**. Select text in any app, press 
 - **⇧⌘X** → `typo refine --selection --paste --json`
 - **⇧⌘/** opens Quick Pick next to the selection; refine runs without paste, preview in the overlay, then `typo paste` on accept.
 
-Requires macOS 14+, the **typo CLI** on `PATH` (or a custom path in Settings), and Accessibility for the CLI binary (selection/paste) plus this app (Quick Pick anchor only).
+Requires macOS 14+ and Accessibility permission. Release builds bundle a universal **`typo` CLI** binary inside `Typo.app/Contents/MacOS/typo` (and still support a custom CLI path in Settings or an external `typo` on `PATH` for local development).
 
-## Install the CLI
+## Bundled CLI
 
-Primary channel: [GitHub Releases](https://github.com/yuler/typo/releases) (`typo-cli-*-apple-darwin*.tar.gz`). Put `typo` on your `PATH` (e.g. `~/.local/bin`), then use **Recheck CLI** in the menu bar / Settings. The app does not bundle the CLI.
+Release packages embed the universal `typo` CLI inside `Typo.app` so the app works out of the box and updates atomically with Sparkle. For standalone terminal use, install the CLI separately from [GitHub Releases](https://github.com/yuler/typo/releases) (`typo-cli-*-apple-darwin*.tar.gz`); both share `~/.config/typo`.
 
 ## Layout
 

@@ -105,13 +105,15 @@ final class Preferences {
   /// Last successful CLI probe (not persisted).
   var cliPath = ""
   var cliAvailable = false
+  var cliIsBundled = false
   var cliVersion: SemanticVersion?
   var cliError: String?
 
-  /// True when an installed CLI is older than this app or has a different major version.
-  /// Dev builds (`0.0.0`) skip the warning.
+  /// True when an external CLI is older than this app or has a different major version.
+  /// Bundled CLIs update atomically with the app via Sparkle; dev builds (`0.0.0`) skip the warning.
   var cliNeedsUpdate: Bool {
     guard cliAvailable,
+          !cliIsBundled,
           let appVersion = SemanticVersion(AppEnvironment.version),
           appVersion != SemanticVersion(0, 0, 0),
           let installed = cliVersion else { return false }

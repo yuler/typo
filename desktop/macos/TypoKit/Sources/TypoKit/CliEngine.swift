@@ -5,6 +5,7 @@ public final class CliEngine: @unchecked Sendable {
   public let runner: any ProcessRunning
   private let lock = NSLock()
   private var storedExecutableURL: URL?
+  private var storedIsUsingBundledCLI = false
 
   public init(
     runner: any ProcessRunning = FoundationProcessRunner(),
@@ -19,24 +20,54 @@ public final class CliEngine: @unchecked Sendable {
     set { lock.withLock { storedExecutableURL = newValue } }
   }
 
-  /// Probe PATH and common install locations; succeeds when `config path --json` contains `"dir"`.
-  public func resolve(customPath: String? = nil, forceRecheck: Bool = false) async throws -> URL {
+  /// True when the active executable was resolved from the app bundle's auxiliary `typo` binary.
+  public var isUsingBundledCLI: Bool {
+    lock.withLock { storedIsUsingBundledCLI }
+  }
+
+  public static func defaultBundledURL() -> URL? {
+    Bundle.main.url(forAuxiliaryExecutable: "typo")
+  }
+
+  /// Probe custom path, bundled CLI, then PATH and common install locations;
+  /// succeeds when `config path --json` contains `"dir"`.
+  public func resolve(
+    customPath: String? = nil,
+    bundledURL: URL? = CliEngine.defaultBundledURL(),
+    forceRecheck: Bool = false
+  ) async throws -> URL {
     if forceRecheck {
-      executableURL = nil
+      lock.withLock {
+        storedExecutableURL = nil
+        storedIsUsingBundledCLI = false
+      }
     }
     if let customPath, !customPath.isEmpty {
       let url = URL(fileURLWithPath: customPath)
       if try await probe(url) {
-        executableURL = url
+        lock.withLock {
+          storedExecutableURL = url
+          storedIsUsingBundledCLI = false
+        }
         return url
       }
     }
     if let current = executableURL, try await probe(current) {
       return current
     }
+    if let bundledURL, try await probe(bundledURL) {
+      lock.withLock {
+        storedExecutableURL = bundledURL
+        storedIsUsingBundledCLI = true
+      }
+      return bundledURL
+    }
     for candidate in Self.candidateURLs() {
       if try await probe(candidate) {
-        executableURL = candidate
+        lock.withLock {
+          storedExecutableURL = candidate
+          storedIsUsingBundledCLI = false
+        }
         return candidate
       }
     }
