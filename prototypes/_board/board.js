@@ -14,6 +14,114 @@
   const VIEW_KEY = `layout-board-view:${location.pathname}`
   const INLINE_KEY = `layout-board-inline:${location.pathname}`
 
+  // Inject the canvas shell DOM (toolbar, help, nav, toast, canvas) when index.html omits it.
+  // Keeps per-board index.html thin while remaining compatible with legacy full-shell HTML files.
+  if (!document.getElementById('canvas')) {
+    const shell = document.createElement('template')
+    shell.innerHTML = `
+  <div class="toolbar" id="toolbar" aria-label="Canvas tools">
+    <button class="icon" data-act="out" title="Zoom out (-)" aria-label="Zoom out">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+    </button>
+    <span class="zoom-label" id="zoom-label">100%</span>
+    <button class="icon" data-act="in" title="Zoom in (+)" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+    </button>
+    <span class="page-label" id="page-label" hidden></span>
+    <i class="tb-sep"></i>
+    <button class="icon" data-act="fit" title="Fit to screen (F)" aria-label="Fit to screen">
+      <svg viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20" /><polyline points="20 10 14 10 14 4" /><line x1="14" x2="21" y1="10" y2="3" /><line x1="3" x2="10" y1="21" y2="14" /></svg>
+    </button>
+    <button class="icon" data-act="actual" title="Actual size 100% (0)" aria-label="Actual size">
+      <svg viewBox="0 0 24 24"><path d="M4 9l2.5-2V17" /><path d="M12 10h.01" /><path d="M12 14h.01" /><path d="M17.5 9 20 7v10" /></svg>
+    </button>
+    <i class="tb-sep"></i>
+    <button class="icon" data-act="nav" id="nav-btn" title="Navigate pages & pins" aria-label="Navigate pages and pins" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
+    </button>
+    <button class="icon" data-act="inline" id="inline-btn" title="Notes: pins · click to show note text inline (N)" aria-label="Toggle inline notes" aria-pressed="false">
+      <svg class="i-show" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 9h8" /><path d="M8 13h5" /></svg>
+      <svg class="i-hide" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 9h8" /><path d="M8 13h5" /><path d="m2 2 20 20" /></svg>
+    </button>
+    <button class="icon" data-act="mode" id="mode-btn" data-mode="light">
+      <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+      <svg class="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+    </button>
+    <button class="icon" data-act="help" title="Help (?)" aria-label="Help">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+    </button>
+  </div>
+
+  <div class="help" id="help" role="dialog" aria-label="Controls" hidden>
+    <div class="help-touch">
+      <h2><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg>Touch</h2>
+      <dl>
+        <dt><svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3" /><path d="M9 5l3-3 3 3" /><path d="M15 19l-3 3-3-3" /><path d="M19 9l3 3-3 3" /><path d="M2 12h20" /><path d="M12 2v20" /></svg>Drag</dt><dd>Pan</dd>
+        <dt><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /><path d="M11 8v6" /><path d="M8 11h6" /></svg>Pinch</dt><dd>Zoom</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="M14 4.1 12 6" /><path d="m5.1 8-2.9-.8" /><path d="m6 12-1.9 2" /><path d="M7.2 2.2 8 5.1" /><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z" /></svg>Tap a numbered pin</dt><dd>Show note · click again to copy</dd>
+        <dt><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>Nav button</dt><dd>Jump between pages &amp; pins</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 9h8" /><path d="M8 13h5" /></svg>Notes button</dt><dd>Notes: pins / inline text</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="M14 4.1 12 6" /><path d="m5.1 8-2.9-.8" /><path d="m6 12-1.9 2" /><path d="M7.2 2.2 8 5.1" /><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z" /></svg>Tap empty canvas</dt><dd>Close</dd>
+      </dl>
+    </div>
+    <div class="help-desk">
+      <h2><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7" /><path d="M12 6v4" /></svg>Mouse</h2>
+      <dl>
+        <dt><svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3" /><path d="M9 5l3-3 3 3" /><path d="M15 19l-3 3-3-3" /><path d="M19 9l3 3-3 3" /><path d="M2 12h20" /><path d="M12 2v20" /></svg>Drag</dt><dd>Pan</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg><kbd>Space</kbd> + drag</dt><dd>Pan anywhere</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></svg>Wheel</dt><dd>Scroll</dd>
+        <dt><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /><path d="M11 8v6" /><path d="M8 11h6" /></svg><kbd data-mod>⌘</kbd> + wheel · pinch</dt><dd>Zoom</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1" /><path d="M7 22h1a4 4 0 0 0 4-4v-1" /><path d="M7 2h1a4 4 0 0 1 4 4v1" /></svg>Drag on text</dt><dd>Select (headings, notes, code)</dd>
+        <dt><svg viewBox="0 0 24 24"><path d="M14 4.1 12 6" /><path d="m5.1 8-2.9-.8" /><path d="m6 12-1.9 2" /><path d="M7.2 2.2 8 5.1" /><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z" /></svg>Click a numbered pin</dt><dd>Show note · click again to copy</dd>
+      </dl>
+      <h2><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M6 8h.01" /><path d="M10 8h.01" /><path d="M14 8h.01" /><path d="M18 8h.01" /><path d="M8 12h.01" /><path d="M12 12h.01" /><path d="M16 12h.01" /><path d="M7 16h10" /></svg>Keys</h2>
+      <dl>
+        <dt><kbd>↑</kbd><kbd>↓</kbd> <kbd>←</kbd><kbd>→</kbd></dt><dd>Jump between pages</dd>
+        <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Go to page # (e.g. 10)</dd>
+        <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Zoom in / out</dd>
+        <dt><kbd>F</kbd></dt><dd>Fit to screen</dd>
+        <dt><kbd>0</kbd></dt><dd>Actual size (100%)</dd>
+        <dt><kbd>N</kbd></dt><dd>Notes: pins / inline text</dd>
+        <dt><kbd>T</kbd></dt><dd>Light / dark</dd>
+        <dt><kbd>?</kbd></dt><dd>Show this help</dd>
+        <dt><kbd>Tab</kbd> <kbd>[</kbd> <kbd>]</kbd></dt><dd>Next / prev pin (current page)</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close / clear page focus</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="nav-pages" id="nav-pages" role="menu" aria-label="Pages" hidden></div>
+
+  <div class="nav-bar" id="nav-bar" role="region" aria-label="Page and pin navigation" hidden>
+    <div class="nav-variants" id="nav-variants" hidden></div>
+    <div class="nav-row">
+      <button class="icon" data-nav="prev-page" aria-label="Previous page">
+        <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+      </button>
+      <button class="nav-cur" id="nav-page-btn" data-nav="pages" aria-expanded="false">—</button>
+      <button class="icon" data-nav="next-page" aria-label="Next page">
+        <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+      </button>
+      <i class="tb-sep"></i>
+      <button class="icon" data-nav="prev-pin" aria-label="Previous pin">
+        <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+      </button>
+      <span class="nav-pin-label" id="nav-pin-label">#</span>
+      <button class="icon" data-nav="next-pin" aria-label="Next pin">
+        <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <main class="canvas" id="canvas">
+    <div class="board" id="board"></div>
+  </main>`
+    const firstScript = document.body.querySelector('script')
+    document.body.insertBefore(shell.content, firstScript)
+  }
+
   const canvasEl = document.getElementById('canvas')
   const boardEl = document.getElementById('board')
   const toolbarEl = document.getElementById('toolbar')
@@ -50,7 +158,10 @@
       return `<div class="bf bf-${preset}${cls}" data-bf="${preset}"><div class="bf-screen">${status}<div class="bf-body">${innerHtml}</div>${home}</div></div>`
     }
     if (preset === 'watch') {
-      return `<div class="bf bf-watch${cls}" data-bf="watch"><span class="bf-crown" aria-hidden="true"></span><div class="bf-screen"><div class="bf-body">${innerHtml}</div></div></div>`
+      const status = showChrome
+        ? '<div class="bf-watch-status" aria-hidden="true"><span>9:41</span></div>'
+        : ''
+      return `<div class="bf bf-watch${cls}" data-bf="watch"><span class="bf-crown" aria-hidden="true"></span><div class="bf-screen">${status}<div class="bf-body">${innerHtml}</div></div></div>`
     }
     const dots = '<span class="bf-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
     const bar = preset === 'browser'
@@ -165,6 +276,27 @@
       el.tabIndex = 0
       el.setAttribute('role', 'button')
       el.setAttribute('aria-label', `${el.textContent.trim()} ${el.dataset.note}`)
+    })
+    liftPins()
+  }
+
+  // Lift collapsed pins out of device frames (.bf-body / .bf-screen have overflow:hidden
+  // and rounded bezels that would otherwise clip edge-placed pins) into their host .cell.
+  function liftPins() {
+    boardEl.querySelectorAll('.bf [data-note]').forEach((pin) => {
+      const host = pin.closest('.cell')
+      if (!host)
+        return
+      const hr = host.getBoundingClientRect()
+      const pr = pin.getBoundingClientRect()
+      const scale = hr.width / host.offsetWidth || 1
+      const left = (pr.left - hr.left) / scale
+      const top = (pr.top - hr.top) / scale
+      pin.style.left = `${left}px`
+      pin.style.top = `${top}px`
+      pin.style.right = 'auto'
+      pin.style.bottom = 'auto'
+      host.appendChild(pin)
     })
   }
 
