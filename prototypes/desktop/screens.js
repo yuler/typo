@@ -1,6 +1,6 @@
 // Screen renderers for the desktop layout board.
 // window.ROWS = screens (board rows); window.VARIANTS = platforms (board columns).
-// Each variant has `plat` (mac / linux / win): board.js tags its cells with `plat-<plat>` so
+// Each variant has `cls` (`plat-mac` / `plat-linux` / `plat-win`): board.js tags its cells so
 // style.css can give each column its native neutrals, fonts and radii (the accent is Apple blue everywhere).
 // Everything is a placeholder: blocks name the slot, grey bars stand in for text.
 (function () {
@@ -93,7 +93,7 @@
   const macPrefs = (active, body) => macWin(680, 500, `<div class="tb-title">${active}</div>`, `<div class="col grow gap0">${macTabs(active)}${body}</div>`, 'prefs')
 
   const MacOS = {
-    plat: 'mac',
+    cls: 'plat-mac',
     name: 'macOS · Menu bar',
     concept: '没有「主窗口」。typo 住在菜单栏里：点图标弹出 popover 看状态和最近记录；历史是一个独立的阅读窗口；设置用标准的 macOS 设置窗口（顶部图标 tab）。',
     traits: ['日常只用快捷键 ⌘⇧X / ⌘⇧/，打开 App 的次数很少', '历史窗口以「对比阅读」为中心，下方是胶片式列表', '提示词和设置都在 Settings 窗口里，用原生表格和表单', '浮层：刘海处的状态胶囊 + 直接在原文下方预览结果'],
@@ -186,7 +186,7 @@
   const lRow = (label, desc, control) => `<div class="form-row">${B(label, desc, 'plain grow')}${control}</div>`
 
   const Linux = {
-    plat: 'linux',
+    cls: 'plat-linux',
     name: 'Linux · Keyboard-first',
     concept: '键盘优先、跟随系统主题、适配平铺 WM。日常只用两个快捷键，在原 App 里选中文字直接按，焦点不离开原窗口；typo 窗口只用来看历史和改配置，是一个带 tab 的普通窗口，平铺时没有标题栏。以 Omarchy (Hyprland) 为参考桌面，GNOME / KDE 下同样成立。',
     traits: ['选区在任何 UI 出现前抓取：快捷键由 compositor 绑定，焦点留在原 App', 'Quick pick 顺序：抓选区 + 记住窗口 → 弹面板 → 切回原窗口 → 粘贴', '主窗口 = Home / History / Prompts / Settings 四个 tab，数字键切换', '状态：Omarchy 下进 omarchy-shell 状态栏模块，其他桌面用系统通知', '配色、字体、圆角都跟随系统 / Omarchy 主题'],
@@ -357,7 +357,7 @@
   }
 
   const Windows = {
-    plat: 'win',
+    cls: 'plat-win',
     name: 'Windows 11 · Fluent',
     concept: '遵循 Windows 11 / WinUI 3：托盘图标 + 弹出面板 (flyout)，Mica 材质；历史用 list-details；设置照搬「设置」App 的结构：左侧导航 + 设置卡片。快捷键用 Ctrl，而不是 ⌘。',
     traits: ['托盘 flyout 从任务栏右下角弹出，类似快速设置', '标题栏内嵌搜索框，右侧是标准的最小化 / 最大化 / 关闭', '设置卡片：图标 + 标题 + 说明 + 右侧控件，可展开', '状态用光标旁的小胶囊 + toast 通知；quick pick 像 PowerToys Command Palette'],
