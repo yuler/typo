@@ -10,7 +10,7 @@
 #   APPLE_API_KEY_ID / APPLE_API_ISSUER_ID / APPLE_API_KEY_P8
 #   SPARKLE_PUBLIC_ED_KEY     Sparkle EdDSA public key embedded in Info.plist (optional)
 #   SPARKLE_EDDSA_PRIVATE_KEY Sparkle EdDSA private key for signing the DMG (optional)
-#   CLI_BINARY       Path to universal `typo` CLI binary to bundle into Typo.app/Contents/MacOS/typo (optional)
+#   CLI_BINARY       Path to universal `typo` CLI binary to bundle into Typo.app/Contents/Helpers/typo (optional)
 #   REQUIRE_CLI      If "1", abort when CLI_BINARY is unset (used by release CI)
 #   DIST_DIR         Output directory (default: desktop/macos/dist)
 set -euo pipefail
@@ -81,15 +81,32 @@ if [[ ! -d "$APP_PATH" ]]; then
   exit 1
 fi
 
-BUNDLED_CLI="$APP_PATH/Contents/MacOS/typo"
+# Contents/Helpers, not Contents/MacOS/typo: default APFS is case-insensitive,
+# so MacOS/typo would overwrite the GUI executable MacOS/Typo.
+GUI_BIN="$APP_PATH/Contents/MacOS/Typo"
+BUNDLED_CLI="$APP_PATH/Contents/Helpers/typo"
+if [[ ! -x "$GUI_BIN" ]]; then
+  echo "archive did not produce GUI executable at $GUI_BIN" >&2
+  exit 1
+fi
 if [[ -n "${CLI_BINARY:-}" ]]; then
   if [[ ! -x "$CLI_BINARY" ]]; then
     echo "CLI_BINARY is not an executable file: $CLI_BINARY" >&2
     exit 1
   fi
-  echo "==> Embed typo CLI ($CLI_BINARY) into Typo.app/Contents/MacOS/typo"
+  echo "==> Embed typo CLI ($CLI_BINARY) into Typo.app/Contents/Helpers/typo"
+  mkdir -p "$(dirname "$BUNDLED_CLI")"
   cp "$CLI_BINARY" "$BUNDLED_CLI"
   chmod 755 "$BUNDLED_CLI"
+  # grep without -q so strings is not SIGPIPE'd under pipefail.
+  if strings "$GUI_BIN" | grep -F "AI-powered text refinement CLI engine for typo" >/dev/null; then
+    echo "error: embedding the CLI overwrote Typo.app/Contents/MacOS/Typo" >&2
+    exit 1
+  fi
+  if ! "$BUNDLED_CLI" --version >/dev/null; then
+    echo "error: bundled CLI at $BUNDLED_CLI failed to run" >&2
+    exit 1
+  fi
 elif [[ "${REQUIRE_CLI:-0}" == "1" ]]; then
   echo "error: CLI_BINARY is required when REQUIRE_CLI=1" >&2
   exit 1
