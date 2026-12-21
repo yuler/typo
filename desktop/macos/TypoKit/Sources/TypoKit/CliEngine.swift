@@ -20,13 +20,21 @@ public final class CliEngine: @unchecked Sendable {
     set { lock.withLock { storedExecutableURL = newValue } }
   }
 
-  /// True when the active executable was resolved from the app bundle's auxiliary `typo` binary.
+  /// True when the active executable was resolved from `Typo.app/Contents/Helpers/typo`.
   public var isUsingBundledCLI: Bool {
     lock.withLock { storedIsUsingBundledCLI }
   }
 
+  /// Bundled CLI path. Lives under `Contents/Helpers` so it cannot collide with
+  /// `Contents/MacOS/Typo` on case-insensitive APFS volumes.
+  public static func bundledCLIURL(bundleURL: URL) -> URL {
+    bundleURL.appendingPathComponent("Contents/Helpers/typo")
+  }
+
   public static func defaultBundledURL() -> URL? {
-    Bundle.main.url(forAuxiliaryExecutable: "typo")
+    let url = bundledCLIURL(bundleURL: Bundle.main.bundleURL)
+    guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
+    return url
   }
 
   /// Probe custom path, bundled CLI, then PATH and common install locations;

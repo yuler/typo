@@ -145,6 +145,11 @@ struct CliEngineTests {
     ])
   }
 
+  @Test func bundledCLIURLUsesHelpersDirectory() {
+    let url = CliEngine.bundledCLIURL(bundleURL: URL(fileURLWithPath: "/Applications/Typo.app"))
+    #expect(url.path == "/Applications/Typo.app/Contents/Helpers/typo")
+  }
+
   @Test func resolvePrefersBundledCLIOverExternalCandidates() async throws {
     let bundled = URL(fileURLWithPath: "/usr/bin/true")
     let runner = FakeRunner(results: [
