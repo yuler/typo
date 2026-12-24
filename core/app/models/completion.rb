@@ -1,9 +1,12 @@
 class Completion < ApplicationRecord
+  PROVIDERS = %w[ typo deepseek bailian ollama custom ].freeze
+
   belongs_to :account, optional: true
   belongs_to :user, optional: true
 
   validates :input, presence: true
   validates :status, presence: true
+  validates :provider, inclusion: { in: PROVIDERS }
 
   scope :ordered, -> { order(created_at: :desc) }
 

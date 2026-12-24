@@ -10,7 +10,7 @@ Window {
     property string toastText
     readonly property var pages: [homePage, historyPage, promptsPage, settingsPage]
     readonly property var currentPage: pages[currentTab]
-    readonly property bool historyAvailable: settings.aiProvider === "typo" && auth.loggedIn
+    readonly property bool historyAvailable: auth.loggedIn
 
     function toast(message) {
         toastText = message

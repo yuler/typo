@@ -60,6 +60,47 @@ public struct HistoryPage: Decodable, Equatable, Sendable {
   }
 }
 
+public struct OllamaStatus: Decodable, Equatable, Sendable {
+  public var available: Bool
+  public var host: String
+
+  public init(available: Bool, host: String) {
+    self.available = available
+    self.host = host
+  }
+}
+
+public struct OllamaModel: Decodable, Equatable, Sendable, Identifiable {
+  public struct Details: Decodable, Equatable, Sendable {
+    public var parameterSize: String?
+
+    enum CodingKeys: String, CodingKey {
+      case parameterSize = "parameter_size"
+    }
+
+    public init(parameterSize: String? = nil) {
+      self.parameterSize = parameterSize
+    }
+  }
+
+  public var name: String
+  public var details: Details?
+
+  public var id: String { name }
+
+  public var displayName: String {
+    if let size = details?.parameterSize, !size.isEmpty {
+      return "\(name) (\(size))"
+    }
+    return name
+  }
+
+  public init(name: String, details: Details? = nil) {
+    self.name = name
+    self.details = details
+  }
+}
+
 public struct ConfigSnapshot: Decodable, Equatable, Sendable {
   public var autoselect: Bool
   public var copyResult: Bool
@@ -67,6 +108,15 @@ public struct ConfigSnapshot: Decodable, Equatable, Sendable {
   public var slashPrompts: [SlashPrompt]
   public var locale: String
   public var aiProvider: String
+  public var deepseekApiKey: String
+  public var deepseekModel: String
+  public var bailianApiKey: String
+  public var bailianModel: String
+  public var ollamaModel: String
+  public var customBaseUrl: String
+  public var customApiKey: String
+  public var customModel: String
+  public var syncHistory: Bool
 
   enum CodingKeys: String, CodingKey {
     case autoselect
@@ -75,6 +125,15 @@ public struct ConfigSnapshot: Decodable, Equatable, Sendable {
     case slashPrompts = "slash_prompts"
     case locale
     case aiProvider = "ai_provider"
+    case deepseekApiKey = "deepseek_api_key"
+    case deepseekModel = "deepseek_model"
+    case bailianApiKey = "bailian_api_key"
+    case bailianModel = "bailian_model"
+    case ollamaModel = "ollama_model"
+    case customBaseUrl = "custom_base_url"
+    case customApiKey = "custom_api_key"
+    case customModel = "custom_model"
+    case syncHistory = "sync_history"
   }
 
   public init(from decoder: Decoder) throws {
@@ -84,6 +143,15 @@ public struct ConfigSnapshot: Decodable, Equatable, Sendable {
     defaultPrompt = try c.decodeIfPresent(String.self, forKey: .defaultPrompt) ?? ""
     slashPrompts = try c.decodeIfPresent([SlashPrompt].self, forKey: .slashPrompts) ?? []
     locale = try c.decodeIfPresent(String.self, forKey: .locale) ?? "auto"
+    deepseekApiKey = try c.decodeIfPresent(String.self, forKey: .deepseekApiKey) ?? ""
+    deepseekModel = try c.decodeIfPresent(String.self, forKey: .deepseekModel) ?? ""
+    bailianApiKey = try c.decodeIfPresent(String.self, forKey: .bailianApiKey) ?? ""
+    bailianModel = try c.decodeIfPresent(String.self, forKey: .bailianModel) ?? ""
+    ollamaModel = try c.decodeIfPresent(String.self, forKey: .ollamaModel) ?? ""
+    customBaseUrl = try c.decodeIfPresent(String.self, forKey: .customBaseUrl) ?? ""
+    customApiKey = try c.decodeIfPresent(String.self, forKey: .customApiKey) ?? ""
+    customModel = try c.decodeIfPresent(String.self, forKey: .customModel) ?? ""
+    syncHistory = try c.decodeIfPresent(Bool.self, forKey: .syncHistory) ?? true
     if let provider = try c.decodeIfPresent(String.self, forKey: .aiProvider) {
       aiProvider = provider
     }

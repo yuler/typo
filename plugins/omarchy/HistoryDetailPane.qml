@@ -192,6 +192,21 @@ Item {
       + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
   }
 
+  function providerLabel(item) {
+    if (!item) return ""
+    var map = {
+      "typo": "Typo Cloud",
+      "deepseek": "DeepSeek",
+      "bailian": "Alibaba Bailian",
+      "ollama": "Ollama",
+      "custom": "Custom"
+    }
+    var provider = item.provider ? (map[item.provider] || String(item.provider)) : ""
+    var model = item.model ? String(item.model).trim() : ""
+    if (provider && model) return provider + " · " + model
+    return provider || model
+  }
+
   component HistoryBlock: Rectangle {
     id: block
 
@@ -420,6 +435,15 @@ Item {
       Text {
         text: root.item ? root.formatTime(root.item.created_at) : ""
         color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.65)
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+
+      Text {
+        readonly property string label: root.providerLabel(root.item)
+        visible: label.length > 0
+        text: "· " + label
+        color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.55)
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
       }

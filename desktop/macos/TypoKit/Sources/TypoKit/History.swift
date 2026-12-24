@@ -9,6 +9,8 @@ public struct HistoryEntry: Codable, Identifiable, Hashable, Sendable {
   public var prompt: String?
   /// The slash trigger used, or `/default`.
   public var promptKey: String
+  public var provider: String?
+  public var model: String?
   public var durationMs: Int?
   public var status: String
   public var createdAt: Date
@@ -19,6 +21,8 @@ public struct HistoryEntry: Codable, Identifiable, Hashable, Sendable {
     output: String?,
     prompt: String? = nil,
     promptKey: String = HistoryEntry.defaultKey,
+    provider: String? = nil,
+    model: String? = nil,
     durationMs: Int? = nil,
     status: String = "success",
     createdAt: Date = Date()
@@ -28,13 +32,15 @@ public struct HistoryEntry: Codable, Identifiable, Hashable, Sendable {
     self.output = output
     self.prompt = prompt
     self.promptKey = promptKey
+    self.provider = provider
+    self.model = model
     self.durationMs = durationMs
     self.status = status
     self.createdAt = createdAt
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, input, output, prompt, status
+    case id, input, output, prompt, provider, model, status
     case promptKey = "prompt_key"
     case durationMs = "duration_ms"
     case createdAt = "created_at"
@@ -47,6 +53,8 @@ public struct HistoryEntry: Codable, Identifiable, Hashable, Sendable {
     output = try c.decodeIfPresent(String.self, forKey: .output)
     prompt = try c.decodeIfPresent(String.self, forKey: .prompt)
     promptKey = try c.decodeIfPresent(String.self, forKey: .promptKey) ?? Self.defaultKey
+    provider = try c.decodeIfPresent(String.self, forKey: .provider)
+    model = try c.decodeIfPresent(String.self, forKey: .model)
     durationMs = try c.decodeIfPresent(Int.self, forKey: .durationMs)
     status = try c.decodeIfPresent(String.self, forKey: .status) ?? "success"
     createdAt = try c.decode(Date.self, forKey: .createdAt)
@@ -55,6 +63,22 @@ public struct HistoryEntry: Codable, Identifiable, Hashable, Sendable {
   public static let defaultKey = "/default"
 
   public var isDefaultPrompt: Bool { promptKey == Self.defaultKey }
+
+  /// Human-readable provider/model label, e.g. "DeepSeek · deepseek-chat".
+  public var providerLabel: String? {
+    let providerName: String? = switch provider {
+    case "typo": "Typo Cloud"
+    case "deepseek": "DeepSeek"
+    case "bailian": "Alibaba Bailian"
+    case "ollama": "Ollama"
+    case "custom": "Custom"
+    case let other?: other.isEmpty ? nil : other
+    case nil: nil
+    }
+    let cleanModel = model?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let parts = [providerName, cleanModel?.isEmpty == false ? cleanModel : nil].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
 
   /// "1.2s", or nil when the server did not record a duration.
   public var durationLabel: String? {

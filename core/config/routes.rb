@@ -37,7 +37,11 @@ Rails.application.routes.draw do
   # API
   namespace :api do
     namespace :v1, defaults: { format: :json } do
-      resources :completions, only: %i[ create index destroy ]
+      resources :completions, only: %i[ create index destroy ] do
+        collection do
+          resources :records, only: :create, module: :completions
+        end
+      end
       resources :slash_prompts, only: %i[ index create update destroy ]
       resource :default_prompt, only: %i[ show update ]
       resource :session, only: %i[show destroy] do

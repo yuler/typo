@@ -52,14 +52,18 @@ struct HistoryQueryTests {
 
   @Test func decodesServerJSON() throws {
     let json = """
-    [{"id":"0193","input":"teh cat","output":"The cat.","prompt":"Fix","prompt_key":"/fix","duration_ms":1234,"status":"success","created_at":"2026-12-08T06:02:00.123Z"},
+    [{"id":"0193","input":"teh cat","output":"The cat.","prompt":"Fix","prompt_key":"/fix","provider":"deepseek","model":"deepseek-chat","duration_ms":1234,"status":"success","created_at":"2026-12-08T06:02:00.123Z"},
      {"id":"0194","input":"x","output":null,"prompt":null,"prompt_key":"/default","duration_ms":null,"status":"pending","created_at":"2026-12-08T06:03:00Z"}]
     """
     let entries = try CLIJSON.decoder.decode([HistoryEntry].self, from: Data(json.utf8))
     #expect(entries.count == 2)
     #expect(entries[0].promptKey == "/fix")
+    #expect(entries[0].provider == "deepseek")
+    #expect(entries[0].model == "deepseek-chat")
+    #expect(entries[0].providerLabel == "DeepSeek · deepseek-chat")
     #expect(entries[0].durationLabel == "1.2s")
     #expect(entries[1].output == nil)
+    #expect(entries[1].providerLabel == nil)
     #expect(entries[1].isDefaultPrompt)
   }
 }

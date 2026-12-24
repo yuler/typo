@@ -103,18 +103,10 @@ FocusScope {
         }
     }
 
-    // Unavailable / signed out / error states replace the whole page.
+    // Signed out / error states replace the whole page.
     EmptyState {
         anchors.fill: parent
-        visible: settings.aiProvider !== "typo"
-        title: qsTr("History is only available with Typo Cloud")
-        text: qsTr("Refinements made with Ollama or DeepSeek stay on this machine and are not recorded.")
-        actionText: qsTr("Provider settings")
-        onAction: window.currentTab = 3
-    }
-    EmptyState {
-        anchors.fill: parent
-        visible: settings.aiProvider === "typo" && auth.known && !auth.loggedIn
+        visible: auth.known && !auth.loggedIn
         title: qsTr("Sign in to see your history")
         text: qsTr("History lives in your Typo Cloud account.")
         actionText: qsTr("Sign in")
@@ -259,7 +251,9 @@ FocusScope {
                         spacing: 10
                         Tag { text: page.item.promptKey || "" }
                         Label {
-                            text: [page.item.day, page.item.time, history.durationLabel(page.item.durationMs === undefined ? -1 : page.item.durationMs)]
+                            text: [page.item.day, page.item.time,
+                                   history.providerLabel(page.item.provider || "", page.item.aiModel || ""),
+                                   history.durationLabel(page.item.durationMs === undefined ? -1 : page.item.durationMs)]
                                   .filter(function(s) { return s }).join(" · ")
                             mono: true
                             tone: "muted"

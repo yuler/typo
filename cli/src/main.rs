@@ -129,7 +129,7 @@ async fn handle_config(
         }
         ConfigCommands::Get { key } => {
             let value = if is_secret_config_key(&key) {
-                let secret = storage.get_deepseek_api_key()?;
+                let secret = storage.get_secret_key(&key)?;
                 serde_json::Value::String(redact_secret_value(&secret))
             } else {
                 let settings = storage.load_settings()?;
@@ -145,7 +145,7 @@ async fn handle_config(
         }
         ConfigCommands::Set { key, value } => {
             if is_secret_config_key(&key) {
-                storage.set_deepseek_api_key(&value)?;
+                storage.set_secret_key(&key, &value)?;
                 let displayed = redact_secret_value(&value);
                 if json {
                     emit_json(&serde_json::json!({ "key": key, "value": displayed }));

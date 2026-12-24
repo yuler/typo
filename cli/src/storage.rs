@@ -50,7 +50,9 @@ impl StatusMode {
 pub enum AiProvider {
     Typo,
     Deepseek,
+    Bailian,
     Ollama,
+    Custom,
 }
 
 impl Default for AiProvider {
@@ -64,7 +66,9 @@ impl AiProvider {
         match self {
             AiProvider::Typo => "typo",
             AiProvider::Deepseek => "deepseek",
+            AiProvider::Bailian => "bailian",
             AiProvider::Ollama => "ollama",
+            AiProvider::Custom => "custom",
         }
     }
 
@@ -72,9 +76,11 @@ impl AiProvider {
         match value.trim().to_ascii_lowercase().as_str() {
             "typo" => Ok(AiProvider::Typo),
             "deepseek" => Ok(AiProvider::Deepseek),
+            "bailian" => Ok(AiProvider::Bailian),
             "ollama" => Ok(AiProvider::Ollama),
+            "custom" => Ok(AiProvider::Custom),
             other => Err(TypoError::InvalidInput(format!(
-                "Invalid ai_provider '{other}'. Expected one of: typo, deepseek, ollama"
+                "Invalid ai_provider '{other}'. Expected one of: typo, deepseek, bailian, ollama, custom"
             ))),
         }
     }
@@ -90,6 +96,10 @@ pub struct SlashPrompt {
     pub value: String,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -103,6 +113,12 @@ pub struct Settings {
     /// Never written back to settings.json.
     #[serde(default, skip_serializing)]
     pub deepseek_api_key: String,
+    pub deepseek_model: String,
+    pub bailian_model: String,
+    pub custom_base_url: String,
+    pub custom_model: String,
+    #[serde(default = "default_true")]
+    pub sync_history: bool,
     pub ollama_model: String,
     pub slash_prompts: Vec<SlashPrompt>,
     pub global_shortcut: String,
@@ -124,6 +140,11 @@ impl Default for Settings {
             ai_provider: AiProvider::Typo,
             default_prompt: String::new(),
             deepseek_api_key: String::new(),
+            deepseek_model: String::new(),
+            bailian_model: String::new(),
+            custom_base_url: String::new(),
+            custom_model: String::new(),
+            sync_history: true,
             ollama_model: String::new(),
             slash_prompts: Vec::new(),
             global_shortcut: DEFAULT_GLOBAL_SHORTCUT.to_string(),
@@ -145,6 +166,11 @@ impl Settings {
             "hide_indicator" => Value::Bool(self.hide_indicator),
             "ai_provider" => Value::String(self.ai_provider.as_str().to_string()),
             "default_prompt" => Value::String(self.default_prompt.clone()),
+            "deepseek_model" => Value::String(self.deepseek_model.clone()),
+            "bailian_model" => Value::String(self.bailian_model.clone()),
+            "custom_base_url" => Value::String(self.custom_base_url.clone()),
+            "custom_model" => Value::String(self.custom_model.clone()),
+            "sync_history" => Value::Bool(self.sync_history),
             "ollama_model" => Value::String(self.ollama_model.clone()),
             "slash_prompts" => serde_json::to_value(&self.slash_prompts)?,
             "global_shortcut" => Value::String(self.global_shortcut.clone()),
@@ -184,6 +210,21 @@ impl Settings {
             }
             "default_prompt" => {
                 self.default_prompt = raw_value.to_string();
+            }
+            "deepseek_model" => {
+                self.deepseek_model = raw_value.trim().to_string();
+            }
+            "bailian_model" => {
+                self.bailian_model = raw_value.trim().to_string();
+            }
+            "custom_base_url" => {
+                self.custom_base_url = raw_value.trim().to_string();
+            }
+            "custom_model" => {
+                self.custom_model = raw_value.trim().to_string();
+            }
+            "sync_history" => {
+                self.sync_history = parse_bool(key, raw_value)?;
             }
             "ollama_model" => {
                 self.ollama_model = raw_value.to_string();
@@ -261,6 +302,10 @@ pub struct AuthData {
     /// Provider secrets live here so they inherit auth.json private (0600) permissions.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub deepseek_api_key: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub bailian_api_key: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub custom_api_key: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_info: Option<Value>,
 }
@@ -435,20 +480,28 @@ impl Storage {
         Ok(())
     }
 
-    pub fn get_deepseek_api_key(&self) -> Result<String> {
+    pub fn get_secret_key(&self, key: &str) -> Result<String> {
         // Ensure any legacy settings.json secret has been migrated first.
         let _ = self.load_settings()?;
-        Ok(self.load_auth()?.deepseek_api_key)
+        let auth = self.load_auth()?;
+        match key {
+            "deepseek_api_key" => Ok(auth.deepseek_api_key),
+            "bailian_api_key" => Ok(auth.bailian_api_key),
+            "custom_api_key" => Ok(auth.custom_api_key),
+            other => Err(TypoError::InvalidInput(format!(
+                "Unknown secret config key: '{other}'"
+            ))),
+        }
     }
 
-    pub fn set_deepseek_api_key(&self, value: &str) -> Result<()> {
+    pub fn set_secret_key(&self, key: &str, value: &str) -> Result<()> {
         let mut settings = self.load_settings()?;
         let mut dirty_settings = false;
-        if !settings.deepseek_api_key.is_empty() {
+        if key == "deepseek_api_key" && !settings.deepseek_api_key.is_empty() {
             settings.deepseek_api_key.clear();
             dirty_settings = true;
         }
-        if settings.extra.remove("deepseek_api_key").is_some() {
+        if settings.extra.remove(key).is_some() {
             dirty_settings = true;
         }
         if dirty_settings {
@@ -456,7 +509,16 @@ impl Storage {
         }
 
         let mut auth = self.load_auth()?;
-        auth.deepseek_api_key = value.to_string();
+        match key {
+            "deepseek_api_key" => auth.deepseek_api_key = value.to_string(),
+            "bailian_api_key" => auth.bailian_api_key = value.to_string(),
+            "custom_api_key" => auth.custom_api_key = value.to_string(),
+            other => {
+                return Err(TypoError::InvalidInput(format!(
+                    "Unknown secret config key: '{other}'"
+                )));
+            }
+        }
         self.save_auth(&auth)
     }
 }
@@ -471,7 +533,7 @@ pub fn redact_secret_value(value: &str) -> String {
 }
 
 pub fn is_secret_config_key(key: &str) -> bool {
-    key == "deepseek_api_key"
+    matches!(key, "deepseek_api_key" | "bailian_api_key" | "custom_api_key")
 }
 
 /// Build the public config object with secrets redacted by default.
@@ -481,6 +543,14 @@ pub fn config_list_value(settings: &Settings, auth: &AuthData) -> Result<Value> 
         obj.insert(
             "deepseek_api_key".to_string(),
             Value::String(redact_secret_value(&auth.deepseek_api_key)),
+        );
+        obj.insert(
+            "bailian_api_key".to_string(),
+            Value::String(redact_secret_value(&auth.bailian_api_key)),
+        );
+        obj.insert(
+            "custom_api_key".to_string(),
+            Value::String(redact_secret_value(&auth.custom_api_key)),
         );
     }
     Ok(value)
@@ -643,10 +713,12 @@ mod tests {
     }
 
     #[test]
-    fn config_list_redacts_deepseek_api_key() {
+    fn config_list_redacts_all_provider_api_keys() {
         let settings = Settings::default();
         let auth = AuthData {
             deepseek_api_key: "sk-secret".into(),
+            bailian_api_key: "sk-bailian".into(),
+            custom_api_key: "sk-custom".into(),
             ..AuthData::default()
         };
         let value = config_list_value(&settings, &auth).unwrap();
@@ -654,9 +726,41 @@ mod tests {
             value.get("deepseek_api_key"),
             Some(&Value::String("***".into()))
         );
+        assert_eq!(
+            value.get("bailian_api_key"),
+            Some(&Value::String("***".into()))
+        );
+        assert_eq!(
+            value.get("custom_api_key"),
+            Some(&Value::String("***".into()))
+        );
         assert_eq!(redact_secret_value("sk-secret"), "***");
         assert_eq!(redact_secret_value(""), "");
         assert!(is_secret_config_key("deepseek_api_key"));
+        assert!(is_secret_config_key("bailian_api_key"));
+        assert!(is_secret_config_key("custom_api_key"));
+    }
+
+    #[test]
+    fn new_provider_keys_and_sync_history_defaults() {
+        let legacy: Settings = serde_json::from_str(r#"{"ai_provider":"bailian"}"#).unwrap();
+        assert_eq!(legacy.ai_provider, AiProvider::Bailian);
+        assert!(legacy.sync_history);
+
+        let mut settings = Settings::default();
+        settings.set_key("ai_provider", "custom").unwrap();
+        assert_eq!(settings.ai_provider, AiProvider::Custom);
+        settings.set_key("deepseek_model", "deepseek-reasoner").unwrap();
+        settings.set_key("bailian_model", "qwen-turbo").unwrap();
+        settings.set_key("custom_base_url", "https://api.example.com/v1").unwrap();
+        settings.set_key("custom_model", "gpt-4o-mini").unwrap();
+        settings.set_key("sync_history", "false").unwrap();
+
+        assert_eq!(settings.get_key("deepseek_model").unwrap(), Value::from("deepseek-reasoner"));
+        assert_eq!(settings.get_key("bailian_model").unwrap(), Value::from("qwen-turbo"));
+        assert_eq!(settings.get_key("custom_base_url").unwrap(), Value::from("https://api.example.com/v1"));
+        assert_eq!(settings.get_key("custom_model").unwrap(), Value::from("gpt-4o-mini"));
+        assert_eq!(settings.get_key("sync_history").unwrap(), Value::from(false));
     }
 
     #[cfg(unix)]

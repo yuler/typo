@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_05_21_025500) do
+ActiveRecord::Schema[8.2].define(version: 2026_05_22_000000) do
   create_table "accounts", id: :uuid, force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -30,11 +30,13 @@ ActiveRecord::Schema[8.2].define(version: 2026_05_21_025500) do
     t.text "output"
     t.text "prompt"
     t.string "prompt_key", default: "/default", null: false
+    t.string "provider", default: "typo", null: false
     t.string "status", default: "success", null: false
     t.json "tokens"
     t.datetime "updated_at", null: false
     t.uuid "user_id"
     t.index ["account_id"], name: "index_completions_on_account_id"
+    t.index ["provider"], name: "index_completions_on_provider"
     t.index ["user_id"], name: "index_completions_on_user_id"
   end
 
