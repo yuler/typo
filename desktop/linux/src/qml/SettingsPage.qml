@@ -343,7 +343,7 @@ FocusScope {
                         id: rowCustomKey
                         visible: settings.aiProvider === "custom"
                         title: qsTr("API key")
-                        description: settings.customKeySet ? qsTr("Saved in auth.json · optional, type to replace") : qsTr("Optional · stored in auth.json")
+                        description: settings.customKeySet ? qsTr("Saved in auth.json · optional") : qsTr("Optional · stored in auth.json")
                         current: page.isCurrent(rowCustomKey)
                         onActivated: customKeyField.forceActiveFocus()
                         TextField {
@@ -366,9 +366,9 @@ FocusScope {
                         title: qsTr("Sync direct refinements")
                         description: auth.loggedIn
                                    ? (settings.syncHistory
-                                      ? qsTr("Requests go directly to this provider and sync asynchronously to your account")
-                                      : qsTr("Requests go directly to this provider and are not sent to Typo Cloud"))
-                                   : qsTr("Direct connection · sign in to sync refinement history across devices")
+                                      ? qsTr("Direct connection · sync history to account")
+                                      : qsTr("Direct connection · stay local only"))
+                                   : qsTr("Direct connection · sign in to sync history")
                         current: page.isCurrent(rowSyncHistory)
                         onActivated: if (auth.loggedIn) syncHistoryToggle.toggle()
                         Toggle {
