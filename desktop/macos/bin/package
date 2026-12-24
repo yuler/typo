@@ -164,18 +164,90 @@ if [[ "${NOTARIZE:-0}" == "1" ]]; then
   : "${APPLE_API_KEY_P8:?APPLE_API_KEY_P8 required for notarization}"
 
   KEY_PATH="$DERIVED/AuthKey_${APPLE_API_KEY_ID}.p8"
+  cleanup_notary_key() {
+    rm -f "${KEY_PATH:-}"
+  }
+  trap cleanup_notary_key EXIT
   printf '%s\n' "$APPLE_API_KEY_P8" >"$KEY_PATH"
   chmod 600 "$KEY_PATH"
 
-  echo "==> Notarize $DMG_NAME"
-  xcrun notarytool submit "$DMG_PATH" \
-    --key "$KEY_PATH" \
-    --key-id "$APPLE_API_KEY_ID" \
-    --issuer "$APPLE_API_ISSUER_ID" \
-    --wait
+  notarize_max_attempts="${NOTARIZE_MAX_ATTEMPTS:-3}"
+  notary_stdout="$DERIVED/notary-stdout.json"
+  notary_stderr="$DERIVED/notary-stderr.log"
+  notarized=0
 
-  echo "==> Staple notarization ticket"
-  xcrun stapler staple "$DMG_PATH"
+  for attempt in $(seq 1 "$notarize_max_attempts"); do
+    echo "==> Notarize $DMG_NAME (attempt ${attempt}/${notarize_max_attempts})"
+    rm -f "$notary_stdout" "$notary_stderr"
+    set +e
+    xcrun notarytool submit "$DMG_PATH" \
+      --key "$KEY_PATH" \
+      --key-id "$APPLE_API_KEY_ID" \
+      --issuer "$APPLE_API_ISSUER_ID" \
+      --wait \
+      --output-format json >"$notary_stdout" 2>"$notary_stderr"
+    submit_rc=$?
+    set -e
+
+    if [[ -s "$notary_stdout" ]]; then
+      cat "$notary_stdout"
+      echo
+    fi
+    if [[ -s "$notary_stderr" ]]; then
+      cat "$notary_stderr" >&2
+    fi
+
+    notary_status="$(plutil -extract status raw -o - "$notary_stdout" 2>/dev/null || true)"
+    submission_id="$(plutil -extract id raw -o - "$notary_stdout" 2>/dev/null || true)"
+
+    if [[ "$submit_rc" -eq 0 && "$notary_status" == "Accepted" ]]; then
+      notarized=1
+      break
+    fi
+
+    if [[ "$notary_status" == "Invalid" || "$notary_status" == "Rejected" ]]; then
+      echo "error: Apple notarization returned status '${notary_status}' (id=${submission_id:-unknown})" >&2
+      if [[ -n "$submission_id" ]]; then
+        xcrun notarytool log "$submission_id" \
+          --key "$KEY_PATH" \
+          --key-id "$APPLE_API_KEY_ID" \
+          --issuer "$APPLE_API_ISSUER_ID" >&2 || true
+      fi
+      exit 1
+    fi
+
+    if [[ "$attempt" -lt "$notarize_max_attempts" ]]; then
+      delay=$((attempt * 15))
+      echo "Warning: notarization attempt ${attempt} failed (exit=${submit_rc}, status=${notary_status:-none}); retrying in ${delay}s..." >&2
+      sleep "$delay"
+    fi
+  done
+
+  if [[ "$notarized" -ne 1 ]]; then
+    echo "error: notarization failed after ${notarize_max_attempts} attempts" >&2
+    exit 1
+  fi
+
+  staple_max_attempts="${STAPLE_MAX_ATTEMPTS:-3}"
+  stapled=0
+  for attempt in $(seq 1 "$staple_max_attempts"); do
+    echo "==> Staple notarization ticket (attempt ${attempt}/${staple_max_attempts})"
+    if xcrun stapler staple "$DMG_PATH"; then
+      stapled=1
+      break
+    fi
+    if [[ "$attempt" -lt "$staple_max_attempts" ]]; then
+      delay=$((attempt * 10))
+      echo "Warning: stapler attempt ${attempt} failed; retrying in ${delay}s..." >&2
+      sleep "$delay"
+    fi
+  done
+
+  if [[ "$stapled" -ne 1 ]]; then
+    echo "error: stapler failed after ${staple_max_attempts} attempts" >&2
+    exit 1
+  fi
+
   xcrun stapler validate "$DMG_PATH"
   rm -f "$KEY_PATH"
 fi
