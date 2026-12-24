@@ -250,16 +250,15 @@ struct AITab: View {
     }
   }
 
-  @ViewBuilder
-  private var directNoticeText: some View {
+  private var directNoticeText: Text {
     if !model.account.isSignedIn {
-      Text("Requests go directly to this provider without Typo Cloud limits. Sign in to sync refinement history across devices.")
+      return Text("Requests go directly to this provider without Typo Cloud limits. Sign in to sync refinement history across devices.")
     }
     else if ai.syncHistory {
-      Text("Requests go directly to this provider. Completed refinements are synced asynchronously to your Typo account.")
+      return Text("Requests go directly to this provider. Completed refinements are synced asynchronously to your Typo account.")
     }
     else {
-      Text("Requests go directly to this provider and are not sent to Typo Cloud.")
+      return Text("Requests go directly to this provider and are not sent to Typo Cloud.")
     }
   }
 

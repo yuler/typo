@@ -192,19 +192,26 @@ FocusScope {
                                    : settings.aiProvider === "bailian" ? qsTr("Alibaba Bailian (DashScope) with your own key")
                                    : settings.aiProvider === "ollama" ? qsTr("Local models through Ollama")
                                    : qsTr("Custom OpenAI-compatible endpoint")
+                        divider: false
                         current: page.isCurrent(rowProvider)
                         onActivated: providerChoice.next()
-                        Segmented {
-                            id: providerChoice
-                            small: true
-                            value: settings.aiProvider
-                            options: [{ value: "typo", label: "typo" },
-                                      { value: "deepseek", label: "deepseek" },
-                                      { value: "bailian", label: "bailian" },
-                                      { value: "ollama", label: "ollama" },
-                                      { value: "custom", label: "custom" }]
-                            onActivated: function(v) { settings.set("ai_provider", v) }
-                        }
+                    }
+                    Segmented {
+                        id: providerChoice
+                        Layout.bottomMargin: 12
+                        small: true
+                        value: settings.aiProvider
+                        options: [{ value: "typo", label: "typo" },
+                                  { value: "deepseek", label: "deepseek" },
+                                  { value: "bailian", label: "bailian" },
+                                  { value: "ollama", label: "ollama" },
+                                  { value: "custom", label: "custom" }]
+                        onActivated: function(v) { settings.set("ai_provider", v) }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: theme.border
                     }
                     FormRow {
                         id: rowOllama
