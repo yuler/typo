@@ -23,7 +23,10 @@ Flickable {
   property bool copiedBindings: false
   property bool copiedCode: false
 
-  readonly property bool isTextInputFocused: deepseekField.activeFocus || ollamaModelField.activeFocus
+  readonly property bool isTextInputFocused: deepseekField.activeFocus || deepseekModelField.activeFocus
+    || bailianField.activeFocus || bailianModelField.activeFocus
+    || ollamaModelField.activeFocus
+    || customUrlField.activeFocus || customModelField.activeFocus || customKeyField.activeFocus
 
   readonly property string hyprlandSnippet:
     "o.bind(\"CTRL + SHIFT + X\", \"Typo: refine selection\", \"omarchy-shell -q typo refine\", { release = true })\n"
@@ -35,7 +38,13 @@ Flickable {
   function handleEscape() {
     if (root.isTextInputFocused) {
       deepseekField.focus = false
+      deepseekModelField.focus = false
+      bailianField.focus = false
+      bailianModelField.focus = false
       ollamaModelField.focus = false
+      customUrlField.focus = false
+      customModelField.focus = false
+      customKeyField.focus = false
       return true
     }
     return false
@@ -378,7 +387,9 @@ Flickable {
           model: [
             { value: "typo", label: "Typo Cloud" },
             { value: "deepseek", label: "DeepSeek" },
-            { value: "ollama", label: "Ollama (Local)" }
+            { value: "bailian", label: "Bailian" },
+            { value: "ollama", label: "Ollama" },
+            { value: "custom", label: "Custom" }
           ]
 
           delegate: Ui.Button {
@@ -406,41 +417,149 @@ Flickable {
       }
 
       // DeepSeek config
-      RowLayout {
+      ColumnLayout {
         visible: root.currentProvider === "deepseek"
         Layout.fillWidth: true
-        spacing: Style.space(8)
+        spacing: Style.space(6)
 
-        Ui.TextField {
-          id: deepseekField
+        RowLayout {
           Layout.fillWidth: true
-          password: true
-          foreground: root.fg
-          accent: root.accent
-          font.family: root.fontFamily
-          placeholderText: (root.backend.config && root.backend.config.deepseek_api_key === "***")
-            ? "DeepSeek API Key configured (enter new key to replace)"
-            : "Enter DeepSeek API Key (sk-...)"
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: deepseekField
+            Layout.fillWidth: true
+            password: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            placeholderText: (root.backend.config && root.backend.config.deepseek_api_key === "***")
+              ? "DeepSeek API Key configured (enter new key to replace)"
+              : "Enter DeepSeek API Key (sk-...)"
+          }
+
+          Ui.Button {
+            text: "Save Key"
+            bordered: true
+            selected: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              var val = String(deepseekField.text || "").trim()
+              if (!val) return
+              root.backend.setConfig("deepseek_api_key", val, function(err) {
+                if (err) root.flash(err.message || "Failed to save key")
+                else {
+                  deepseekField.text = ""
+                  root.flash("DeepSeek API Key saved")
+                }
+              })
+            }
+          }
         }
 
-        Ui.Button {
-          text: "Save Key"
-          bordered: true
-          selected: true
-          foreground: root.fg
-          accent: root.accent
-          fontFamily: root.fontFamily
-          fontSize: Style.font.bodySmall
-          onClicked: {
-            var val = String(deepseekField.text || "").trim()
-            if (!val) return
-            root.backend.setConfig("deepseek_api_key", val, function(err) {
-              if (err) root.flash(err.message || "Failed to save key")
-              else {
-                deepseekField.text = ""
-                root.flash("DeepSeek API Key saved")
-              }
-            })
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: deepseekModelField
+            Layout.fillWidth: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            text: String((root.backend.config && root.backend.config.deepseek_model) || "")
+            placeholderText: "Model (optional, default: deepseek-chat)"
+          }
+
+          Ui.Button {
+            text: "Save Model"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              root.backend.setConfig("deepseek_model", deepseekModelField.text.trim(), function(err) {
+                root.flash(err ? (err.message || "Failed to save model") : "DeepSeek model saved")
+              })
+            }
+          }
+        }
+      }
+
+      // Alibaba Bailian config
+      ColumnLayout {
+        visible: root.currentProvider === "bailian"
+        Layout.fillWidth: true
+        spacing: Style.space(6)
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: bailianField
+            Layout.fillWidth: true
+            password: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            placeholderText: (root.backend.config && root.backend.config.bailian_api_key === "***")
+              ? "Bailian API Key configured (enter new key to replace)"
+              : "Enter Alibaba Bailian API Key (sk-...)"
+          }
+
+          Ui.Button {
+            text: "Save Key"
+            bordered: true
+            selected: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              var val = String(bailianField.text || "").trim()
+              if (!val) return
+              root.backend.setConfig("bailian_api_key", val, function(err) {
+                if (err) root.flash(err.message || "Failed to save key")
+                else {
+                  bailianField.text = ""
+                  root.flash("Alibaba Bailian API Key saved")
+                }
+              })
+            }
+          }
+        }
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: bailianModelField
+            Layout.fillWidth: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            text: String((root.backend.config && root.backend.config.bailian_model) || "")
+            placeholderText: "Model (optional, default: qwen-plus)"
+          }
+
+          Ui.Button {
+            text: "Save Model"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              root.backend.setConfig("bailian_model", bailianModelField.text.trim(), function(err) {
+                root.flash(err ? (err.message || "Failed to save model") : "Alibaba Bailian model saved")
+              })
+            }
           }
         }
       }
@@ -537,6 +656,148 @@ Flickable {
                 root.flash(err ? (err.message || "Failed to save model") : "Ollama model saved")
               })
             }
+          }
+        }
+      }
+
+      // Custom OpenAI-compatible config
+      ColumnLayout {
+        visible: root.currentProvider === "custom"
+        Layout.fillWidth: true
+        spacing: Style.space(6)
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: customUrlField
+            Layout.fillWidth: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            text: String((root.backend.config && root.backend.config.custom_base_url) || "")
+            placeholderText: "Base URL (e.g. https://api.openai.com/v1)"
+          }
+
+          Ui.Button {
+            text: "Save URL"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              root.backend.setConfig("custom_base_url", customUrlField.text.trim(), function(err) {
+                root.flash(err ? (err.message || "Failed to save URL") : "Custom Base URL saved")
+              })
+            }
+          }
+        }
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: customModelField
+            Layout.fillWidth: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            text: String((root.backend.config && root.backend.config.custom_model) || "")
+            placeholderText: "Model name (e.g. gpt-4o-mini)"
+          }
+
+          Ui.Button {
+            text: "Save Model"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              root.backend.setConfig("custom_model", customModelField.text.trim(), function(err) {
+                root.flash(err ? (err.message || "Failed to save model") : "Custom model saved")
+              })
+            }
+          }
+        }
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(8)
+
+          Ui.TextField {
+            id: customKeyField
+            Layout.fillWidth: true
+            password: true
+            foreground: root.fg
+            accent: root.accent
+            font.family: root.fontFamily
+            placeholderText: (root.backend.config && root.backend.config.custom_api_key === "***")
+              ? "API Key configured (optional, enter new key to replace)"
+              : "API Key (optional)"
+          }
+
+          Ui.Button {
+            text: "Save Key"
+            bordered: true
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            onClicked: {
+              root.backend.setConfig("custom_api_key", customKeyField.text.trim(), function(err) {
+                if (err) root.flash(err.message || "Failed to save key")
+                else {
+                  customKeyField.text = ""
+                  root.flash("Custom API Key saved")
+                }
+              })
+            }
+          }
+        }
+      }
+
+      // Direct provider history sync toggle + notice
+      RowLayout {
+        visible: root.currentProvider !== "typo"
+        Layout.fillWidth: true
+        spacing: Style.space(8)
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(2)
+
+          Text {
+            text: "Sync direct refinements to account"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+          Text {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: root.backend.authStatus.logged_in
+              ? ((root.backend.config && root.backend.config.sync_history === false)
+                ? "Requests go directly to this provider and are not sent to Typo Cloud."
+                : "Requests go directly to this provider; completed refinements sync asynchronously to your account.")
+              : "Direct connection without Typo Cloud limits. Sign in to sync history across devices."
+            color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.58)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        Ui.ToggleSwitch {
+          enabled: root.backend.authStatus.logged_in
+          checked: !(root.backend.config && root.backend.config.sync_history === false)
+          foreground: root.fg
+          accent: root.accent
+          onToggled: {
+            var next = (root.backend.config && root.backend.config.sync_history === false)
+            root.backend.setConfig("sync_history", next ? "true" : "false")
           }
         }
       }

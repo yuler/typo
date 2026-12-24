@@ -106,7 +106,7 @@ private struct MetaBar: View {
   var body: some View {
     HStack(spacing: 10) {
       PromptKeyTag(key: entry.promptKey)
-      Text(verbatim: [DayText.label(for: entry.createdAt), entry.durationLabel].compactMap { $0 }.joined(separator: " · "))
+      Text(verbatim: [DayText.label(for: entry.createdAt), entry.providerLabel, entry.durationLabel].compactMap { $0 }.joined(separator: " · "))
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
       Spacer()

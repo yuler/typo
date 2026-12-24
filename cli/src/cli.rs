@@ -96,7 +96,7 @@ pub struct RefineArgs {
     #[arg(long)]
     pub prompt: Option<String>,
 
-    /// Override configured AI provider (typo | deepseek | ollama)
+    /// Override configured AI provider (typo | deepseek | bailian | ollama | custom)
     #[arg(long)]
     pub provider: Option<String>,
 
@@ -136,7 +136,7 @@ pub struct PickArgs {
     #[arg(long)]
     pub autoselect: bool,
 
-    /// Override configured AI provider (typo | deepseek | ollama)
+    /// Override configured AI provider (typo | deepseek | bailian | ollama | custom)
     #[arg(long)]
     pub provider: Option<String>,
 

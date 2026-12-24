@@ -181,7 +181,7 @@ async fn execute_inner(
         });
     }
 
-    let result = ai::refine_text(
+    let outcome = ai::refine_text(
         api,
         settings,
         auth,
@@ -191,27 +191,28 @@ async fn execute_inner(
         command.as_deref(),
     )
     .await?;
+    let result = outcome.text.clone();
 
-    let mut outcome = None;
+    let mut paste_outcome = None;
     if job.paste {
         let to_paste = result.clone();
-        outcome = Some(
+        paste_outcome = Some(
             tokio::task::spawn_blocking(move || system::paste_text(&to_paste))
                 .await
                 .map_err(|e| TypoError::System(e.to_string()))??,
         );
     }
 
-    if job.copy && outcome != Some(PasteOutcome::Copied) {
+    if job.copy && paste_outcome != Some(PasteOutcome::Copied) {
         let to_copy = result.clone();
         tokio::task::spawn_blocking(move || system::copy_to_clipboard(&to_copy))
             .await
             .map_err(|e| TypoError::System(e.to_string()))??;
     }
 
-    notifier.success(outcome);
+    notifier.success(paste_outcome);
 
-    let delivery = match outcome {
+    let delivery = match paste_outcome {
         Some(PasteOutcome::Pasted) => "pasted",
         Some(PasteOutcome::Copied) => "copied",
         None if job.copy => "copied",
@@ -228,6 +229,19 @@ async fn execute_inner(
         });
     } else {
         println!("{result}");
+    }
+
+    if job.provider != AiProvider::Typo && settings.sync_history && auth.is_logged_in() {
+        ai::report_direct_completion(
+            api,
+            auth,
+            &job.provider,
+            &text,
+            &prompt,
+            command.as_deref(),
+            &outcome,
+        )
+        .await;
     }
 
     Ok(())

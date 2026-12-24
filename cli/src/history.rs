@@ -13,6 +13,10 @@ pub struct CompletionRecord {
     pub output: String,
     pub prompt: Option<String>,
     pub prompt_key: String,
+    #[serde(default)]
+    pub provider: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
     pub duration_ms: Option<i64>,
     pub status: String,
     pub created_at: String,

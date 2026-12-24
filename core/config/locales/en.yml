@@ -53,6 +53,8 @@ en:
         back: "Back to admin"
         accounts: "Accounts"
         completions: "Completions"
+        providers: "Providers"
+        provider: "Provider"
         personal_accounts: "Personal Accounts"
         account: "Account"
         total: "Total"

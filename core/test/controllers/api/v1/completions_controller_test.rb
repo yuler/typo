@@ -111,8 +111,8 @@ class Api::V1::CompletionsControllerTest < ActionDispatch::IntegrationTest
   test "index authenticated returns completions for current account only" do
     account, token = authenticated_account_and_token
 
-    create_completion(account, input: "text 1", created_at: 2.minutes.ago)
-    create_completion(account, input: "text 2", created_at: 1.minute.ago)
+    create_completion(account, input: "text 1", provider: "deepseek", model: "deepseek-chat", created_at: 2.minutes.ago)
+    create_completion(account, input: "text 2", provider: "bailian", model: "qwen-plus", created_at: 1.minute.ago)
 
     other_account = Account.create!(name: "Other", personal: true)
     create_completion(other_account, input: "other text")
@@ -123,7 +123,11 @@ class Api::V1::CompletionsControllerTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
     assert_equal 2, body.size
     assert_equal "text 2", body[0]["input"]
+    assert_equal "bailian", body[0]["provider"]
+    assert_equal "qwen-plus", body[0]["model"]
     assert_equal "text 1", body[1]["input"]
+    assert_equal "deepseek", body[1]["provider"]
+    assert_equal "deepseek-chat", body[1]["model"]
     assert_equal "2", response.headers["X-Total-Count"]
     assert_nil response.headers["Link"]
   end

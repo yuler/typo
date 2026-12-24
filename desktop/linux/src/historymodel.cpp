@@ -28,6 +28,10 @@ QVariant HistoryModel::data(const QModelIndex &index, int role) const {
         return r.prompt;
     case PromptKeyRole:
         return r.promptKey;
+    case ProviderRole:
+        return r.provider;
+    case ModelRole:
+        return r.model;
     case DurationRole:
         return r.durationMs;
     case StatusRole:
@@ -45,10 +49,11 @@ QVariant HistoryModel::data(const QModelIndex &index, int role) const {
 }
 
 QHash<int, QByteArray> HistoryModel::roleNames() const {
-    return {{IdRole, "recordId"},       {InputRole, "input"},     {OutputRole, "output"},
-            {PromptRole, "prompt"},     {PromptKeyRole, "promptKey"}, {DurationRole, "durationMs"},
-            {StatusRole, "status"},     {CreatedAtRole, "createdAt"}, {TimeRole, "time"},
-            {DayRole, "day"},           {PreviewRole, "preview"}};
+    return {{IdRole, "recordId"},       {InputRole, "input"},       {OutputRole, "output"},
+            {PromptRole, "prompt"},     {PromptKeyRole, "promptKey"}, {ProviderRole, "provider"},
+            {ModelRole, "aiModel"},     {DurationRole, "durationMs"}, {StatusRole, "status"},
+            {CreatedAtRole, "createdAt"}, {TimeRole, "time"},       {DayRole, "day"},
+            {PreviewRole, "preview"}};
 }
 
 QList<HistoryRecord> HistoryModel::parsePage(const QJsonValue &data, int *nextPage) {
@@ -67,6 +72,8 @@ QList<HistoryRecord> HistoryModel::parsePage(const QJsonValue &data, int *nextPa
         r.output = o.value(QLatin1String("output")).toString();
         r.prompt = o.value(QLatin1String("prompt")).toString();
         r.promptKey = o.value(QLatin1String("prompt_key")).toString();
+        r.provider = o.value(QLatin1String("provider")).toString();
+        r.model = o.value(QLatin1String("model")).toString();
         const QJsonValue duration = o.value(QLatin1String("duration_ms"));
         r.durationMs = duration.isDouble() ? static_cast<qint64>(duration.toDouble()) : -1;
         r.status = o.value(QLatin1String("status")).toString();
@@ -111,6 +118,27 @@ QString HistoryModel::durationLabel(int durationMs) const {
     if (durationMs < 1000)
         return QStringLiteral("%1ms").arg(durationMs);
     return QStringLiteral("%1s").arg(QString::number(durationMs / 1000.0, 'f', 1));
+}
+
+QString HistoryModel::providerLabel(const QString &provider, const QString &model) const {
+    QString name;
+    if (provider == QLatin1String("typo"))
+        name = QStringLiteral("Typo Cloud");
+    else if (provider == QLatin1String("deepseek"))
+        name = QStringLiteral("DeepSeek");
+    else if (provider == QLatin1String("bailian"))
+        name = tr("Alibaba Bailian");
+    else if (provider == QLatin1String("ollama"))
+        name = QStringLiteral("Ollama");
+    else if (provider == QLatin1String("custom"))
+        name = tr("Custom");
+    else
+        name = provider;
+
+    const QString cleanModel = model.trimmed();
+    if (!name.isEmpty() && !cleanModel.isEmpty())
+        return name + QStringLiteral(" · ") + cleanModel;
+    return !name.isEmpty() ? name : cleanModel;
 }
 
 void HistoryModel::setFilter(const QString &filter) {

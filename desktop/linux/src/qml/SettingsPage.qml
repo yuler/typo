@@ -26,7 +26,9 @@ FocusScope {
     property bool codeCopied: false
 
     readonly property var navRows: [rowSession, rowAutoselect, rowCopy, rowStatus, rowProvider, rowOllama,
-                                    rowDeepseek, rowLanguage, rowAccount, rowPicker, rowRecheck]
+                                    rowDeepseek, rowDeepseekModel, rowBailian, rowBailianModel,
+                                    rowCustomUrl, rowCustomModel, rowCustomKey, rowSyncHistory,
+                                    rowLanguage, rowAccount, rowPicker, rowRecheck]
                                    .filter(function(r) { return r.visible })
 
     readonly property string hyprlandLua:
@@ -186,19 +188,30 @@ FocusScope {
                         id: rowProvider
                         title: qsTr("AI provider")
                         description: settings.aiProvider === "typo" ? qsTr("Typo Cloud, needs sign-in")
+                                   : settings.aiProvider === "deepseek" ? qsTr("DeepSeek API with your own key")
+                                   : settings.aiProvider === "bailian" ? qsTr("Alibaba Bailian (DashScope) with your own key")
                                    : settings.aiProvider === "ollama" ? qsTr("Local models through Ollama")
-                                   : qsTr("DeepSeek API with your own key")
+                                   : qsTr("Custom OpenAI-compatible endpoint")
+                        divider: false
                         current: page.isCurrent(rowProvider)
                         onActivated: providerChoice.next()
-                        Segmented {
-                            id: providerChoice
-                            small: true
-                            value: settings.aiProvider
-                            options: [{ value: "typo", label: "typo" },
-                                      { value: "ollama", label: "ollama" },
-                                      { value: "deepseek", label: "deepseek" }]
-                            onActivated: function(v) { settings.set("ai_provider", v) }
-                        }
+                    }
+                    Segmented {
+                        id: providerChoice
+                        Layout.bottomMargin: 12
+                        small: true
+                        value: settings.aiProvider
+                        options: [{ value: "typo", label: "typo" },
+                                  { value: "deepseek", label: "deepseek" },
+                                  { value: "bailian", label: "bailian" },
+                                  { value: "ollama", label: "ollama" },
+                                  { value: "custom", label: "custom" }]
+                        onActivated: function(v) { settings.set("ai_provider", v) }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: theme.border
                     }
                     FormRow {
                         id: rowOllama
@@ -237,6 +250,132 @@ FocusScope {
                                 }
                                 page.forceActiveFocus()
                             }
+                        }
+                    }
+                    FormRow {
+                        id: rowDeepseekModel
+                        visible: settings.aiProvider === "deepseek"
+                        title: qsTr("DeepSeek model")
+                        description: qsTr("Leave empty for deepseek-chat")
+                        current: page.isCurrent(rowDeepseekModel)
+                        onActivated: deepseekModelField.forceActiveFocus()
+                        TextField {
+                            id: deepseekModelField
+                            width: Math.round(theme.fontMd * 12)
+                            mono: true
+                            placeholderText: "deepseek-chat"
+                            text: settings.deepseekModel
+                            onEditingFinished: if (text.trim() !== settings.deepseekModel) settings.set("deepseek_model", text.trim())
+                        }
+                    }
+                    FormRow {
+                        id: rowBailian
+                        visible: settings.aiProvider === "bailian"
+                        title: qsTr("Alibaba Bailian API key")
+                        description: settings.bailianKeySet ? qsTr("Saved in auth.json · type to replace") : qsTr("Stored in auth.json, never shown again")
+                        current: page.isCurrent(rowBailian)
+                        onActivated: bailianField.forceActiveFocus()
+                        TextField {
+                            id: bailianField
+                            width: Math.round(theme.fontMd * 12)
+                            mono: true
+                            echoMode: TextInput.Password
+                            placeholderText: settings.bailianKeySet ? "••••••••" : "sk-…"
+                            onAccepted: {
+                                if (text !== "") {
+                                    settings.set("bailian_api_key", text)
+                                    text = ""
+                                    window.toast(qsTr("API key saved"))
+                                }
+                                page.forceActiveFocus()
+                            }
+                        }
+                    }
+                    FormRow {
+                        id: rowBailianModel
+                        visible: settings.aiProvider === "bailian"
+                        title: qsTr("Alibaba Bailian model")
+                        description: qsTr("Leave empty for qwen-plus")
+                        current: page.isCurrent(rowBailianModel)
+                        onActivated: bailianModelField.forceActiveFocus()
+                        TextField {
+                            id: bailianModelField
+                            width: Math.round(theme.fontMd * 12)
+                            mono: true
+                            placeholderText: "qwen-plus"
+                            text: settings.bailianModel
+                            onEditingFinished: if (text.trim() !== settings.bailianModel) settings.set("bailian_model", text.trim())
+                        }
+                    }
+                    FormRow {
+                        id: rowCustomUrl
+                        visible: settings.aiProvider === "custom"
+                        title: qsTr("Base URL")
+                        description: qsTr("OpenAI-compatible endpoint")
+                        current: page.isCurrent(rowCustomUrl)
+                        onActivated: customUrlField.forceActiveFocus()
+                        TextField {
+                            id: customUrlField
+                            width: Math.round(theme.fontMd * 12)
+                            mono: true
+                            placeholderText: "https://api.openai.com/v1"
+                            text: settings.customBaseUrl
+                            onEditingFinished: if (text.trim() !== settings.customBaseUrl) settings.set("custom_base_url", text.trim())
+                        }
+                    }
+                    FormRow {
+                        id: rowCustomModel
+                        visible: settings.aiProvider === "custom"
+                        title: qsTr("Model")
+                        description: qsTr("Model name sent to the endpoint")
+                        current: page.isCurrent(rowCustomModel)
+                        onActivated: customModelField.forceActiveFocus()
+                        TextField {
+                            id: customModelField
+                            width: Math.round(theme.fontMd * 12)
+                            mono: true
+                            placeholderText: "gpt-4o-mini"
+                            text: settings.customModel
+                            onEditingFinished: if (text.trim() !== settings.customModel) settings.set("custom_model", text.trim())
+                        }
+                    }
+                    FormRow {
+                        id: rowCustomKey
+                        visible: settings.aiProvider === "custom"
+                        title: qsTr("API key")
+                        description: settings.customKeySet ? qsTr("Saved in auth.json · optional") : qsTr("Optional · stored in auth.json")
+                        current: page.isCurrent(rowCustomKey)
+                        onActivated: customKeyField.forceActiveFocus()
+                        TextField {
+                            id: customKeyField
+                            width: Math.round(theme.fontMd * 12)
+                            mono: true
+                            echoMode: TextInput.Password
+                            placeholderText: settings.customKeySet ? "••••••••" : qsTr("Optional")
+                            onAccepted: {
+                                settings.set("custom_api_key", text)
+                                text = ""
+                                window.toast(qsTr("API key saved"))
+                                page.forceActiveFocus()
+                            }
+                        }
+                    }
+                    FormRow {
+                        id: rowSyncHistory
+                        visible: settings.aiProvider !== "typo"
+                        title: qsTr("Sync direct refinements")
+                        description: auth.loggedIn
+                                   ? (settings.syncHistory
+                                      ? qsTr("Direct connection · sync history to account")
+                                      : qsTr("Direct connection · stay local only"))
+                                   : qsTr("Direct connection · sign in to sync history")
+                        current: page.isCurrent(rowSyncHistory)
+                        onActivated: if (auth.loggedIn) syncHistoryToggle.toggle()
+                        Toggle {
+                            id: syncHistoryToggle
+                            enabled: auth.loggedIn
+                            checked: settings.syncHistory
+                            onToggled: function(on) { settings.setBool("sync_history", on) }
                         }
                     }
                     FormRow {

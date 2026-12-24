@@ -28,6 +28,13 @@ class SettingsModel : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString ollamaModel READ ollamaModel NOTIFY changed)
     Q_PROPERTY(bool deepseekKeySet READ deepseekKeySet NOTIFY changed)
+    Q_PROPERTY(QString deepseekModel READ deepseekModel NOTIFY changed)
+    Q_PROPERTY(bool bailianKeySet READ bailianKeySet NOTIFY changed)
+    Q_PROPERTY(QString bailianModel READ bailianModel NOTIFY changed)
+    Q_PROPERTY(QString customBaseUrl READ customBaseUrl NOTIFY changed)
+    Q_PROPERTY(bool customKeySet READ customKeySet NOTIFY changed)
+    Q_PROPERTY(QString customModel READ customModel NOTIFY changed)
+    Q_PROPERTY(bool syncHistory READ syncHistory NOTIFY changed)
     Q_PROPERTY(QVariantList slashPrompts READ slashPrompts NOTIFY changed)
 
 public:
@@ -50,6 +57,13 @@ public:
     QString status() const { return string("status", QStringLiteral("auto")); }
     QString ollamaModel() const { return string("ollama_model"); }
     bool deepseekKeySet() const { return !string("deepseek_api_key").isEmpty(); }
+    QString deepseekModel() const { return string("deepseek_model"); }
+    bool bailianKeySet() const { return !string("bailian_api_key").isEmpty(); }
+    QString bailianModel() const { return string("bailian_model"); }
+    QString customBaseUrl() const { return string("custom_base_url"); }
+    bool customKeySet() const { return !string("custom_api_key").isEmpty(); }
+    QString customModel() const { return string("custom_model"); }
+    bool syncHistory() const { return m_values.value(QLatin1String("sync_history")).toBool(true); }
     QVariantList slashPrompts() const;
 
     Q_INVOKABLE void reload();

@@ -28,6 +28,12 @@ class CompletionTest < ActiveSupport::TestCase
     assert_includes completion.errors[:input], "can't be blank"
   end
 
+  test "should reject unknown provider" do
+    completion = Completion.new(input: "hello", status: "success", provider: "invalid")
+    assert_not completion.valid?
+    assert_includes completion.errors[:provider], "is not included in the list"
+  end
+
   test "counts_by_week returns completion counts per week" do
     account = Account.create!(name: "Test Account")
     this_week = Time.zone.today.noon

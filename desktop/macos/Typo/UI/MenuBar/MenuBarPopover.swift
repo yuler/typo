@@ -288,18 +288,29 @@ private struct Stat: View {
   }
 }
 
-/// Only Typo Cloud for now; the menu leaves room for Ollama and DeepSeek later.
+/// Quick switcher for the active AI provider.
 struct ProviderMenu: View {
+  @Environment(AppModel.self) private var model
   let onOpenSettings: () -> Void
 
   var body: some View {
     Menu {
-      Button {} label: { Label("Typo Cloud", systemImage: "checkmark") }
+      ForEach(AIProviderKind.allCases) { kind in
+        Button {
+          Task { await model.aiConfig.setProvider(kind) }
+        } label: {
+          if model.aiConfig.provider == kind {
+            Label(kind.displayName, systemImage: "checkmark")
+          }
+          else {
+            Text(verbatim: kind.displayName)
+          }
+        }
+      }
       Divider()
-      Text("More providers are coming")
       Button("AI settings", action: onOpenSettings)
     } label: {
-      Text("Typo Cloud").font(.system(size: 11, weight: .medium))
+      Text(verbatim: model.aiConfig.provider.displayName).font(.system(size: 11, weight: .medium))
     }
     .menuStyle(.borderlessButton)
     .menuIndicator(.visible)

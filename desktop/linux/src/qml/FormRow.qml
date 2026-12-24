@@ -15,7 +15,7 @@ Item {
     signal activated()
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(Math.round(theme.fontMd * 3.1), layout.implicitHeight + 18)
+    implicitHeight: Math.max(Math.round(theme.fontMd * 3.1), Math.max(textCol.implicitHeight, slot.implicitHeight) + 18)
 
     Rectangle {
         anchors.fill: parent
@@ -40,39 +40,36 @@ Item {
         }
     }
 
-    RowLayout {
-        id: layout
+    Column {
+        id: textCol
         anchors.left: parent.left
+        anchors.right: slot.left
+        anchors.rightMargin: slot.width > 0 ? 16 : 0
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+
+        Label {
+            width: parent.width
+            text: root.title
+            font.weight: Font.Medium
+            elide: Text.ElideRight
+        }
+        Label {
+            width: parent.width
+            visible: root.description !== ""
+            text: root.description
+            tone: "muted"
+            mono: root.descriptionMono
+            font.pixelSize: root.descriptionMono ? theme.fontXs + 1 : theme.fontSm
+            wrapMode: Text.Wrap
+        }
+    }
+
+    Row {
+        id: slot
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 16
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 2
-
-            Label {
-                Layout.fillWidth: true
-                text: root.title
-                font.weight: Font.Medium
-                elide: Text.ElideRight
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: root.description !== ""
-                text: root.description
-                tone: "muted"
-                mono: root.descriptionMono
-                font.pixelSize: root.descriptionMono ? theme.fontXs + 1 : theme.fontSm
-                wrapMode: Text.Wrap
-            }
-        }
-
-        Row {
-            id: slot
-            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-            spacing: 8
-        }
+        spacing: 8
     }
 
     Rectangle {

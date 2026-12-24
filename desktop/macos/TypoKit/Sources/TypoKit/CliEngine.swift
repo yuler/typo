@@ -209,6 +209,14 @@ public final class CliEngine: @unchecked Sendable {
     _ = try await runRaw(["config", "set", key, value])
   }
 
+  public func ollamaStatus() async throws -> OllamaStatus {
+    try await run(["ollama", "status"], as: OllamaStatus.self)
+  }
+
+  public func ollamaModels() async throws -> [OllamaModel] {
+    try await run(["ollama", "models"], as: [OllamaModel].self)
+  }
+
   public func promptsAdd(key: String, value: String, aliases: [String]) async throws {
     var args = ["prompts", "add", "--key", key, "--value", value]
     for alias in aliases {

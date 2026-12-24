@@ -23,7 +23,7 @@ error() { # code message exit
   exit "$3"
 }
 
-default_settings='{"ai_provider":"typo","autoselect":false,"copy_result":true,"deepseek_api_key":"","default_prompt":"Fix grammar and spelling.","locale":"en","ollama_model":"","picker":"typo-gui --pick -p {prompt}","status":"auto","slash_prompts":[{"id":"p1","key":"/fix","aliases":["/f"],"value":"Fix grammar"},{"id":"p2","key":"/short","value":"Make it shorter"}]}'
+default_settings='{"ai_provider":"typo","autoselect":false,"copy_result":true,"deepseek_api_key":"","deepseek_model":"","bailian_api_key":"","bailian_model":"","custom_base_url":"","custom_api_key":"","custom_model":"","sync_history":true,"default_prompt":"Fix grammar and spelling.","locale":"en","ollama_model":"","picker":"typo-gui --pick -p {prompt}","status":"auto","slash_prompts":[{"id":"p1","key":"/fix","aliases":["/f"],"value":"Fix grammar"},{"id":"p2","key":"/short","value":"Make it shorter"}]}'
 
 case "${args[0]} ${args[1]}" in
   "--version ")
@@ -64,7 +64,7 @@ case "${args[0]} ${args[1]}" in
     if [[ "${args[2]}" == "--page" && "${args[3]}" == "2" ]]; then
       echo '{"completions":[{"id":"h3","input":"old text","output":"older text","prompt":null,"prompt_key":"/default","duration_ms":null,"status":"success","created_at":"2026-11-20T08:00:00.000Z"}],"total_count":3,"next_page":null}'
     else
-      echo '{"completions":[{"id":"h1","input":"helo wrld, this are a test","output":"Hello world, this is a test.","prompt":"Fix grammar","prompt_key":"/fix","duration_ms":1200,"status":"success","created_at":"2026-12-09T09:30:00.000Z"},{"id":"h2","input":"make this shorter please","output":"Shorter, please.","prompt":"Make it shorter","prompt_key":"/short","duration_ms":800,"status":"success","created_at":"2026-12-08T18:02:00.000Z"}],"total_count":3,"next_page":2}'
+      echo '{"completions":[{"id":"h1","input":"helo wrld, this are a test","output":"Hello world, this is a test.","prompt":"Fix grammar","prompt_key":"/fix","provider":"deepseek","model":"deepseek-chat","duration_ms":1200,"status":"success","created_at":"2026-12-09T09:30:00.000Z"},{"id":"h2","input":"make this shorter please","output":"Shorter, please.","prompt":"Make it shorter","prompt_key":"/short","provider":"typo","model":null,"duration_ms":800,"status":"success","created_at":"2026-12-08T18:02:00.000Z"}],"total_count":3,"next_page":2}'
     fi
     ;;
   "history delete")

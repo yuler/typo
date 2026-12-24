@@ -27,6 +27,7 @@ final class AppModel {
   let cli: CliEngine
   let preferences: Preferences
   let account: Account
+  let aiConfig: AIConfig
   let prompts: PromptLibrary
   let history: HistoryStore
   let refiner: Refiner
@@ -49,6 +50,7 @@ final class AppModel {
     let preferences = Preferences()
     let cli = CliEngine()
     let account = Account(cli: cli)
+    let aiConfig = AIConfig(cli: cli)
     let prompts = PromptLibrary(cli: cli, account: account)
     let history = HistoryStore(cli: cli, account: account)
     let refiner = Refiner(cli: cli, account: account, history: history, preferences: preferences)
@@ -56,6 +58,7 @@ final class AppModel {
     self.cli = cli
     self.preferences = preferences
     self.account = account
+    self.aiConfig = aiConfig
     self.prompts = prompts
     self.history = history
     self.refiner = refiner
@@ -219,9 +222,10 @@ final class AppModel {
 
   func sync() async {
     guard preferences.cliAvailable else { return }
+    async let aiDone: Void = aiConfig.reload()
     async let promptsDone: Void = prompts.reload()
     async let historyDone: Void = history.reload()
-    _ = await (promptsDone, historyDone)
+    _ = await (aiDone, promptsDone, historyDone)
   }
 
   func pushPreferencesToCLI() async {

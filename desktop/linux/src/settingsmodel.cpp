@@ -82,7 +82,8 @@ void SettingsModel::watch() {
 }
 
 void SettingsModel::set(const QString &key, const QString &value) {
-    if (key == QLatin1String("deepseek_api_key"))
+    if (key == QLatin1String("deepseek_api_key") || key == QLatin1String("bailian_api_key")
+        || key == QLatin1String("custom_api_key"))
         write(key, value, value.isEmpty() ? QString() : QStringLiteral("***"));
     else
         write(key, value, value);

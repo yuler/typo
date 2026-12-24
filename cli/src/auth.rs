@@ -113,6 +113,8 @@ pub async fn login(storage: &Storage, api: &ApiClient, no_open: bool, json: bool
                     access_token: token_resp.access_token,
                     email: token_resp.identity.email.clone(),
                     deepseek_api_key: existing.deepseek_api_key,
+                    bailian_api_key: existing.bailian_api_key,
+                    custom_api_key: existing.custom_api_key,
                     user_info: None,
                 };
                 storage.save_auth(&auth)?;

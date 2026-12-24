@@ -13,6 +13,8 @@ struct HistoryRecord {
     QString output;
     QString prompt;
     QString promptKey;
+    QString provider;
+    QString model;
     qint64 durationMs = -1;
     QString status;
     QDateTime createdAt;
@@ -41,6 +43,8 @@ public:
         OutputRole,
         PromptRole,
         PromptKeyRole,
+        ProviderRole,
+        ModelRole,
         DurationRole,
         StatusRole,
         CreatedAtRole,
@@ -75,6 +79,7 @@ public:
     Q_INVOKABLE int indexOfId(const QString &id) const;
     Q_INVOKABLE QVariantMap diff(const QString &before, const QString &after) const;
     Q_INVOKABLE QString durationLabel(int durationMs) const;
+    Q_INVOKABLE QString providerLabel(const QString &provider, const QString &model) const;
 
     // Fixed clock for tests.
     void setNow(const QDateTime &now) { m_now = now; }
