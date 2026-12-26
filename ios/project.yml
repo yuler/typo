@@ -1,0 +1,101 @@
+# XcodeGen spec. Generate Typo.xcodeproj with `mise run ios:gen`; the .xcodeproj is not committed.
+name: Typo
+options:
+  bundleIdPrefix: cc.yuler
+  deploymentTarget:
+    iOS: '17.0'
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    MARKETING_VERSION: 0.0.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: '5.0'
+    IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+
+packages:
+  TypoCore:
+    path: TypoCore
+
+targets:
+  Typo:
+    type: application
+    platform: iOS
+    sources:
+      - path: TypoApp
+    dependencies:
+      - package: TypoCore
+      - target: TypoWidgets
+        embed: true
+    info:
+      path: TypoApp/Info.plist
+      properties:
+        CFBundleDisplayName: Typo
+        CFBundleName: Typo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans]
+        CFBundleDevelopmentRegion: en
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: TypoApp/Typo.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.cc.yuler.typo
+    settings:
+      base:
+        PRODUCT_NAME: Typo
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+
+  TypoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TypoWidgets
+    dependencies:
+      - package: TypoCore
+    info:
+      path: TypoWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Typo Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: TypoWidgets/TypoWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.cc.yuler.typo
+    settings:
+      base:
+        PRODUCT_NAME: TypoWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.ios.widgets
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+
+schemes:
+  Typo:
+    build:
+      targets:
+        Typo: all
+        TypoWidgets: all
+    run:
+      config: Debug
+    archive:
+      config: Release
