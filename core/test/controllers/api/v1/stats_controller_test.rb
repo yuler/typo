@@ -15,6 +15,7 @@ class Api::V1::StatsControllerTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert_equal 1, json["completions"]
     assert_equal 0, json["slash_prompts"]
+    assert_equal 0, json["review_cards"]
   end
 
   test "should return unauthorized if not authenticated" do

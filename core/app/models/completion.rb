@@ -9,6 +9,7 @@ class Completion < ApplicationRecord
   validates :provider, inclusion: { in: PROVIDERS }
 
   scope :ordered, -> { order(created_at: :desc) }
+  scope :pending_distillation, -> { where(status: "success", distilled_at: nil).where.not(output: [ nil, "" ]) }
 
   WEEK_GROUP_SQL = Arel.sql("date(created_at, 'weekday 1', '-7 days')")
 

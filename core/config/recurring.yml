@@ -17,3 +17,7 @@ production:
   cleanup_magic_links:
     command: 'MagicLink.cleanup'
     schedule: every 4 hours
+
+  distill_review_cards:
+    class: ReviewCardDistillationJob
+    schedule: at 3am every day

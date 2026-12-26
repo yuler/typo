@@ -42,6 +42,15 @@ Rails.application.routes.draw do
           resources :records, only: :create, module: :completions
         end
       end
+      resources :review_cards, only: %i[ index show create destroy ] do
+        collection do
+          get :daily
+          post :distill
+        end
+        member do
+          post :review
+        end
+      end
       resources :slash_prompts, only: %i[ index create update destroy ]
       resource :default_prompt, only: %i[ show update ]
       resource :session, only: %i[show destroy] do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_05_22_000000) do
+ActiveRecord::Schema[8.2].define(version: 2026_05_23_000000) do
   create_table "accounts", id: :uuid, force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -24,6 +24,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_05_22_000000) do
   create_table "completions", id: :uuid, force: :cascade do |t|
     t.uuid "account_id"
     t.datetime "created_at", null: false
+    t.datetime "distilled_at"
     t.integer "duration_ms"
     t.text "input"
     t.string "model"
@@ -35,6 +36,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_05_22_000000) do
     t.json "tokens"
     t.datetime "updated_at", null: false
     t.uuid "user_id"
+    t.index ["account_id", "distilled_at"], name: "index_completions_on_account_id_and_distilled_at"
     t.index ["account_id"], name: "index_completions_on_account_id"
     t.index ["provider"], name: "index_completions_on_provider"
     t.index ["user_id"], name: "index_completions_on_user_id"
@@ -78,6 +80,28 @@ ActiveRecord::Schema[8.2].define(version: 2026_05_22_000000) do
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_magic_links_on_code", unique: true
     t.index ["identity_id"], name: "index_magic_links_on_identity_id"
+  end
+
+  create_table "review_cards", id: :uuid, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.text "back", null: false
+    t.string "category", null: false
+    t.datetime "created_at", null: false
+    t.text "explanation"
+    t.string "fingerprint", null: false
+    t.text "front", null: false
+    t.datetime "last_reviewed_at"
+    t.integer "occurrences_count", default: 1, null: false
+    t.integer "reviews_count", default: 0, null: false
+    t.json "source_completion_ids", default: [], null: false
+    t.string "status", default: "active", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "user_id"
+    t.string "widget_snippet"
+    t.index ["account_id", "fingerprint"], name: "index_review_cards_on_account_id_and_fingerprint", unique: true
+    t.index ["account_id", "status", "last_reviewed_at"], name: "index_review_cards_on_account_status_reviewed"
+    t.index ["account_id"], name: "index_review_cards_on_account_id"
+    t.index ["user_id"], name: "index_review_cards_on_user_id"
   end
 
   create_table "sessions", id: :uuid, force: :cascade do |t|
