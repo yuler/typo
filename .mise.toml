@@ -98,6 +98,15 @@ run = "swift test --package-path desktop/macos/TypoKit"
 description = "Build universal Release DMG (set VERSION or TYPO_VERSION; optional SIGN_IDENTITY / NOTARIZE=1)"
 run = "./desktop/macos/bin/package"
 
+# iOS (SwiftUI + WidgetKit, needs Xcode + XcodeGen)
+[tasks."ios:gen"]
+description = "Generate ios/Typo.xcodeproj from project.yml"
+run = "cd ios && xcodegen generate"
+
+[tasks."ios:test"]
+description = "Run TypoCore unit tests"
+run = "swift test --package-path ios/TypoCore"
+
 # CI (GitHub Actions macOS runner toggle)
 [tasks."ci:mac:local"]
 description = "Route GitHub Actions macOS jobs to local Mac mini runner (updates repo var + .env)"
