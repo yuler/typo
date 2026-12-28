@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { Locale } from '@/lib/i18n'
 import { defaultLocale, locales } from '@/lib/i18n'
+import { MARKETING_SECTIONS } from '@/lib/marketing-routes'
 
 export const DOCS_OVERVIEW_SLUG = 'overview'
 
@@ -151,10 +152,8 @@ export function getAllPrerenderRoutes(): string[] {
   for (const locale of locales) {
     const prefix = locale === defaultLocale ? '' : `/${locale}`
     routes.add(prefix || '/')
-    routes.add(`${prefix}/downloads`)
-    routes.add(`${prefix}/releases`)
-    routes.add(`${prefix}/docs`)
-    routes.add(`${prefix}/blog`)
+    for (const section of MARKETING_SECTIONS)
+      routes.add(`${prefix}/${section}`)
     for (const slug of docSlugs)
       routes.add(`${prefix}/docs/${slug}`)
     for (const slug of blogSlugs)

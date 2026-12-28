@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { saveLocalePreference } from '@/lib/i18n'
 import { Link } from '@/lib/router'
 
 export interface LanguageItem {
@@ -84,7 +85,10 @@ export function LanguageDropdown({ items, ariaLabel }: { items: LanguageItem[], 
               }`}
               role="menuitem"
               aria-current={item.active ? 'true' : undefined}
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                saveLocalePreference(item.code)
+                setOpen(false)
+              }}
             >
               <span className="flex flex-1 items-center gap-2">
                 <span className="select-none text-base leading-none" aria-hidden="true">{item.flag}</span>

@@ -18,6 +18,10 @@ run = [
   "./core/bin/setup --skip-server",
 ]
 
+[tasks.dev]
+description = "Run core (Rails) and the website (Vite, proxies /api to core) together"
+depends = [ "core:dev", "website:dev" ]
+
 # Core (Rails API)
 [tasks."core:dev"]
 description = "Run the Rails backend in dev mode"
@@ -197,6 +201,10 @@ run = "bun --filter @typo/website build"
 description = "Preview the website build"
 run = "bun --filter @typo/website preview"
 
+[tasks."website:test"]
+description = "Test the website (route/slug guards)"
+run = "bun --filter @typo/website test"
+
 [tasks."website:typecheck"]
 description = "Typecheck the website"
 run = "bun --filter @typo/website typecheck"
@@ -332,6 +340,7 @@ description = "Run all tests (macos:test and linux:test need their platform tool
 depends = [
   "languages:test",
   "ui:test",
+  "website:test",
   "core:test",
   "cli:test"
 ]
