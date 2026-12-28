@@ -12,12 +12,12 @@ Guidelines for coding agents for this repo
 .
 ├── .agents/skills/      # Reusable skills (read before non-trivial work)
 ├── .github/workflows/   # CI pipelines
-├── core/                # Rails 8 monolith (backend API)
+├── core/                # Rails 8 JSON API (no HTML pages)
 ├── cli/                 # Standalone Rust CLI
 ├── macos/               # Native SwiftUI macOS menu bar app
 ├── linux/               # typo-gui: Qt 6 window over the typo CLI
 ├── desktop/tauri/       # Legacy Tauri + Vue 3 app (transitional Windows only)
-├── website/             # React + Base UI + Tailwind (Vite)
+├── website/             # All UI: marketing + account pages (React, Vite)
 ├── plugins/omarchy/     # Omarchy topbar plugin (QML)
 ├── tools/intro-video/   # Remotion intro (renders into website/public)
 ├── packages/            # Shared JS/TS (languages, logo, releases, ui)
@@ -55,6 +55,7 @@ Local GUI builds run side by side with prod (Canary style): `macos:dev` / `macos
 - **File size limit**: Keep each agent-authored file under 5,000 tokens (bytes ÷ 4). Lockfiles and generated code sit outside this limit. Split a file that would cross it by responsibility: one module per concern, helpers and types in a sibling file, and a one-line pointer in the original naming the new path.
 - **Prefer editing existing files** over creating new ones; avoid new top-level docs unless asked.
 - **Core (Rails)**: Follow [basecamp](https://github.com/basecamp) Rails style. Put logic in rich `models`; never create `services`.
+- **Core is API-only**: `website/` owns all UI. Core serves `/api/v1/*` (JSON), mailer templates, `/up`, Mission Control Jobs (`/admin/jobs`, HTTP Basic auth) and dev LetterOpener; old page URLs 301 to the website. Don't add HTML controllers or views to core.
 
 ### Agent Behavior & Formatting
 

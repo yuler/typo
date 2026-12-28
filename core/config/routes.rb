@@ -1,38 +1,17 @@
 Rails.application.routes.draw do
-  resource :session do
-    scope module: :sessions do
-      # resources :transfers
-      resource :magic_link
-      resource :menu
-    end
+  website_url = Rails.application.config.x.website_url
+
+  # Account pages ("/:slug", "/:slug/*"): AccountSlug::Extractor moved the slug into SCRIPT_NAME,
+  # so match on that before anything else and send the browser to the website's account page.
+  constraints ->(request) { request.script_name.present? } do
+    get "my/sessions", to: redirect { |_, request| "#{website_url}#{request.script_name}/sessions" }
+    get "/", to: redirect { |_, request| "#{website_url}#{request.script_name}" }
+    get "*path", to: redirect { |_, request| "#{website_url}#{request.script_name}" }, format: false
   end
-  namespace :my do
-    resources :sessions, only: [ :index, :destroy ]
-  end
-
-  resource :onboarding, only: %i[ new create ]
-  resource :device, only: [] do
-    scope module: :devices do
-      resource :authorization, only: [ :show, :update ], path: "authorization(/:user_code)"
-    end
-  end
-
-
-  # Dashboard is now at the "root" of the mounted slug
-  # Because the middleware moves the slug to SCRIPT_NAME,
-  # Rails sees "/" as the path for the dashboard.
-  resource :dashboard, only: :show
-
-  # Defines the root path route ("/")
-  root to: "dashboards#show"
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
-
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # API
   namespace :api do
@@ -81,12 +60,8 @@ Rails.application.routes.draw do
     end
   end
 
-  # Admin
-  get "admin" => "admin#show", as: :admin
-  namespace :admin do
-    resource :stats, only: :show
-    mount MissionControl::Jobs::Engine, at: "/jobs"
-  end
+  # Admin: Mission Control Jobs (HTTP Basic auth)
+  mount MissionControl::Jobs::Engine, at: "/admin/jobs"
 
   # Devs only
   if Rails.env.development?
@@ -94,4 +69,21 @@ Rails.application.routes.draw do
       mount LetterOpenerWeb::Engine, at: "/letter_opener"
     end
   end
+
+  # Core serves no pages: the website owns all UI. Old Rails page URLs (bookmarks, emails,
+  # older CLIs) permanently redirect there. Only GETs; anything else 404s as before.
+  get "/", to: redirect("#{website_url}/")
+  get "session", to: redirect("#{website_url}/login")
+  get "session/new", to: redirect("#{website_url}/login")
+  get "session/magic_link", to: redirect("#{website_url}/login")
+  get "session/menu", to: redirect("#{website_url}/login")
+  get "dashboard", to: redirect("#{website_url}/login")
+  get "my/sessions", to: redirect("#{website_url}/login")
+  get "onboarding/new", to: redirect("#{website_url}/onboarding")
+  get "admin", to: redirect("#{website_url}/admin")
+  get "admin/stats", to: redirect("#{website_url}/admin")
+  get "device/authorization(/:user_code)", to: redirect { |params, request|
+    user_code = params[:user_code].presence || request.query_parameters["user_code"].presence
+    user_code ? "#{website_url}/device?#{{ code: user_code }.to_query}" : "#{website_url}/device"
+  }
 end

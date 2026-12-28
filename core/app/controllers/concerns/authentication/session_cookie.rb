@@ -1,5 +1,4 @@
-# Shared by the HTML app (Authentication) and the JSON API (ApiAuthentication):
-# the signed, httpOnly `session_token` cookie that backs browser sessions.
+# The signed, httpOnly `session_token` cookie that backs website (browser) sessions.
 module Authentication::SessionCookie
   extend ActiveSupport::Concern
 

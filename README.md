@@ -48,7 +48,7 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 
 ```text
 .
-├── core/                # Rails 8 API
+├── core/                # Rails 8 JSON API
 ├── cli/                 # Standalone Rust CLI
 ├── macos/               # SwiftUI macOS menu bar app
 ├── linux/               # typo-gui: Qt 6 Linux window over the typo CLI

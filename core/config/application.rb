@@ -28,7 +28,9 @@ module Typo
       g.orm :active_record, primary_key_type: :uuid
     end
 
-    # Disable HTTP basic authentication for job queue dashboard
-    config.mission_control.jobs.http_basic_auth_enabled = false
+    # Mission Control Jobs (/admin/jobs) uses its built-in HTTP Basic auth.
+    # Without both values it stays closed (401). Falls back to credentials `mission_control.http_basic_auth_*`.
+    config.mission_control.jobs.http_basic_auth_user = ENV["MISSION_CONTROL_USER"].presence
+    config.mission_control.jobs.http_basic_auth_password = ENV["MISSION_CONTROL_PASSWORD"].presence
   end
 end

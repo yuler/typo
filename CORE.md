@@ -1,6 +1,31 @@
 # Core
 
-Rails 8 monolith providing backend services for the Typo ecosystem.
+Rails 8 JSON API for the Typo ecosystem. Core serves no HTML pages: the website (`website/`) owns all UI.
+
+What core serves besides `/api/v1/*`:
+
+- Mailer templates (magic-link sign-in code).
+- `/up` health check.
+- Mission Control Jobs at `/admin/jobs`, behind its built-in HTTP Basic auth (`MISSION_CONTROL_USER` / `MISSION_CONTROL_PASSWORD`; closed with `401` when unset). It is the only reason for `propshaft`, `importmap-rails`, `turbo-rails` and `stimulus-rails` in the Gemfile.
+- Dev only: LetterOpener at `/letter_opener`.
+
+The app is not `config.api_only` (Mission Control needs the full middleware stack). There is no `ApplicationController`; API controllers inherit `Api::V1::BaseController < ActionController::API`.
+
+## Old page redirects
+
+Former Rails page URLs (bookmarks, old emails, older CLIs) answer `GET` with `301` to `WEBSITE_URL`. Other methods `404`.
+
+| Old path                                       | Website target                              |
+| ---------------------------------------------- | ------------------------------------------- |
+| `/`                                            | `/`                                         |
+| `/session`, `/session/new`                     | `/login`                                    |
+| `/session/magic_link`, `/session/menu`         | `/login`                                    |
+| `/dashboard`, `/my/sessions`                   | `/login`                                    |
+| `/onboarding/new`                              | `/onboarding`                               |
+| `/admin`, `/admin/stats`                       | `/admin` (`/admin/jobs` stays on core)      |
+| `/device/authorization(/:user_code)`           | `/device?code=:user_code` (or `/device`)    |
+| `/:slug`, `/:slug/*`                           | `/:slug`                                    |
+| `/:slug/my/sessions`                           | `/:slug/sessions`                           |
 
 ## Infrastructure
 
