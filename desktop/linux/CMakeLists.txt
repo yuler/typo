@@ -19,6 +19,7 @@ add_library(typo_gui_core STATIC
   src/cliinstaller.cpp src/cliinstaller.h
   src/clirunner.cpp src/clirunner.h
   src/doctormodel.cpp src/doctormodel.h
+  src/flashcardsmodel.cpp src/flashcardsmodel.h
   src/historymodel.cpp src/historymodel.h
   src/picker.cpp src/picker.h
   src/platform.cpp src/platform.h
@@ -56,7 +57,11 @@ add_executable(typo_gui_qml_tests tests/qml_smoke_tests.cpp src/resources.qrc)
 target_link_libraries(typo_gui_qml_tests PRIVATE typo_gui_core Qt6::Test)
 add_test(NAME typo_gui_qml_tests COMMAND typo_gui_qml_tests)
 
-set_tests_properties(typo_gui_tests typo_gui_qml_tests PROPERTIES ENVIRONMENT "${typo_test_env}")
+add_executable(typo_gui_flashcards_tests tests/flashcards_tests.cpp)
+target_link_libraries(typo_gui_flashcards_tests PRIVATE typo_gui_core Qt6::Test)
+add_test(NAME typo_gui_flashcards_tests COMMAND typo_gui_flashcards_tests)
+
+set_tests_properties(typo_gui_tests typo_gui_qml_tests typo_gui_flashcards_tests PROPERTIES ENVIRONMENT "${typo_test_env}")
 
 install(TARGETS typo-gui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/typo-gui.desktop data/typo-pick.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

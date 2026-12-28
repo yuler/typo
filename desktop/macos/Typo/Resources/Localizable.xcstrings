@@ -34,6 +34,17 @@
         }
       }
     },
+    "%lld cards mastered so far.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掌握 %lld 张卡片。"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -41,6 +52,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld / %lld"
+          }
+        }
+      }
+    },
+    "%lld records will be turned into cards tonight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚会有 %lld 条记录生成卡片。"
           }
         }
       }
@@ -140,6 +162,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加"
+          }
+        }
+      }
+    },
+    "Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再来一次"
           }
         }
       }
@@ -254,6 +287,17 @@
         }
       }
     },
+    "Cards are distilled nightly from your refinements.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片会在每晚从你的润色记录中提炼生成。"
+          }
+        }
+      }
+    },
     "Check for Updates…": {
       "extractionState": "manual",
       "localizations": {
@@ -283,6 +327,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "由 Typo Cloud 选择"
+          }
+        }
+      }
+    },
+    "Click or press Space to flip": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击或按空格键翻面"
           }
         }
       }
@@ -397,6 +452,17 @@
         }
       }
     },
+    "Dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略"
+          }
+        }
+      }
+    },
     "Done · %@": {
       "extractionState": "manual",
       "localizations": {
@@ -404,6 +470,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成 · %@"
+          }
+        }
+      }
+    },
+    "Expression": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表达"
+          }
+        }
+      }
+    },
+    "Flashcards": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闪卡"
+          }
+        }
+      }
+    },
+    "Flashcards are made from your Typo Cloud history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闪卡由你在 Typo Cloud 上的历史记录生成。"
           }
         }
       }
@@ -448,6 +547,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub"
+          }
+        }
+      }
+    },
+    "Grammar": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语法"
           }
         }
       }
@@ -551,6 +661,17 @@
         }
       }
     },
+    "Language": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言"
+          }
+        }
+      }
+    },
     "Language:": {
       "extractionState": "manual",
       "localizations": {
@@ -617,6 +738,17 @@
         }
       }
     },
+    "Mastered": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掌握"
+          }
+        }
+      }
+    },
     "Model:": {
       "extractionState": "manual",
       "localizations": {
@@ -679,6 +811,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要授权"
+          }
+        }
+      }
+    },
+    "No cards yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有卡片"
           }
         }
       }
@@ -1002,6 +1145,17 @@
         }
       }
     },
+    "Reload": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载"
+          }
+        }
+      }
+    },
     "Restart": {
       "extractionState": "manual",
       "localizations": {
@@ -1211,6 +1365,17 @@
         }
       }
     },
+    "Show answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示答案"
+          }
+        }
+      }
+    },
     "Sign in": {
       "extractionState": "manual",
       "localizations": {
@@ -1229,6 +1394,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录 Typo Cloud"
+          }
+        }
+      }
+    },
+    "Sign in to review flashcards": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后复习闪卡"
           }
         }
       }
@@ -1284,6 +1460,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "静默 · 只在菜单栏"
+          }
+        }
+      }
+    },
+    "Spelling": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼写"
           }
         }
       }
@@ -1372,6 +1559,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 %@"
+          }
+        }
+      }
+    },
+    "Today's cards are done": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的卡片已完成"
           }
         }
       }
@@ -1559,6 +1757,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本 %@ (%@)"
+          }
+        }
+      }
+    },
+    "Vocabulary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词汇"
           }
         }
       }

@@ -8,6 +8,7 @@ class Api::V1::StatsController < Api::V1::BaseController
     render json: {
       completions: completions.count,
       slash_prompts: Current.account.slash_prompts.count,
+      flashcards: Current.user.flashcards.active.count,
       ai: {
         currency: "CNY",
         exchange_rate: Completion.usd_to_cny_rate,

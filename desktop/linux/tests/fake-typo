@@ -3,6 +3,7 @@
 # appends its argv (fields separated by \x1f) to $FAKE_TYPO_LOG.
 #   FAKE_TYPO_DIR       config dir reported by `config path` (settings.json there wins)
 #   FAKE_TYPO_SCENARIO  default | signed_out | network
+#   FAKE_TYPO_FLASHCARDS  unset (en + ja deck) | empty | pending | missing
 set -u
 
 if [[ -n "${FAKE_TYPO_LOG:-}" ]]; then
@@ -82,6 +83,39 @@ case "${args[0]} ${args[1]}" in
     ;;
   "prompts default")
     echo '{"default_prompt":"ok"}'
+    ;;
+  "flashcards daily")
+    [[ "$scenario" == "signed_out" ]] && error unauthorized "Not authenticated. Run \`typo auth login\` first." 2
+    [[ "$scenario" == "network" ]] && error network_error "Network error: connection refused" 1
+    card() { # id language category front back
+      printf '{"id":"%s","language":"%s","category":"%s","front":"%s","back":"%s","explanation":"Why it is so.","widget_snippet":null,"fingerprint":"%s:%s","occurrences_count":2,"status":"active","reviews_count":0,"last_reviewed_at":null,"source_completion_ids":["h1"],"created_at":"2026-12-09T02:00:00.000Z","updated_at":"2026-12-09T02:00:00.000Z"}' "$1" "$2" "$3" "$4" "$5" "$3" "$1"
+    }
+    case "${FAKE_TYPO_FLASHCARDS:-}" in
+      empty) cards=""; pending=0 ;;
+      pending) cards=""; pending=3 ;;
+      missing) cards="$(card missing en grammar "a" "b")"; pending=0 ;;
+      *)
+        pending=0
+        en="$(card f1 en grammar "thanks for you reply" "thanks for your reply"),$(card f2 en spelling "recieve" "receive")"
+        ja="$(card f3 ja vocabulary "よろしく" "Nice to meet you")"
+        case "${args[2]} ${args[3]}" in
+          "--language en") cards="$en" ;;
+          "--language ja") cards="$ja" ;;
+          *) cards="$en,$ja" ;;
+        esac
+        ;;
+    esac
+    printf '{"cards":[%s],"meta":{"active_count":3,"mastered_count":4,"reviewed_today_count":0,"pending_completions_count":%s}}\n' "$cards" "$pending"
+    ;;
+  "flashcards review")
+    [[ "${args[2]}" == "missing" ]] && error api_error "API error (404): Not found" 1
+    case "${args[3]}" in
+      master) status=mastered ;;
+      dismiss) status=dismissed ;;
+      again) status=active ;;
+      *) error invalid_input "Decision must be one of: master, again, dismiss" 4 ;;
+    esac
+    printf '{"id":"%s","language":"en","category":"grammar","front":"x","back":"y","explanation":null,"widget_snippet":null,"fingerprint":"grammar:x","occurrences_count":1,"status":"%s","reviews_count":1,"last_reviewed_at":"2026-12-09T10:00:00.000Z","source_completion_ids":[],"created_at":"2026-12-09T02:00:00.000Z","updated_at":"2026-12-09T10:00:00.000Z"}\n' "${args[2]}" "$status"
     ;;
   "doctor ")
     echo '{"session":"wayland","desktop":"gnome","distro":{"id":"ubuntu","name":"Ubuntu","package_manager":"apt"},"checks":[{"id":"wl-clipboard","ok":true,"required":true,"detail":"wl-copy and wl-paste found"},{"id":"ydotoold","ok":false,"required":true,"detail":"The ydotoold daemon is not running","fix":"Run `ydotoold` at login"},{"id":"notifications","ok":false,"required":false,"detail":"notify-send missing","fix":"sudo apt install libnotify-bin"},{"id":"auth","ok":true,"required":true,"detail":"Signed in to Typo Cloud"}]}'

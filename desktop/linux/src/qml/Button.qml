@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic as C
 
-// Text button. kind: outline | primary | ghost | danger. Primary is the
+// Text button. kind: outline | primary | ghost | danger | success. Primary is the
 // inverted neutral, keeping the accent for focus and selection only.
 C.AbstractButton {
     id: control
@@ -24,6 +24,7 @@ C.AbstractButton {
         font.weight: Font.Medium
         color: control.kind === "primary" ? theme.bg
              : control.kind === "danger" ? theme.danger
+             : control.kind === "success" ? theme.ok
              : theme.text
         elide: Text.ElideRight
     }
@@ -35,8 +36,10 @@ C.AbstractButton {
                : control.down ? theme.border
                : control.hovered ? theme.hover
                : control.kind === "outline" ? (theme.dark ? theme.surface : theme.surface) : "transparent"
-        border.width: control.kind === "outline" || control.kind === "danger" ? 1 : 0
-        border.color: control.kind === "danger" ? Qt.rgba(theme.danger.r, theme.danger.g, theme.danger.b, 0.5) : theme.borderStrong
+        border.width: control.kind === "outline" || control.kind === "danger" || control.kind === "success" ? 1 : 0
+        border.color: control.kind === "danger" ? Qt.rgba(theme.danger.r, theme.danger.g, theme.danger.b, 0.5)
+                    : control.kind === "success" ? Qt.rgba(theme.ok.r, theme.ok.g, theme.ok.b, 0.5)
+                    : theme.borderStrong
         Behavior on color { ColorAnimation { duration: theme.motion } }
 
         FocusRing {

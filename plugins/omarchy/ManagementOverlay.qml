@@ -11,7 +11,7 @@ Item {
 
   required property var backend
   property bool opened: false
-  property int currentTab: 0 // 0 = History, 1 = Prompts, 2 = Settings
+  property int currentTab: 0 // 0 = History, 1 = Flashcards, 2 = Prompts, 3 = Settings
 
   Settings {
     id: uiPrefs
@@ -31,9 +31,7 @@ Item {
   readonly property string fontFamily: Style.font.menuFamily || Style.font.family
 
   function open(tabName) {
-    if (tabName === "history") root.currentTab = 0
-    else if (tabName === "prompts") root.currentTab = 1
-    else if (tabName === "settings") root.currentTab = 2
+    if (tabName) root.currentTab = tabIndexFor(tabName)
 
     root.opened = true
     refreshCurrentTab()
@@ -52,8 +50,9 @@ Item {
   }
 
   function tabIndexFor(name) {
-    if (name === "prompts") return 1
-    if (name === "settings") return 2
+    if (name === "flashcards") return 1
+    if (name === "prompts") return 2
+    if (name === "settings") return 3
     return 0
   }
 
@@ -64,16 +63,20 @@ Item {
       if (root.currentTab === 0 && root.backend.authStatus.logged_in) {
         root.backend.loadHistory(1, false)
       }
+      if (root.currentTab === 1 && root.backend.authStatus.logged_in) {
+        flashcardsView.refreshIfStale()
+      }
     })
-    if (root.currentTab === 2 && root.backend.config && root.backend.config.ai_provider === "ollama") {
+    if (root.currentTab === 3 && root.backend.config && root.backend.config.ai_provider === "ollama") {
       root.backend.loadOllama()
     }
   }
 
   readonly property bool activeTextInputFocused: {
     if (root.currentTab === 0) return historyView.isTextInputFocused
-    if (root.currentTab === 1) return promptsView.isTextInputFocused
-    if (root.currentTab === 2) return settingsView.isTextInputFocused
+    if (root.currentTab === 1) return flashcardsView.isTextInputFocused
+    if (root.currentTab === 2) return promptsView.isTextInputFocused
+    if (root.currentTab === 3) return settingsView.isTextInputFocused
     return false
   }
 
@@ -87,8 +90,9 @@ Item {
   function handleOverlayEscape() {
     var consumed = false
     if (root.currentTab === 0) consumed = historyView.handleEscape()
-    else if (root.currentTab === 1) consumed = promptsView.handleEscape()
-    else if (root.currentTab === 2) consumed = settingsView.handleEscape()
+    else if (root.currentTab === 1) consumed = flashcardsView.handleEscape()
+    else if (root.currentTab === 2) consumed = promptsView.handleEscape()
+    else if (root.currentTab === 3) consumed = settingsView.handleEscape()
 
     if (consumed) {
       if (!root.activeTextInputFocused) {
@@ -111,7 +115,7 @@ Item {
       return
     }
 
-    // Tab switching: Ctrl+1/2/3 always; 1/2/3 when not typing in an input
+    // Tab switching: Ctrl+1-4 always; 1-4 when not typing in an input
     if ((ctrl && !alt) || (!inInput && !ctrl && !shift && !alt)) {
       if (event.key === Qt.Key_1) {
         root.currentTab = 0
@@ -128,6 +132,11 @@ Item {
         event.accepted = true
         return
       }
+      if (event.key === Qt.Key_4) {
+        root.currentTab = 3
+        event.accepted = true
+        return
+      }
     }
 
     // QuickPick shortcut when not typing
@@ -141,8 +150,9 @@ Item {
     // Delegate to active tab
     var handled = false
     if (root.currentTab === 0) handled = historyView.handleKey(event, inInput)
-    else if (root.currentTab === 1) handled = promptsView.handleKey(event, inInput)
-    else if (root.currentTab === 2) handled = settingsView.handleKey(event, inInput)
+    else if (root.currentTab === 1) handled = flashcardsView.handleKey(event, inInput)
+    else if (root.currentTab === 2) handled = promptsView.handleKey(event, inInput)
+    else if (root.currentTab === 3) handled = settingsView.handleKey(event, inInput)
 
     if (handled) event.accepted = true
   }
@@ -229,7 +239,7 @@ Item {
 
               KeyHint {
                 keys: "2"
-                label: "Prompts"
+                label: "Flashcards"
                 interactive: true
                 primary: root.currentTab === 1
                 showKeycap: uiPrefs.showShortcutHints
@@ -241,7 +251,7 @@ Item {
 
               KeyHint {
                 keys: "3"
-                label: "Settings"
+                label: "Prompts"
                 interactive: true
                 primary: root.currentTab === 2
                 showKeycap: uiPrefs.showShortcutHints
@@ -249,6 +259,18 @@ Item {
                 accent: root.accent
                 fontFamily: root.fontFamily
                 onClicked: root.currentTab = 2
+              }
+
+              KeyHint {
+                keys: "4"
+                label: "Settings"
+                interactive: true
+                primary: root.currentTab === 3
+                showKeycap: uiPrefs.showShortcutHints
+                fg: root.fg
+                accent: root.accent
+                fontFamily: root.fontFamily
+                onClicked: root.currentTab = 3
               }
             }
 
@@ -338,7 +360,17 @@ Item {
               accent: root.accent
               fontFamily: root.fontFamily
               showShortcutHints: uiPrefs.showShortcutHints
-              onOpenSettingsRequested: root.currentTab = 2
+              onOpenSettingsRequested: root.currentTab = 3
+            }
+
+            FlashcardsView {
+              id: flashcardsView
+              backend: root.backend
+              fg: root.fg
+              accent: root.accent
+              fontFamily: root.fontFamily
+              showShortcutHints: uiPrefs.showShortcutHints
+              onOpenSettingsRequested: root.currentTab = 3
             }
 
             PromptsView {
@@ -399,9 +431,22 @@ Item {
               KeyHint { keys: "←/h"; label: "Back"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
             }
 
+            // Flashcards hints
+            RowLayout {
+              visible: root.currentTab === 1 && root.backend && root.backend.authStatus.logged_in
+              spacing: Style.space(10)
+
+              KeyHint { keys: "Space"; label: flashcardsView.flipped ? "Hide Answer" : "Flip"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { visible: flashcardsView.flipped; keys: "a"; label: "Again"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { visible: flashcardsView.flipped; keys: "m"; label: "Mastered"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { visible: flashcardsView.flipped; keys: "d"; label: "Dismiss"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { visible: flashcardsView.languages.length >= 2; keys: "Tab"; label: "Language"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+              KeyHint { keys: "r"; label: "Refresh"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
+            }
+
             // Prompts hints
             RowLayout {
-              visible: root.currentTab === 1 && !promptsView.editorOpen
+              visible: root.currentTab === 2 && !promptsView.editorOpen
               spacing: Style.space(10)
 
               KeyHint { keys: "n"; label: "New Prompt"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
@@ -409,7 +454,7 @@ Item {
             }
 
             RowLayout {
-              visible: root.currentTab === 1 && promptsView.editorOpen
+              visible: root.currentTab === 2 && promptsView.editorOpen
               spacing: Style.space(10)
 
               KeyHint { keys: "Ctrl+S"; label: "Save"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }
@@ -418,7 +463,7 @@ Item {
 
             // Settings hints
             RowLayout {
-              visible: root.currentTab === 2
+              visible: root.currentTab === 3
               spacing: Style.space(10)
 
               KeyHint { keys: "r"; label: "Recheck CLI"; fg: root.fg; accent: root.accent; fontFamily: root.fontFamily }

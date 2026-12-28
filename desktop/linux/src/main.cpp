@@ -17,6 +17,7 @@
 #include "cliinstaller.h"
 #include "clirunner.h"
 #include "doctormodel.h"
+#include "flashcardsmodel.h"
 #include "historymodel.h"
 #include "picker.h"
 #include "platform.h"
@@ -146,7 +147,8 @@ void takeScreenshots(QQmlApplicationEngine &engine, QQuickWindow *window, System
     }, 20000);
     wait(400);
 
-    const QStringList tabs{QStringLiteral("home"), QStringLiteral("history"), QStringLiteral("prompts"),
+    const QStringList tabs{QStringLiteral("home"), QStringLiteral("history"), QStringLiteral("flashcards"),
+                           QStringLiteral("prompts"),
                            QStringLiteral("settings")};
     for (const QString &scheme : {QStringLiteral("dark"), QStringLiteral("light")}) {
         theme.setColorScheme(scheme);
@@ -235,6 +237,7 @@ int main(int argc, char *argv[]) {
     SettingsModel settings(&cli);
     PromptsModel prompts(&cli, &settings);
     HistoryModel history(&cli);
+    FlashcardsModel flashcards(&cli);
     AuthController auth(&cli);
     DoctorModel doctor(&cli);
     Platform platform;
@@ -250,6 +253,7 @@ int main(int argc, char *argv[]) {
     root->setContextProperty(QStringLiteral("settings"), &settings);
     root->setContextProperty(QStringLiteral("prompts"), &prompts);
     root->setContextProperty(QStringLiteral("history"), &history);
+    root->setContextProperty(QStringLiteral("flashcards"), &flashcards);
     root->setContextProperty(QStringLiteral("auth"), &auth);
     root->setContextProperty(QStringLiteral("doctor"), &doctor);
     root->setContextProperty(QStringLiteral("platform"), &platform);

@@ -1,6 +1,6 @@
 import QtQuick
 
-// The four app tabs; the number prefix is also the key that selects it.
+// The app tabs; the number prefix is also the key that selects it.
 Row {
     id: root
 

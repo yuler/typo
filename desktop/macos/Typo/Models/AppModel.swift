@@ -30,6 +30,7 @@ final class AppModel {
   let aiConfig: AIConfig
   let prompts: PromptLibrary
   let history: HistoryStore
+  let flashcards: FlashcardStore
   let refiner: Refiner
   let updater: AppUpdater
 
@@ -53,6 +54,7 @@ final class AppModel {
     let aiConfig = AIConfig(cli: cli)
     let prompts = PromptLibrary(cli: cli, account: account)
     let history = HistoryStore(cli: cli, account: account)
+    let flashcards = FlashcardStore(cli: cli, account: account)
     let refiner = Refiner(cli: cli, account: account, history: history, preferences: preferences)
     let updater = AppUpdater(cli: cli)
     self.cli = cli
@@ -61,6 +63,7 @@ final class AppModel {
     self.aiConfig = aiConfig
     self.prompts = prompts
     self.history = history
+    self.flashcards = flashcards
     self.refiner = refiner
     self.updater = updater
     indicator = IndicatorController(model: self)

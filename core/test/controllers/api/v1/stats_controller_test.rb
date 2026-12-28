@@ -36,6 +36,7 @@ class Api::V1::StatsControllerTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert_equal 2, json["completions"]
     assert_equal 0, json["slash_prompts"]
+    assert_equal 0, json["flashcards"]
     assert_equal "CNY", json.dig("ai", "currency")
     assert_equal 160_000, json.dig("ai", "platform", "total_tokens")
     assert_equal 70_000, json.dig("ai", "byok", "total_tokens")

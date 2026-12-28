@@ -9,7 +9,7 @@ Rectangle {
 
     readonly property var groups: [
         { title: qsTr("Everywhere"), keys: [
-            ["1 2 3 4", qsTr("Switch tab")],
+            ["1 2 3 4 5", qsTr("Switch tab")],
             ["?", qsTr("Show or hide this help")],
             ["q  Esc", qsTr("Close the window")],
             ["Esc", qsTr("Leave a text field")] ] },
@@ -22,6 +22,11 @@ Rectangle {
             ["Tab", qsTr("Cycle all / today / week / month")],
             ["y", qsTr("Copy the result")],
             ["d d", qsTr("Delete the record")] ] },
+        { title: qsTr("Flashcards"), keys: [
+            ["Space", qsTr("Flip the card")],
+            ["a  m  d", qsTr("Again / mastered / dismiss")],
+            ["Tab", qsTr("Cycle languages")],
+            ["r", qsTr("Reload today's cards")] ] },
         { title: qsTr("Prompts"), keys: [
             ["n", qsTr("New prompt")],
             ["e", qsTr("Edit the instruction")],

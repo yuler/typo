@@ -1,4 +1,4 @@
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -55,6 +55,12 @@ pub enum Commands {
     History {
         #[command(subcommand)]
         command: HistoryCommands,
+    },
+
+    /// Review flashcards distilled nightly from your completion history
+    Flashcards {
+        #[command(subcommand)]
+        command: FlashcardsCommands,
     },
 
     /// Inspect local Ollama server availability and models
@@ -265,6 +271,80 @@ pub enum HistoryCommands {
         /// Completion ID
         id: String,
     },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum FlashcardsCommands {
+    /// Show today's review deck
+    Daily {
+        /// Only cards for this language (ISO code, e.g. en, ja)
+        #[arg(long)]
+        language: Option<String>,
+
+        /// Number of cards (1-20, server default 5)
+        #[arg(long)]
+        limit: Option<u32>,
+    },
+
+    /// List flashcards
+    List {
+        #[arg(long, value_enum)]
+        status: Option<FlashcardStatus>,
+
+        #[arg(long, value_enum)]
+        category: Option<FlashcardCategory>,
+
+        /// Only cards for this language (ISO code, e.g. en, ja)
+        #[arg(long)]
+        language: Option<String>,
+
+        /// Page number (1-based)
+        #[arg(long)]
+        page: Option<u32>,
+    },
+
+    /// Show one flashcard
+    Show {
+        /// Flashcard ID
+        id: String,
+    },
+
+    /// Record a review decision for a flashcard
+    Review {
+        /// Flashcard ID
+        id: String,
+
+        #[arg(value_enum)]
+        decision: FlashcardDecision,
+    },
+
+    /// Delete a flashcard
+    Delete {
+        /// Flashcard ID
+        id: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum FlashcardStatus {
+    Active,
+    Mastered,
+    Dismissed,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum FlashcardCategory {
+    Grammar,
+    Expression,
+    Spelling,
+    Vocabulary,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum FlashcardDecision {
+    Master,
+    Again,
+    Dismiss,
 }
 
 #[derive(Debug, Subcommand)]

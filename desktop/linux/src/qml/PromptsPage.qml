@@ -119,7 +119,7 @@ FocusScope {
 
     Shortcut {
         sequence: "Ctrl+S"
-        enabled: window.currentTab === 2
+        enabled: window.currentTab === 3
         onActivated: page.save()
     }
 

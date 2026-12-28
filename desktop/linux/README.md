@@ -1,8 +1,8 @@
 # typo-gui (Linux, Qt 6)
 
 `typo-gui` is the desktop window for the [`typo` CLI](../../cli). Every action runs
-`typo --json …` and the window renders the result: Home, History, Prompts and
-Settings tabs, plus a small dmenu-style quick-pick panel (`typo-gui --pick`).
+`typo --json …` and the window renders the result: Home, History, Flashcards,
+Prompts and Settings tabs, plus a small dmenu-style quick-pick panel (`typo-gui --pick`).
 
 The CLI does the actual work (selection capture, AI calls, pasting, sign-in).
 There is no daemon and no tray: global shortcuts are bound by your desktop
@@ -70,8 +70,9 @@ on the prompt key come first, case-insensitive.
 
 ## Window
 
-- Keys: `1`–`4` switch tabs, `?` shows every shortcut, `q`/Esc closes. Lists
-  use `j`/`k`; History adds `g`/`G`, `/`, Tab, `y` and `dd`; Prompts adds
+- Keys: `1`–`5` switch tabs, `?` shows every shortcut, `q`/Esc closes. Lists
+  use `j`/`k`; History adds `g`/`G`, `/`, Tab, `y` and `dd`; Flashcards adds
+  Space, `a`/`m`/`d`, Tab and `r`; Prompts adds
   `n`, `e`, `o`, `dd` and Ctrl+S.
 - Settings are read with `typo config list` and written with `typo config set`.
   The window watches `settings.json`, so edits made in `$EDITOR` or by the CLI

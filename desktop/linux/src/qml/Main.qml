@@ -8,7 +8,7 @@ Window {
     property int currentTab: 0
     property bool helpOpen: false
     property string toastText
-    readonly property var pages: [homePage, historyPage, promptsPage, settingsPage]
+    readonly property var pages: [homePage, historyPage, flashcardsPage, promptsPage, settingsPage]
     readonly property var currentPage: pages[currentTab]
     readonly property bool historyAvailable: auth.loggedIn
 
@@ -33,6 +33,10 @@ Window {
             history.refresh()
         else if (!historyAvailable && history.loaded)
             history.clear()
+        if (!historyAvailable && (flashcards.loaded || flashcards.loading))
+            flashcards.clear()
+        else if (historyAvailable && currentPage === flashcardsPage)
+            flashcards.refreshIfStale()
     }
     function reloadAll() {
         cli.recheck()
@@ -119,7 +123,7 @@ Window {
             }
             if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
                 return
-            if (event.text >= "1" && event.text <= "4" && event.text.length === 1) {
+            if (event.text >= "1" && event.text <= "5" && event.text.length === 1) {
                 window.currentTab = parseInt(event.text) - 1
                 event.accepted = true
             } else if (event.text === "?") {
@@ -159,7 +163,7 @@ Window {
                     spacing: 12
 
                     TabBar {
-                        names: [qsTr("Home"), qsTr("History"), qsTr("Prompts"), qsTr("Settings")]
+                        names: [qsTr("Home"), qsTr("History"), qsTr("Flashcards"), qsTr("Prompts"), qsTr("Settings")]
                         currentIndex: window.currentTab
                         onSelected: function(index) { window.currentTab = index }
                     }
@@ -229,6 +233,7 @@ Window {
 
                     HomePage { id: homePage }
                     HistoryPage { id: historyPage }
+                    FlashcardsPage { id: flashcardsPage }
                     PromptsPage { id: promptsPage }
                     SettingsPage { id: settingsPage }
                 }
