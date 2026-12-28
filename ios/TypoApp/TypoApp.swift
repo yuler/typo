@@ -21,7 +21,7 @@ struct RootView: View {
 
   var body: some View {
     Group {
-      if store.isAuthenticated || store.isDemoMode {
+      if store.isAuthenticated {
         MainTabView()
       } else {
         SignInView()

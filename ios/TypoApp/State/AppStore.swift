@@ -8,7 +8,7 @@ import WidgetKit
 @MainActor
 final class AppStore: ObservableObject {
   @Published var isAuthenticated = false
-  @Published var isDemoMode = false
+  @Published var isSigningIn = false
   @Published var session: SessionIdentity?
   @Published var apiBaseURLString: String
 
@@ -61,14 +61,20 @@ final class AppStore: ObservableObject {
     return TypoAPIClient(baseURL: url)
   }
 
+  var personalAccessTokenCreateURL: URL {
+    let base = URL(string: apiBaseURLString.trimmingCharacters(in: .whitespacesAndNewlines)) ?? TypoAPIClient.defaultBaseURL
+    return base.appending(path: "my/access_tokens/new")
+  }
+
   func bootstrap() async {
     if let savedToken = KeychainTokenStore.load(), !savedToken.isEmpty {
       self.token = savedToken
       self.isAuthenticated = true
+      if let snapshot = groupStore.loadSnapshot() {
+        self.dailyCards = snapshot.cards
+        self.dailyMeta = DailyDeckMeta(activeCount: snapshot.activeCount)
+      }
       await refreshSessionAndDeck()
-    } else if let snapshot = groupStore.loadSnapshot() {
-      self.dailyCards = snapshot.cards
-      self.dailyMeta = DailyDeckMeta(activeCount: snapshot.activeCount)
     }
   }
 
@@ -79,22 +85,24 @@ final class AppStore: ObservableObject {
     groupStore.saveBaseURL(url)
   }
 
-  func enterDemoMode() {
-    isDemoMode = true
-    isAuthenticated = false
-    dailyCards = SampleCards.starter
-    dailyMeta = DailyDeckMeta(activeCount: SampleCards.starter.count)
-    libraryCards = SampleCards.starter
-    persistWidgetSnapshot(cards: dailyCards, activeCount: dailyCards.count)
-  }
-
   func completeSignIn(token: String) async {
-    KeychainTokenStore.save(token: token)
-    self.token = token
-    self.isDemoMode = false
-    self.isAuthenticated = true
-    self.errorMessage = nil
-    await refreshSessionAndDeck()
+    let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+
+    isSigningIn = true
+    errorMessage = nil
+    defer { isSigningIn = false }
+
+    do {
+      let verifiedSession = try await apiClient.fetchSession(token: trimmed)
+      KeychainTokenStore.save(token: trimmed)
+      self.token = trimmed
+      self.session = verifiedSession
+      self.isAuthenticated = true
+      await refreshDailyDeck()
+    } catch {
+      self.errorMessage = error.localizedDescription
+    }
   }
 
   func signOut() {
@@ -104,7 +112,6 @@ final class AppStore: ObservableObject {
     token = nil
     session = nil
     isAuthenticated = false
-    isDemoMode = false
     dailyCards = []
     dailyMeta = DailyDeckMeta()
     libraryCards = []
@@ -125,7 +132,6 @@ final class AppStore: ObservableObject {
   }
 
   func refreshDailyDeck() async {
-    if isDemoMode { return }
     guard let token else { return }
 
     isLoadingDeck = true
@@ -147,17 +153,6 @@ final class AppStore: ObservableObject {
   }
 
   func submitReview(card: ReviewCard, decision: ReviewDecision) async {
-    if isDemoMode {
-      dailyCards.removeAll { $0.id == card.id }
-      dailyMeta = DailyDeckMeta(
-        activeCount: dailyCards.count,
-        masteredCount: decision == .master ? dailyMeta.masteredCount + 1 : dailyMeta.masteredCount,
-        reviewedTodayCount: dailyMeta.reviewedTodayCount + 1
-      )
-      persistWidgetSnapshot(cards: dailyCards, activeCount: dailyCards.count)
-      return
-    }
-
     guard let token else { return }
     do {
       _ = try await apiClient.reviewCard(token: token, id: card.id, decision: decision)
@@ -169,13 +164,6 @@ final class AppStore: ObservableObject {
   }
 
   func loadLibrary(status: CardStatus, category: CardCategory?) async {
-    if isDemoMode {
-      libraryCards = SampleCards.starter.filter { card in
-        card.status == status && (category == nil || card.category == category)
-      }
-      return
-    }
-
     guard let token else { return }
     isLoadingLibrary = true
     defer { isLoadingLibrary = false }
@@ -189,12 +177,6 @@ final class AppStore: ObservableObject {
   }
 
   func deleteCard(_ card: ReviewCard) async {
-    if isDemoMode {
-      libraryCards.removeAll { $0.id == card.id }
-      dailyCards.removeAll { $0.id == card.id }
-      return
-    }
-
     guard let token else { return }
     do {
       try await apiClient.deleteCard(token: token, id: card.id)
@@ -221,14 +203,6 @@ final class AppStore: ObservableObject {
   }
 
   func refineAndDistill(text: String, promptKey: String = "/default") async throws -> RefineDistillResponse {
-    if isDemoMode {
-      return RefineDistillResponse(
-        refinedText: text.trimmingCharacters(in: .whitespacesAndNewlines),
-        completionId: "demo-completion",
-        cards: Array(SampleCards.starter.prefix(1))
-      )
-    }
-
     guard let token else { throw TypoAPIError.unauthorized }
     let response = try await apiClient.refineAndDistill(token: token, text: text, promptKey: promptKey)
     if !response.cards.isEmpty {

@@ -11,10 +11,6 @@ struct DailyDeckView: View {
         TypoTheme.background.ignoresSafeArea()
 
         VStack(spacing: 20) {
-          if store.isDemoMode {
-            demoBanner
-          }
-
           if let banner = store.statusBanner {
             Text(banner)
               .font(.footnote)
@@ -52,22 +48,6 @@ struct DailyDeckView: View {
         }
       }
     }
-  }
-
-  private var demoBanner: some View {
-    HStack {
-      Text("示例模式 · 登录后同步你的真实错题")
-        .font(.caption)
-        .foregroundStyle(TypoTheme.muted)
-      Spacer()
-      Button("去登录") {
-        store.signOut()
-      }
-      .font(.caption.weight(.semibold))
-    }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .background(TypoTheme.surface, in: RoundedRectangle(cornerRadius: 12))
   }
 
   private var deckProgressHeader: some View {
@@ -218,7 +198,7 @@ struct DailyDeckView: View {
         .foregroundStyle(TypoTheme.muted)
         .multilineTextAlignment(.center)
 
-      if !store.isDemoMode && store.dailyMeta.pendingCompletionsCount > 0 {
+      if store.dailyMeta.pendingCompletionsCount > 0 {
         Button {
           Task { await store.distillPendingHistory() }
         } label: {
