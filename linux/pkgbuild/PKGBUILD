@@ -13,7 +13,7 @@ source=("typo-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cmake -S "typo-$pkgver/desktop/linux" -B build \
+  cmake -S "typo-$pkgver/linux" -B build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DTYPO_VERSION="$pkgver"

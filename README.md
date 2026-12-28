@@ -50,10 +50,9 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 .
 ├── core/                # Rails 8 API
 ├── cli/                 # Standalone Rust CLI
-├── desktop/             # Desktop clients
-│   ├── linux/           # typo-gui: Qt 6 Linux window over the typo CLI
-│   ├── macos/           # SwiftUI macOS menu bar app
-│   └── tauri/           # Legacy Tauri + Vue 3 app (transitional Windows only)
+├── macos/               # SwiftUI macOS menu bar app
+├── linux/               # typo-gui: Qt 6 Linux window over the typo CLI
+├── desktop/tauri/       # Legacy Tauri + Vue 3 app (transitional Windows only)
 ├── website/             # React + Base UI + Tailwind CSS website (Vite)
 ├── plugins/             # Platform/environment plugins (e.g. omarchy)
 ├── tools/               # Standalone creative/build tools (e.g. intro-video)
@@ -64,7 +63,7 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 └── README.md
 ```
 
-Further native clients will be added as they are introduced (`desktop/windows/`, `ios/`).
+Further native clients will be added as they are introduced (`windows/`, `ios/`).
 
 ## Setup
 

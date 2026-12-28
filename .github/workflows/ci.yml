@@ -75,8 +75,8 @@ jobs:
 
           echo "core=$(has_match '^(core/|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "linux=$(has_match '^(desktop/linux/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "macos=$(has_match '^(desktop/macos/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "linux=$(has_match '^(linux/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "macos=$(has_match '^(macos/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "tauri=$(has_match '^(desktop/tauri/|packages/(languages|ui)/|scripts/resolve-version\.sh$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "website=$(has_match '^(website/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-website)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
@@ -163,12 +163,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-linux-ci-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-${{ github.sha }}
+          key: ccache-linux-ci-${{ hashFiles('linux/CMakeLists.txt') }}-${{ github.sha }}
           restore-keys: |
-            ccache-linux-ci-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-
+            ccache-linux-ci-${{ hashFiles('linux/CMakeLists.txt') }}-
             ccache-linux-ci-
       - name: Build, test, and package
-        working-directory: desktop/linux
+        working-directory: linux
         env:
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
@@ -201,17 +201,17 @@ jobs:
           fi
           echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
       - name: TypoKit tests
-        run: swift test --package-path desktop/macos/TypoKit
+        run: swift test --package-path macos/TypoKit
       - name: Generate project
-        working-directory: desktop/macos
+        working-directory: macos
         run: xcodegen generate
       - name: Build app
         run: >
           xcodebuild
-          -project desktop/macos/Typo.xcodeproj
+          -project macos/Typo.xcodeproj
           -scheme Typo
           -configuration Debug
-          -derivedDataPath desktop/macos/build
+          -derivedDataPath macos/build
           -skipPackagePluginValidation
           -skipMacroValidation
           CODE_SIGNING_ALLOWED=NO

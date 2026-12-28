@@ -238,13 +238,13 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-linux-release-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-${{ needs.plan.outputs.sha }}
+          key: ccache-linux-release-${{ hashFiles('linux/CMakeLists.txt') }}-${{ needs.plan.outputs.sha }}
           restore-keys: |
-            ccache-linux-release-${{ hashFiles('desktop/linux/CMakeLists.txt') }}-
+            ccache-linux-release-${{ hashFiles('linux/CMakeLists.txt') }}-
             ccache-linux-release-
 
       - name: Build, test, and package
-        working-directory: desktop/linux
+        working-directory: linux
         env:
           TYPO_VERSION: ${{ needs.plan.outputs.version }}
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
@@ -253,9 +253,9 @@ jobs:
           ./bin/build
           dbus-run-session -- ./bin/test
           ./bin/package
-          mkdir -p ../../linux-dist
-          cp build/typo-gui*.deb build/typo-gui*.rpm ../../linux-dist/
-          cd ../../linux-dist
+          mkdir -p ../linux-dist
+          cp build/typo-gui*.deb build/typo-gui*.rpm ../linux-dist/
+          cd ../linux-dist
           for f in *.deb *.rpm; do
             sha256sum "$f" > "$f.sha256"
           done
@@ -451,7 +451,7 @@ jobs:
           set -euo pipefail
           : "${SIGN_IDENTITY:?SIGN_IDENTITY was not set by certificate import}"
           : "${TEAM_ID:?APPLE_TEAM_ID secret is required}"
-          ./desktop/macos/bin/package
+          ./macos/bin/package
 
       - name: Upload macOS DMG
         id: upload_dmg_1
@@ -460,9 +460,9 @@ jobs:
         with:
           name: macos-universal
           path: |
-            desktop/macos/dist/*.dmg
-            desktop/macos/dist/*.sha256
-            desktop/macos/dist/*.ed25519
+            macos/dist/*.dmg
+            macos/dist/*.sha256
+            macos/dist/*.ed25519
           if-no-files-found: error
           overwrite: true
 
@@ -477,9 +477,9 @@ jobs:
         with:
           name: macos-universal
           path: |
-            desktop/macos/dist/*.dmg
-            desktop/macos/dist/*.sha256
-            desktop/macos/dist/*.ed25519
+            macos/dist/*.dmg
+            macos/dist/*.sha256
+            macos/dist/*.ed25519
           if-no-files-found: error
           overwrite: true
 

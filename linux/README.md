@@ -1,6 +1,6 @@
 # typo-gui (Linux, Qt 6)
 
-`typo-gui` is the desktop window for the [`typo` CLI](../../cli). Every action runs
+`typo-gui` is the desktop window for the [`typo` CLI](../cli). Every action runs
 `typo --json …` and the window renders the result: Home, History, Flashcards,
 Prompts and Settings tabs, plus a small dmenu-style quick-pick panel (`typo-gui --pick`).
 
@@ -18,7 +18,7 @@ running window.
 ## Build, test and run
 
 ```sh
-cd desktop/linux
+cd linux
 ./bin/build              # cmake configure + build into build/
 ./bin/test               # QtTest suites + offscreen QML smoke test (fake CLI)
 ./bin/package            # .deb, plus .rpm when rpmbuild is installed
@@ -96,7 +96,7 @@ Environment overrides, mostly for development:
 ## Layout
 
 ```
-desktop/linux/
+linux/
 ├── CMakeLists.txt       # typo-gui, typo_gui_core, tests, install + CPack
 ├── bin/                 # build, test, package
 ├── data/                # .desktop files and the icon
