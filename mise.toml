@@ -289,7 +289,10 @@ run = [
 
 [tasks.check]
 description = "Run lint + test"
-depends = [ "lint", "test" ]
+depends = [
+  "lint",
+  "test"
+]
 
 [tasks.clean]
 description = "Clean build artifacts across all targets"
@@ -306,4 +309,9 @@ run = "bun update --interactive"
 
 [tasks.test]
 description = "Run all tests (macos:test and linux:test need their platform toolchains; run them directly)"
-depends = [ "languages:test", "ui:test", "core:test", "cli:test" ]
+depends = [
+  "languages:test",
+  "ui:test",
+  "core:test",
+  "cli:test"
+]
