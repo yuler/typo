@@ -1,0 +1,21 @@
+# Build context for website/Dockerfile (repo root). BuildKit reads this file instead of
+# a root .dockerignore, so core's image (context: core/) is unaffected.
+# Allowlist: ignore everything, then re-include what the website build needs.
+*
+
+!package.json
+!bun.lock
+!bunfig.toml
+!desktop/tauri/package.json
+!tools/intro-video/package.json
+!tools/intro-video/tsconfig.json
+!tools/intro-video/src/
+!tools/intro-video/public/
+!packages/
+!website/
+
+**/node_modules
+**/.DS_Store
+website/dist
+website/dist-ssr
+website/Dockerfile*

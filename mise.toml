@@ -213,9 +213,9 @@ run = "bun --filter @typo/website typecheck"
 description = "Remove website build output"
 run = "bun --filter @typo/website clean"
 
-[tasks."website:deploy"]
-description = "Build and deploy the website"
-run = "bun --filter @typo/website build && ./scripts/website-deploy.sh"
+[tasks."website:docker"]
+description = "Build the website Caddy image and serve it on http://localhost:8080"
+run = "docker build -f website/Dockerfile -t typo-website --build-arg TYPO_VERSION=$(./scripts/resolve-version.sh) . && docker run --rm -p 8080:80 typo-website"
 
 # Plugins (Omarchy)
 [tasks."omarchy:install"]
