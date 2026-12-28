@@ -1,5 +1,5 @@
 module Ai
-  Result = Struct.new(:content, :tokens, :model_id, :duration_ms, :status)
+  Result = Struct.new(:content, :tokens, :model_id, :duration_ms, :status, :cost_usd)
 
   class Completion
     include ActiveModel::Model
@@ -37,7 +37,8 @@ module Ai
         response.tokens,
         chat.model.id,
         duration_ms,
-        "success"
+        "success",
+        response.cost&.total
       )
     end
   end

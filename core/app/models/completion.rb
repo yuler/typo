@@ -1,4 +1,6 @@
 class Completion < ApplicationRecord
+  include Costable
+
   PROVIDERS = %w[ typo deepseek bailian ollama custom ].freeze
 
   belongs_to :account, optional: true
