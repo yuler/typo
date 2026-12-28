@@ -16,6 +16,22 @@ class Device::Authorization < ApplicationRecord
     expires_at < Time.current || status == "expired"
   end
 
+  def awaiting_decision?
+    status == "pending" && !expired?
+  end
+
+  def approve(identity)
+    awaiting_decision? && update!(identity: identity, status: "approved")
+  end
+
+  def deny
+    awaiting_decision? && update!(status: "denied")
+  end
+
+  def display_status
+    status == "pending" && expired? ? "expired" : status
+  end
+
   def polling_too_fast?
     last_polled_at.present? && last_polled_at > POLLING_INTERVAL.seconds.ago
   end

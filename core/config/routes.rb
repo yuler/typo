@@ -52,18 +52,27 @@ Rails.application.routes.draw do
       end
       resources :slash_prompts, only: %i[ index create update destroy ]
       resource :default_prompt, only: %i[ show update ]
-      resource :session, only: %i[show destroy] do
+      resource :session, only: %i[ show create destroy ] do
         scope module: :sessions do
           resource :heartbeat, only: :show # deprecated: remove in API v2 — use GET /api/v1/session
+          resource :magic_link, only: :create
         end
+      end
+      resource :identity, only: :show
+      resource :onboarding, only: :create
+      namespace :my do
+        resources :sessions, only: %i[ index destroy ]
       end
       resource :stats, only: :show
 
       resource :device, only: [] do
         scope module: :devices do
-          resource :authorization, only: :create
+          resource :authorization, only: %i[ create show update ], path: "authorization(/:user_code)"
           resource :token, only: :create
         end
+      end
+      namespace :admin do
+        resource :stats, only: :show
       end
       namespace :test do
         get :private, to: "private#show"

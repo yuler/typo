@@ -60,6 +60,9 @@ Rails.application.configure do
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: ENV.fetch("SITE_DOMAIN", "example.com") }
 
+  # Website that hosts the account pages, e.g. device approval (`/device?code=…`).
+  config.x.website_url = ENV.fetch("WEBSITE_URL", "https://typo.yuler.cc")
+
   # Specify outgoing SMTP server.
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.smtp_settings = {

@@ -43,6 +43,9 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
+  # Website (website/, Vite dev server) that hosts the account pages, e.g. device approval.
+  config.x.website_url = ENV.fetch("WEBSITE_URL", "http://localhost:5173")
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 
