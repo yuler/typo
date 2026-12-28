@@ -14,6 +14,7 @@
 #include "cliinstaller.h"
 #include "clirunner.h"
 #include "doctormodel.h"
+#include "flashcardsmodel.h"
 #include "historymodel.h"
 #include "picker.h"
 #include "platform.h"
@@ -33,7 +34,7 @@ void collect(QtMsgType type, const QMessageLogContext &, const QString &message)
 
 // The same objects main() exposes to QML.
 struct App {
-    App() : settings(&cli), prompts(&cli, &settings), history(&cli), auth(&cli), doctor(&cli) {
+    App() : settings(&cli), prompts(&cli, &settings), history(&cli), flashcards(&cli), auth(&cli), doctor(&cli) {
         QQmlContext *root = engine.rootContext();
         root->setContextProperty("theme", &theme);
         root->setContextProperty("translator", &translator);
@@ -42,6 +43,7 @@ struct App {
         root->setContextProperty("settings", &settings);
         root->setContextProperty("prompts", &prompts);
         root->setContextProperty("history", &history);
+        root->setContextProperty("flashcards", &flashcards);
         root->setContextProperty("auth", &auth);
         root->setContextProperty("doctor", &doctor);
         root->setContextProperty("platform", &platform);
@@ -71,6 +73,7 @@ struct App {
     SettingsModel settings;
     PromptsModel prompts;
     HistoryModel history;
+    FlashcardsModel flashcards;
     AuthController auth;
     DoctorModel doctor;
     Platform platform;
@@ -111,7 +114,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QTRY_VERIFY(app.settings.loaded() && app.doctor.loaded() && app.history.loaded());
 
-        for (int tab = 0; tab < 4; ++tab) {
+        for (int tab = 0; tab < 5; ++tab) {
             window->setProperty("currentTab", tab);
             QTest::qWait(80);
             QVERIFY(!window->grabWindow().isNull());
@@ -128,8 +131,16 @@ private slots:
         app.history.setFilter("all");
         QTest::keyClick(window, Qt::Key_3);
         QCOMPARE(window->property("currentTab").toInt(), 2);
-        QTest::keyClick(window, Qt::Key_J);
+        QTRY_VERIFY(app.flashcards.loaded() && !app.flashcards.loading());
+        QCOMPARE(app.flashcards.languages().size(), 2);
+        QTest::keyClick(window, Qt::Key_Space);
+        QVERIFY(app.flashcards.flipped());
+        QTest::keyClick(window, Qt::Key_M);
+        QTRY_COMPARE(app.flashcards.index(), 1);
         QTest::keyClick(window, Qt::Key_4);
+        QCOMPARE(window->property("currentTab").toInt(), 3);
+        QTest::keyClick(window, Qt::Key_J);
+        QTest::keyClick(window, Qt::Key_5);
         QTest::keyClick(window, Qt::Key_J);
         QTest::keyClick(window, Qt::Key_Question, Qt::ShiftModifier);
         QVERIFY(window->property("helpOpen").toBool());
@@ -148,11 +159,12 @@ private slots:
         QQuickWindow *window = app.load();
         QVERIFY(window);
         QTRY_VERIFY(app.settings.loaded() && app.auth.known());
-        for (int tab = 0; tab < 4; ++tab) {
+        for (int tab = 0; tab < 5; ++tab) {
             window->setProperty("currentTab", tab);
             QTest::qWait(60);
         }
         QVERIFY(!app.auth.loggedIn());
+        QVERIFY(!app.flashcards.loaded());
     }
 
     void cliMissing() {

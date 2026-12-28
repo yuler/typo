@@ -11,13 +11,17 @@ struct TypoApp: App {
         .environment(delegate.model)
     }
     .commands {
-      AppWindowCommands(onOpenHistory: { delegate.statusBar?.openHistory() })
+      AppWindowCommands(
+        onOpenHistory: { delegate.statusBar?.openHistory() },
+        onOpenFlashcards: { delegate.statusBar?.openFlashcards() }
+      )
     }
   }
 }
 
 private struct AppWindowCommands: Commands {
   let onOpenHistory: () -> Void
+  let onOpenFlashcards: () -> Void
 
   var body: some Commands {
     CommandGroup(after: .appSettings) {
@@ -25,6 +29,10 @@ private struct AppWindowCommands: Commands {
         onOpenHistory()
       }
       .keyboardShortcut("y", modifiers: .command)
+      Button("Flashcards") {
+        onOpenFlashcards()
+      }
+      .keyboardShortcut("l", modifiers: .command)
     }
   }
 }

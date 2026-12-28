@@ -3,13 +3,14 @@ import Observation
 import SwiftUI
 
 /// Manages the macOS menu bar `NSStatusItem` with left-click popover and right-click `NSMenu`,
-/// plus on-demand History and fallback Settings windows.
+/// plus on-demand History, Flashcards and fallback Settings windows.
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
   private let model: AppModel
   private let statusItem: NSStatusItem
   private let popover: NSPopover
   private var historyWindow: NSWindow?
+  private var flashcardsWindow: NSWindow?
   private var fallbackSettingsWindow: NSWindow?
   private var updateWindow: NSWindow?
 
@@ -38,6 +39,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
     popover.animates = true
     let rootView = MenuBarPopover(
       onOpenHistory: { [weak self] in self?.openHistory() },
+      onOpenFlashcards: { [weak self] in self?.openFlashcards() },
       onOpenSettings: { [weak self] tab in self?.openSettings(tab: tab) },
       onDismiss: { [weak self] in self?.closePopover() }
     )
@@ -142,6 +144,14 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
     )
     historyItem.target = self
     menu.addItem(historyItem)
+
+    let flashcardsItem = NSMenuItem(
+      title: String(localized: "Flashcards"),
+      action: #selector(menuOpenFlashcards),
+      keyEquivalent: "l"
+    )
+    flashcardsItem.target = self
+    menu.addItem(flashcardsItem)
 
     let settingsItem = NSMenuItem(
       title: String(localized: "Settings…"),
@@ -267,6 +277,10 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
     openHistory()
   }
 
+  @objc private func menuOpenFlashcards() {
+    openFlashcards()
+  }
+
   @objc private func menuOpenSettings() {
     openSettings(tab: .general)
   }
@@ -315,6 +329,14 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
     NSApp.activate()
   }
 
+  func openFlashcards() {
+    closePopover()
+    let window = flashcardsWindow ?? makeFlashcardsWindow()
+    flashcardsWindow = window
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+  }
+
   func openSettings(tab: SettingsTab? = nil) {
     closePopover()
     if let tab {
@@ -348,6 +370,18 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
     window.toolbarStyle = .unified
     window.setContentSize(NSSize(width: 880, height: 560))
     window.contentMinSize = NSSize(width: 720, height: 460)
+    window.center()
+    window.isReleasedWhenClosed = false
+    return window
+  }
+
+  private func makeFlashcardsWindow() -> NSWindow {
+    let controller = NSHostingController(rootView: FlashcardsWindow().environment(model))
+    let window = NSWindow(contentViewController: controller)
+    window.title = String(localized: "Flashcards")
+    window.toolbarStyle = .unified
+    window.setContentSize(NSSize(width: 520, height: 420))
+    window.contentMinSize = NSSize(width: 460, height: 380)
     window.center()
     window.isReleasedWhenClosed = false
     return window

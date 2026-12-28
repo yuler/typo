@@ -109,7 +109,7 @@ pub async fn delete(
     Ok(())
 }
 
-fn parse_next_page_from_link(link: &str) -> Option<u32> {
+pub(crate) fn parse_next_page_from_link(link: &str) -> Option<u32> {
     for part in link.split(',') {
         if !part.contains("rel=\"next\"") {
             continue;
@@ -127,7 +127,7 @@ fn parse_next_page_from_link(link: &str) -> Option<u32> {
     None
 }
 
-fn single_line_preview(text: &str, max_chars: usize) -> String {
+pub(crate) fn single_line_preview(text: &str, max_chars: usize) -> String {
     let cleaned = text.replace(['\r', '\n'], " ");
     let mut chars = cleaned.chars();
     let preview: String = chars.by_ref().take(max_chars).collect();

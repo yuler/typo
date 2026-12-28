@@ -6,6 +6,7 @@ import TypoKit
 struct MenuBarPopover: View {
   @Environment(AppModel.self) private var model
   let onOpenHistory: () -> Void
+  let onOpenFlashcards: () -> Void
   let onOpenSettings: (SettingsTab?) -> Void
   let onDismiss: () -> Void
 
@@ -200,13 +201,21 @@ struct MenuBarPopover: View {
   }
 
   private var footer: some View {
-    HStack(spacing: 4) {
+    HStack(spacing: 0) {
       Button {
         showHistory()
       } label: {
         FooterLabel(title: "History", shortcut: "⌘Y")
       }
       .keyboardShortcut("y", modifiers: .command)
+
+      Button {
+        showFlashcards()
+      } label: {
+        // No ⌘L hint: four labelled buttons with hints overflow the 330pt popover.
+        FooterLabel(title: "Flashcards", shortcut: "")
+      }
+      .keyboardShortcut("l", modifiers: .command)
 
       Button {
         showSettings()
@@ -228,6 +237,11 @@ struct MenuBarPopover: View {
   private func showHistory() {
     onDismiss()
     onOpenHistory()
+  }
+
+  private func showFlashcards() {
+    onDismiss()
+    onOpenFlashcards()
   }
 
   private func showSettings(_ tab: SettingsTab = .general) {
@@ -329,10 +343,14 @@ private struct FooterLabel: View {
   var body: some View {
     HStack(spacing: 4) {
       Text(title)
-      Text(verbatim: shortcut)
-        .font(.system(size: 10.5, weight: .medium, design: .rounded))
-        .foregroundStyle(.tertiary)
+      if !shortcut.isEmpty {
+        Text(verbatim: shortcut)
+          .font(.system(size: 10.5, weight: .medium, design: .rounded))
+          .foregroundStyle(.tertiary)
+      }
     }
+    .lineLimit(1)
+    .minimumScaleFactor(0.85)
   }
 }
 

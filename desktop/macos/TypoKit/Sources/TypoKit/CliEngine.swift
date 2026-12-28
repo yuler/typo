@@ -267,6 +267,21 @@ public final class CliEngine: @unchecked Sendable {
     _ = try await runRaw(["history", "delete", id])
   }
 
+  public func flashcardsDaily(language: String? = nil, limit: Int? = nil) async throws -> FlashcardDeck {
+    var args = ["flashcards", "daily"]
+    if let language, !language.isEmpty {
+      args.append(contentsOf: ["--language", language])
+    }
+    if let limit {
+      args.append(contentsOf: ["--limit", String(limit)])
+    }
+    return try await run(args, as: FlashcardDeck.self)
+  }
+
+  public func flashcardsReview(id: String, decision: FlashcardDecision) async throws -> Flashcard {
+    try await run(["flashcards", "review", id, decision.rawValue], as: Flashcard.self)
+  }
+
   public func updateCheck(from: String? = nil, to: String? = nil) async throws -> UpdateCheckResult {
     var args = ["update", "--check"]
     if let from, !from.isEmpty {

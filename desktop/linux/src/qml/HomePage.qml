@@ -7,7 +7,7 @@ FocusScope {
     objectName: "page"
     property string pathLabel: ""
     property Component headerActions: null
-    readonly property string hints: qsTr("1–4 switch tab · j/k move · ↵ open in History · ? keys · q close")
+    readonly property string hints: qsTr("1–5 switch tab · j/k move · ↵ open in History · ? keys · q close")
     readonly property var recent: history.recent
     property int current: 0
 
@@ -201,7 +201,7 @@ FocusScope {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        window.currentTab = 3
+                        window.currentTab = 4
                         window.scrollSettings(1)
                     }
                 }
@@ -223,7 +223,7 @@ FocusScope {
                 text: qsTr("Sign in to Typo Cloud to refine text and see your history.")
                 actionText: qsTr("Sign in")
                 onAction: {
-                    window.currentTab = 3
+                    window.currentTab = 4
                     auth.login()
                 }
             }

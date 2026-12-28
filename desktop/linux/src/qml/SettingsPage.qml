@@ -7,7 +7,7 @@ FocusScope {
 
     objectName: "page"
     readonly property string pathLabel: settings.displayPath
-    readonly property string hints: qsTr("j/k move · space toggle · ↵ edit · 1–4 switch tab · ? keys · q close")
+    readonly property string hints: qsTr("j/k move · space toggle · ↵ edit · 1–5 switch tab · ? keys · q close")
     property Component headerActions: Component {
         Button {
             small: true

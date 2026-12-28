@@ -111,7 +111,7 @@ FocusScope {
         text: qsTr("History lives in your Typo Cloud account.")
         actionText: qsTr("Sign in")
         onAction: {
-            window.currentTab = 3
+            window.currentTab = 4
             auth.login()
         }
     }

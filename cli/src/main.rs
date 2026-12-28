@@ -6,6 +6,7 @@ mod cli;
 mod desktop;
 mod doctor;
 mod error;
+mod flashcards;
 mod history;
 mod notify;
 mod output;
@@ -23,7 +24,8 @@ use clap::Parser;
 
 use crate::api::ApiClient;
 use crate::cli::{
-    AuthCommands, Cli, Commands, ConfigCommands, HistoryCommands, OllamaCommands, PromptsCommands,
+    AuthCommands, Cli, Commands, ConfigCommands, FlashcardsCommands, HistoryCommands, OllamaCommands,
+    PromptsCommands,
 };
 use crate::error::Result;
 use crate::output::{emit_error, emit_json, emit_local_banner};
@@ -87,6 +89,21 @@ async fn run(cli: Cli) -> Result<()> {
         Commands::History { command } => match command {
             HistoryCommands::List { page } => history::list(&storage, &api, page, json).await,
             HistoryCommands::Delete { id } => history::delete(&storage, &api, &id, json).await,
+        },
+
+        Commands::Flashcards { command } => match command {
+            FlashcardsCommands::Daily { language, limit } => {
+                flashcards::daily(&storage, &api, language.as_deref(), limit, json).await
+            }
+            FlashcardsCommands::List { status, category, language, page } => {
+                let filters = flashcards::ListFilters { status, category, language, page };
+                flashcards::list(&storage, &api, filters, json).await
+            }
+            FlashcardsCommands::Show { id } => flashcards::show(&storage, &api, &id, json).await,
+            FlashcardsCommands::Review { id, decision } => {
+                flashcards::review(&storage, &api, &id, decision, json).await
+            }
+            FlashcardsCommands::Delete { id } => flashcards::delete(&storage, &api, &id, json).await,
         },
 
         Commands::Ollama { command } => match command {

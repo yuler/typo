@@ -3,6 +3,7 @@
         <file>qml/Main.qml</file>
         <file>qml/HomePage.qml</file>
         <file>qml/HistoryPage.qml</file>
+        <file>qml/FlashcardsPage.qml</file>
         <file>qml/PromptsPage.qml</file>
         <file>qml/SettingsPage.qml</file>
         <file>qml/PickWindow.qml</file>

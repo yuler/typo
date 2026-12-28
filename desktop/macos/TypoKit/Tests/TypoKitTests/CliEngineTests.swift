@@ -7,6 +7,8 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
   private let streams: [[ProcessEvent]]
   private var resultIndex = 0
   private var streamIndex = 0
+  /// Arguments of every `run` call, in order.
+  private(set) var runArguments: [[String]] = []
 
   init(results: [ProcessResult] = [], streams: [[ProcessEvent]] = []) {
     self.results = results
@@ -15,6 +17,7 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
 
   func run(executable: URL, arguments: [String], stdin: Data?) async throws -> ProcessResult {
     // Tests drive the runner serially; no lock needed.
+    runArguments.append(arguments)
     if resultIndex >= results.count {
       return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("no fixture".utf8))
     }
