@@ -41,6 +41,10 @@ class Api::V1::Completions::RecordsControllerTest < ActionDispatch::IntegrationT
     assert_equal 420, completion.duration_ms
     assert_equal "success", completion.status
     assert_equal({ "prompt_tokens" => 12, "completion_tokens" => 8, "total_tokens" => 20 }, completion.tokens)
+    assert_equal 12, completion.input_tokens
+    assert_equal 8, completion.output_tokens
+    assert_equal 0, completion.cached_tokens
+    assert completion.cost_usd.to_f > 0
   end
 
   test "rejects invalid provider" do
