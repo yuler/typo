@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_05_23_000000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_28_141500) do
   create_table "accounts", id: :uuid, force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -23,13 +23,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_05_23_000000) do
 
   create_table "completions", id: :uuid, force: :cascade do |t|
     t.uuid "account_id"
+    t.integer "cached_tokens"
+    t.decimal "cost_usd", precision: 12, scale: 8
     t.datetime "created_at", null: false
     t.integer "distillation_attempts", default: 0, null: false
     t.datetime "distilled_at"
     t.integer "duration_ms"
     t.text "input"
+    t.integer "input_tokens"
     t.string "model"
     t.text "output"
+    t.integer "output_tokens"
     t.text "prompt"
     t.string "prompt_key", default: "/default", null: false
     t.string "provider", default: "typo", null: false

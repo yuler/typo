@@ -24,5 +24,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
     # Verify that the manage sessions link has the correct href (does not prepend the account slug)
     assert_select "a[href=?]", "/my/sessions", text: I18n.t("dashboards.show.manage_sessions")
+    assert_includes response.body, I18n.t("dashboards.show.typo_ai_cost")
+    assert_includes response.body, I18n.t("dashboards.show.byok_ai_cost")
   end
 end

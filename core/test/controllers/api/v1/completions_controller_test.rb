@@ -7,7 +7,7 @@ class Api::V1::CompletionsControllerTest < ActionDispatch::IntegrationTest
     Rails.cache.clear
     @original_perform = Ai::Completion.instance_method(:perform)
     Ai::Completion.define_method(:perform) do
-      Ai::Result.new("__success__", { "total" => 10 }, "test-model", 100, "success")
+      Ai::Result.new("__success__", { input_tokens: 100, output_tokens: 50, cached_tokens: 10 }, "deepseek-v4-flash", 100, "success", 0.00002828)
     end
   end
 
@@ -79,6 +79,10 @@ class Api::V1::CompletionsControllerTest < ActionDispatch::IntegrationTest
     completion.reload
     assert_equal "__success__", completion.output
     assert_equal "success", completion.status
+    assert_equal 100, completion.input_tokens
+    assert_equal 50, completion.output_tokens
+    assert_equal 10, completion.cached_tokens
+    assert_in_delta 0.00002828, completion.cost_usd.to_f, 1e-8
   end
 
   test "creates a Completion record for anonymous users" do

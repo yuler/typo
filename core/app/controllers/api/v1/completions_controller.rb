@@ -41,6 +41,7 @@ class Api::V1::CompletionsController < Api::V1::BaseController
         output: result.content,
         model: result.model_id,
         tokens: result.tokens&.to_h,
+        cost_usd: result.cost_usd,
         duration_ms: result.duration_ms,
         status: result.status
       )
