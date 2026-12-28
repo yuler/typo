@@ -10,7 +10,7 @@ class Completion < ApplicationRecord
 
   scope :ordered, -> { order(created_at: :desc) }
 
-  WEEK_GROUP_SQL = Arel.sql("date(created_at, 'weekday 1', '-7 days')")
+  WEEK_GROUP_SQL = Arel.sql("date(created_at, '-6 days', 'weekday 1')")
 
   def self.counts_by_week(weeks: 12)
     grouped = group(WEEK_GROUP_SQL).count
