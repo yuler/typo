@@ -1145,6 +1145,17 @@
         }
       }
     },
+    "Reload": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载"
+          }
+        }
+      }
+    },
     "Restart": {
       "extractionState": "manual",
       "localizations": {

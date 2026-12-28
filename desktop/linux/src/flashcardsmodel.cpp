@@ -82,7 +82,7 @@ QVariantMap FlashcardsModel::current() const {
 }
 
 void FlashcardsModel::setLanguage(const QString &language) {
-    if (language == m_language)
+    if (language == m_language || reviewing())
         return;
     m_language = language;
     emit languagesChanged();
@@ -90,13 +90,15 @@ void FlashcardsModel::setLanguage(const QString &language) {
 }
 
 void FlashcardsModel::refreshIfStale() {
-    if (loading())
+    if (loading() || reviewing())
         return;
     if (!m_loaded || m_index == 0 || m_loadedOn != today())
         refresh();
 }
 
 void FlashcardsModel::refresh() {
+    if (reviewing())
+        return;
     if (m_job)
         m_job->cancel();
     QStringList args{QStringLiteral("flashcards"), QStringLiteral("daily")};
@@ -115,13 +117,19 @@ void FlashcardsModel::refresh() {
                 m_errorCode = r.errorCode;
                 m_error = r.errorMessage;
                 // Keep a loaded deck on transient errors; the page shows a banner.
-                if (r.errorCode == QLatin1String("unauthorized") || !m_loaded)
+                if (r.errorCode == QLatin1String("unauthorized") || !m_loaded) {
                     clear();
+                } else if (m_language != m_loadedLanguage) {
+                    // The deck on screen still belongs to the previous filter.
+                    m_language = m_loadedLanguage;
+                    emit languagesChanged();
+                }
             }
             emit stateChanged();
             return;
         }
         m_deck = parseDeck(r.data);
+        m_loadedLanguage = filter;
         m_index = 0;
         m_flipped = false;
         m_loaded = true;
@@ -141,8 +149,22 @@ void FlashcardsModel::refresh() {
 }
 
 void FlashcardsModel::clear() {
-    if (m_reviewJob)
-        m_reviewJob->cancel();
+    if (m_job) {
+        CliJob *job = m_job;
+        m_job.clear();
+        job->cancel();
+    }
+    if (m_reviewJob) {
+        CliJob *job = m_reviewJob;
+        m_reviewJob.clear();
+        job->cancel();
+    }
+    m_loadedLanguage.clear();
+    if (!m_language.isEmpty() || !m_languages.isEmpty()) {
+        m_language.clear();
+        m_languages.clear();
+        emit languagesChanged();
+    }
     m_deck = {};
     m_index = 0;
     m_flipped = false;
@@ -160,7 +182,7 @@ void FlashcardsModel::flip() {
 }
 
 void FlashcardsModel::review(const QString &decision) {
-    if (!hasCard() || !m_flipped || reviewing() || !isDecision(decision))
+    if (!hasCard() || !m_flipped || reviewing() || loading() || !isDecision(decision))
         return;
     const QString id = m_deck.cards.at(m_index).id;
     CliJob *job = m_cli->start({QStringLiteral("flashcards"), QStringLiteral("review"), id, decision});

@@ -12,7 +12,7 @@ FocusScope {
         Button {
             small: true
             visible: window.historyAvailable
-            enabled: !flashcards.loading
+            enabled: !flashcards.loading && !flashcards.reviewing
             text: qsTr("Reload")
             onClicked: flashcards.refresh()
         }
@@ -102,6 +102,7 @@ FocusScope {
                 options: page.languageOptions
                 value: flashcards.language
                 activeFocusOnTab: false
+                enabled: !flashcards.reviewing
                 onActivated: function(v) { flashcards.language = v }
             }
             Item { Layout.fillWidth: true; implicitHeight: languageFilter.implicitHeight }
@@ -239,18 +240,18 @@ FocusScope {
                     Button {
                         kind: "ghost"
                         text: qsTr("Dismiss")
-                        enabled: !flashcards.reviewing
+                        enabled: !flashcards.reviewing && !flashcards.loading
                         onClicked: page.decide("dismiss")
                     }
                     Button {
                         text: qsTr("Again")
-                        enabled: !flashcards.reviewing
+                        enabled: !flashcards.reviewing && !flashcards.loading
                         onClicked: page.decide("again")
                     }
                     Button {
                         kind: "success"
                         text: qsTr("Mastered")
-                        enabled: !flashcards.reviewing
+                        enabled: !flashcards.reviewing && !flashcards.loading
                         onClicked: page.decide("master")
                     }
                 }

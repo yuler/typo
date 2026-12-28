@@ -58,8 +58,12 @@ class Flashcard < ApplicationRecord
       language = attrs[:language].to_s.strip.downcase
       fingerprint = normalize_fingerprint(category, attrs[:fingerprint].presence || attrs[:back].presence || attrs[:front])
       ids = Array(completion_ids).map(&:to_s).compact_blank.uniq
+      # A known fingerprint reused verbatim keeps its card even if the model picked another category.
+      reused = attrs[:fingerprint].to_s.strip.downcase
+      existing = find_by(user: user, language: language, fingerprint: reused) if reused.include?(":")
+      existing ||= find_by(user: user, language: language, fingerprint: fingerprint)
 
-      if existing = find_by(user: user, language: language, fingerprint: fingerprint)
+      if existing
         existing.merge_occurrence!(attributes: attrs, completion_ids: ids) unless existing.dismissed?
       else
         create!(

@@ -32,7 +32,20 @@ struct FlashcardsWindow: View {
       flip()
       return .handled
     }
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Button {
+          Task { await store.reload() }
+        } label: {
+          Label("Reload", systemImage: "arrow.clockwise")
+        }
+        .help("Reload")
+        .keyboardShortcut("r", modifiers: .command)
+        .disabled(!model.account.isSignedIn || store.isLoading || store.isReviewing)
+      }
+    }
     .onAppear { focused = true }
+    .onChange(of: store.deckVersion) { flippedID = nil }
     .task(id: model.account.isSignedIn) { await store.reload() }
   }
 
@@ -50,7 +63,7 @@ struct FlashcardsWindow: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .disabled(store.isLoading)
+        .disabled(store.isLoading || store.isReviewing)
       }
       Spacer()
       if store.current != nil {
@@ -134,7 +147,7 @@ struct FlashcardsWindow: View {
         }
       }
       .controlSize(.large)
-      .disabled(store.isReviewing)
+      .disabled(store.isReviewing || store.isLoading)
     }
     else {
       Button { flip() } label: {

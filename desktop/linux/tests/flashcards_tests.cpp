@@ -182,6 +182,28 @@ private slots:
         QVERIFY(cards.errorCode().isEmpty());
     }
 
+    void clearDropsFilterAndPendingLoad() {
+        CliRunner cli;
+        FlashcardsModel cards(&cli);
+        cards.refresh();
+        QTRY_VERIFY(cards.loaded());
+        cards.setLanguage("ja");
+        cards.clear();
+        QVERIFY(!cards.loading());
+        QTest::qWait(200);
+        QVERIFY(!cards.loaded());
+        QVERIFY(cards.language().isEmpty());
+        QVERIFY(cards.languages().isEmpty());
+
+        cards.refresh();
+        QTRY_VERIFY(cards.loaded());
+        qputenv("FAKE_TYPO_SCENARIO", "network");
+        cards.setLanguage("ja");
+        QTRY_COMPARE(cards.errorCode(), QStringLiteral("network_error"));
+        QVERIFY(cards.language().isEmpty());
+        QCOMPARE(cards.total(), 3);
+    }
+
     void staleJobsAreIgnored() {
         CliRunner cli;
         FlashcardsModel cards(&cli);

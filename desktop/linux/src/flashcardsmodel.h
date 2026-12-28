@@ -116,4 +116,5 @@ private:
     QString m_errorCode;
     QStringList m_languages;
     QString m_language;
+    QString m_loadedLanguage;
 };

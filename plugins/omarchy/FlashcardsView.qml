@@ -31,6 +31,7 @@ Item {
   // Languages of the last unfiltered deck; the filter shows when there are 2+.
   property var languages: []
   property string loadedOn: ""
+  property int session: 0
 
   readonly property var current: (root.index >= 0 && root.index < root.cards.length) ? root.cards[root.index] : null
   readonly property bool finished: root.loaded && root.cards.length > 0 && !root.current
@@ -51,11 +52,14 @@ Item {
   }
 
   function refresh() {
-    if (!root.signedIn || root.loading) return
+    if (!root.signedIn || root.loading || root.reviewing) return
     root.loading = true
+    var session = root.session
+    var filter = root.language
     var args = ["flashcards", "daily"]
-    if (root.language) args = args.concat(["--language", root.language])
+    if (filter) args = args.concat(["--language", filter])
     root.backend.runCli(args, function(err, data) {
+      if (session !== root.session) return
       root.loading = false
       if (err) {
         root.error = err.message || "Failed to load flashcards"
@@ -65,7 +69,7 @@ Item {
       var list = (data && Array.isArray(data.cards)) ? data.cards : []
       root.cards = list
       if (data && data.meta) root.meta = data.meta
-      if (!root.language) root.languages = root.languagesOf(list)
+      if (!filter) root.languages = root.languagesOf(list)
       root.index = 0
       root.flipped = false
       root.error = ""
@@ -82,7 +86,7 @@ Item {
   }
 
   function setLanguage(code) {
-    if (code === root.language) return
+    if (code === root.language || root.loading || root.reviewing) return
     root.language = code
     root.refresh()
   }
@@ -99,9 +103,11 @@ Item {
 
   function review(decision) {
     var card = root.current
-    if (!card || !root.flipped || root.reviewing) return
+    if (!card || !root.flipped || root.reviewing || root.loading) return
     root.reviewing = true
+    var session = root.session
     root.backend.runCli(["flashcards", "review", String(card.id), decision], function(err, data) {
+      if (session !== root.session) return
       root.reviewing = false
       if (err) {
         root.error = err.message || "Failed to save review"
@@ -143,6 +149,9 @@ Item {
 
   onSignedInChanged: {
     if (!root.signedIn) {
+      root.session += 1
+      root.loading = false
+      root.reviewing = false
       root.cards = []
       root.loaded = false
       root.index = 0
@@ -176,6 +185,7 @@ Item {
           text: modelData === "" ? "All" : modelData
           bordered: true
           selected: root.language === modelData
+          enabled: !root.loading && !root.reviewing
           foreground: root.fg
           accent: root.accent
           fontFamily: root.fontFamily
@@ -203,7 +213,7 @@ Item {
         fg: root.fg
         accent: root.accent
         fontFamily: root.fontFamily
-        enabled: !root.loading
+        enabled: !root.loading && !root.reviewing
         onClicked: root.refresh()
       }
     }
@@ -343,6 +353,7 @@ Item {
           Text {
             Layout.fillWidth: true
             text: root.current ? String(root.current.front || "") : ""
+            textFormat: Text.PlainText
             color: root.fg
             font.family: root.fontFamily
             font.pixelSize: Style.font.body + 6
@@ -361,6 +372,7 @@ Item {
             visible: root.flipped
             Layout.fillWidth: true
             text: root.current ? String(root.current.back || "") : ""
+            textFormat: Text.PlainText
             color: root.fg
             font.family: root.fontFamily
             font.pixelSize: Style.font.body + 2
@@ -371,6 +383,7 @@ Item {
             visible: root.flipped && root.current && String(root.current.explanation || "").length > 0
             Layout.fillWidth: true
             text: root.current ? String(root.current.explanation || "") : ""
+            textFormat: Text.PlainText
             color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.7)
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
@@ -388,7 +401,7 @@ Item {
           Ui.Button {
             text: "Dismiss"
             bordered: true
-            enabled: !root.reviewing
+            enabled: !root.reviewing && !root.loading
             foreground: root.fg
             accent: root.accent
             fontFamily: root.fontFamily
@@ -398,7 +411,7 @@ Item {
           Ui.Button {
             text: "Again"
             bordered: true
-            enabled: !root.reviewing
+            enabled: !root.reviewing && !root.loading
             foreground: root.fg
             accent: root.accent
             fontFamily: root.fontFamily
@@ -409,7 +422,7 @@ Item {
             text: "Mastered"
             bordered: true
             selected: true
-            enabled: !root.reviewing
+            enabled: !root.reviewing && !root.loading
             foreground: "#86efac"
             accent: "#22c55e"
             fontFamily: root.fontFamily

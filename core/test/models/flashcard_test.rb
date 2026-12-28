@@ -80,6 +80,15 @@ class FlashcardTest < ActiveSupport::TestCase
     assert_not_equal card.id, other_language.id
   end
 
+  test "record_distilled! merges a reused fingerprint even when the category changes" do
+    attrs = { language: "en", category: "grammar", fingerprint: "thanks_for_your", front: "a", back: "b" }
+    card = Flashcard.record_distilled!(user: @user, attributes: attrs, completion_ids: [ "c-1" ])
+
+    merged = Flashcard.record_distilled!(user: @user, attributes: attrs.merge(category: "expression", fingerprint: card.fingerprint), completion_ids: [ "c-2" ])
+    assert_equal card.id, merged.id
+    assert_equal 1, @user.flashcards.count
+  end
+
   private
     def create_card(name, **attributes)
       @user.flashcards.create!(language: "en", category: "grammar", fingerprint: "grammar:#{name}", front: name, back: "#{name} fix", **attributes)

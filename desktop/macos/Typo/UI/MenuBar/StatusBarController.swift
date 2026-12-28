@@ -331,6 +331,9 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
 
   func openFlashcards() {
     closePopover()
+    if let existing = flashcardsWindow, !existing.isVisible {
+      Task { await model.flashcards.reloadIfStale() }
+    }
     let window = flashcardsWindow ?? makeFlashcardsWindow()
     flashcardsWindow = window
     window.makeKeyAndOrderFront(nil)

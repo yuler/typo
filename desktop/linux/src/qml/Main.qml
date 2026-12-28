@@ -33,7 +33,7 @@ Window {
             history.refresh()
         else if (!historyAvailable && history.loaded)
             history.clear()
-        if (!historyAvailable && flashcards.loaded)
+        if (!historyAvailable && (flashcards.loaded || flashcards.loading))
             flashcards.clear()
         else if (historyAvailable && currentPage === flashcardsPage)
             flashcards.refreshIfStale()
