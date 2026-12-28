@@ -5,9 +5,9 @@ const root = resolve(import.meta.dirname, '..', '..', '..')
 const logo = resolve(root, 'packages/logo/dist')
 
 const copies = [
-  ['www/favicon.png', 'web/public/favicon.png'],
-  ['www/favicon-light.png', 'web/public/favicon-light.png'],
-  ['www/favicon-dark.png', 'web/public/favicon-dark.png'],
+  ['www/favicon.png', 'website/public/favicon.png'],
+  ['www/favicon-light.png', 'website/public/favicon-light.png'],
+  ['www/favicon-dark.png', 'website/public/favicon-dark.png'],
   ['www/favicon.png', 'core/public/icon.png'],
   ['desktop/icon.png', 'desktop/tauri/resources/logo.png'],
   ['desktop/icon.png', 'desktop/tauri/src/assets/logo.png'],

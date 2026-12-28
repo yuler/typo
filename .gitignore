@@ -68,3 +68,6 @@ docs/superpowers
 
 # Agent worktrees
 .worktree/
+
+# mise local overrides
+mise.toml.local

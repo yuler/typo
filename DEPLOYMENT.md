@@ -4,9 +4,9 @@
 
 Automated deployment via GitHub Actions to a custom [Dokploy](https://dokploy.com/) instance.
 
-## web
+## website
 
-Run `mise run web:deploy` to build `web/` and upload static assets to the Aliyun ECS instance.
+Run `mise run website:deploy` to build `website/` and upload static assets to the Aliyun ECS instance.
 
 OpenResty maps unknown extensions (including `.sh`) to `application/octet-stream`, which makes browsers download scripts. Keep this location in the site server block so they render as raw text (curl ignores Content-Type either way):
 

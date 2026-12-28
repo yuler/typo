@@ -8,7 +8,7 @@ PROD_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/typo/prod"
 PROD_BIN="${PROD_DIR}/typo"
 DEBUG_BIN="${ROOT_DIR}/cli/target/debug/typo"
 RELEASE_BIN="${ROOT_DIR}/cli/target/release/typo"
-INSTALL_SCRIPT="${ROOT_DIR}/web/public/install.sh"
+INSTALL_SCRIPT="${ROOT_DIR}/website/public/install.sh"
 
 info() {
   printf '==> %s\n' "$*"
@@ -21,7 +21,7 @@ err() {
 
 usage() {
   cat <<'EOF'
-Usage: scripts/cli-use.sh <command> [options]
+Usage: scripts/cli-install.sh <command> [options]
 
 Commands:
   local [--release] [--no-build]   Build local CLI (default: debug) and symlink ~/.local/bin/typo to it

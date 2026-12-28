@@ -54,12 +54,12 @@ Polyglot monorepo with top-level directories per product/platform, [mise](https:
 │   ├── linux/           # typo-gui: Qt 6 Linux window over the typo CLI
 │   ├── macos/           # SwiftUI macOS menu bar app
 │   └── tauri/           # Legacy Tauri + Vue 3 app (transitional Windows only)
-├── web/                 # React + Base UI + Tailwind CSS web app (Vite)
+├── website/             # React + Base UI + Tailwind CSS website (Vite)
 ├── plugins/             # Platform/environment plugins (e.g. omarchy)
 ├── tools/               # Standalone creative/build tools (e.g. intro-video)
 ├── packages/            # Shared JS/TS packages (languages, logo, releases, ui)
 ├── scripts/             # Repo-wide automation scripts
-├── .mise.toml           # Polyglot toolchains and top-level tasks
+├── mise.toml            # Polyglot toolchains and top-level tasks
 ├── bunfig.toml          # Bun runtime configuration
 └── README.md
 ```
@@ -84,14 +84,16 @@ Run `mise tasks` to see all available tasks. Common entry points:
 ```bash
 mise run desktop:dev   # Tauri desktop app
 mise run linux:dev     # typo-gui, the Qt Linux window
-mise run web:dev       # React + Base UI web app
+mise run website:dev   # React + Base UI website
 mise run core:dev      # Rails API backend
 mise run cli:run -- --help
-mise run test          # Run @typo/languages, core, and cli tests
+mise run test          # Run @typo/languages, @typo/ui, core, and cli tests
+mise run check         # Lint + test
+mise run menu          # Interactive task picker (gum)
 ```
 
 ## Release Flow
 
 - `mise run bump` — bump version and tag a release.
 - `mise run releases:gen -- <version>` — generate release notes in `packages/releases/data/`.
-- `mise run web:deploy` — build and deploy the `web/` app.
+- `mise run website:deploy` — build and deploy the `website/` app.

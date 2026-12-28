@@ -18,12 +18,12 @@ Guidelines for coding agents for this repo
 │   ├── linux/           # typo-gui: Qt 6 window over the typo CLI
 │   ├── macos/           # Native SwiftUI macOS menu bar app
 │   └── tauri/           # Legacy Tauri + Vue 3 app (transitional Windows only)
-├── web/                 # React + Base UI + Tailwind (Vite)
+├── website/             # React + Base UI + Tailwind (Vite)
 ├── plugins/omarchy/     # Omarchy topbar plugin (QML)
-├── tools/intro-video/   # Remotion intro (renders into web/public)
+├── tools/intro-video/   # Remotion intro (renders into website/public)
 ├── packages/            # Shared JS/TS (languages, logo, releases, ui)
 ├── scripts/             # Repo-wide automation
-├── .mise.toml           # Toolchains + top-level tasks
+├── mise.toml            # Toolchains + top-level tasks
 └── bunfig.toml          # Bun runtime config (workspaces in package.json)
 ```
 
@@ -34,7 +34,7 @@ Desktop clients are UI shells over the `cli/` engine (**CLI-forward**): selectio
 ### Setup & tasks
 
 - Bootstrap via [`.agents/skills/setup/SKILL.md`](.agents/skills/setup/SKILL.md) (`mise install` + `mise run setup`).
-- All top-level tasks live in [`.mise.toml`](.mise.toml); run from repo root as `mise run <task>` (root `package.json` has no `scripts`).
+- All top-level tasks live in [`mise.toml`](mise.toml); run from repo root as `mise run <task>` (root `package.json` has no `scripts`).
 - JS/TS lint/format: ESLint via [`@antfu/eslint-config`](eslint.config.js) only — no Prettier. `core/` uses RuboCop (rails-omakase) via `mise run core:lint`.
 
 ## Rules

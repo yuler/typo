@@ -5,7 +5,7 @@ export default antfu({
     files: ['desktop/tauri/**/*.vue', 'packages/ui/**/*.vue'],
   },
   react: {
-    files: ['web/**/*.{tsx,jsx}', 'tools/intro-video/**/*.tsx'],
+    files: ['website/**/*.{tsx,jsx}', 'tools/intro-video/**/*.tsx'],
   },
   formatters: {
     markdown: 'dprint',
@@ -17,7 +17,7 @@ export default antfu({
     'core/**',
     'plugins/**',
     'prototypes/**',
-    'web/dist/**',
+    'website/dist/**',
     'packages/languages/src/generated/**',
     'packages/releases/data/**',
   ],

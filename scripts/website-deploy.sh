@@ -12,9 +12,9 @@ else
   exit 1
 fi
 
-DIST="${ROOT}/web/dist"
+DIST="${ROOT}/website/dist"
 if [[ ! -d "$DIST" ]]; then
-  echo "Missing $DIST — run mise run web:build first" >&2
+  echo "Missing $DIST — run mise run website:build first" >&2
   exit 1
 fi
 

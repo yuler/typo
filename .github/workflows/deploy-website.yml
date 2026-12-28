@@ -1,19 +1,19 @@
-name: Deploy Web
+name: Deploy Website
 
 on:
   push:
     branches: [main]
     paths:
-      - 'web/**'
+      - 'website/**'
       - 'packages/releases/**'
-      - .github/workflows/deploy-web.yml
+      - .github/workflows/deploy-website.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-web
+  group: deploy-website
   cancel-in-progress: true
 
 jobs:
@@ -37,8 +37,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build web
-        run: bun --filter @typo/web build
+      - name: Build website
+        run: bun --filter @typo/website build
 
       - name: Deploy via SSH rsync
         env:
@@ -64,5 +64,5 @@ jobs:
             PORT_OPT="-p ${WWW_SERVER_PORT}"
           fi
 
-          rsync -az --delete web/dist/ "${WWW_SERVER_HOST_USERNAME}@${WWW_SERVER_HOST}:${WWW_SERVER_HOST_TARGET}/" \
+          rsync -az --delete website/dist/ "${WWW_SERVER_HOST_USERNAME}@${WWW_SERVER_HOST}:${WWW_SERVER_HOST_TARGET}/" \
             -e "ssh ${PORT_OPT} -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new"

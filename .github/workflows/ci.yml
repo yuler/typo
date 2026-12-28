@@ -51,7 +51,7 @@ jobs:
       linux: ${{ steps.filter.outputs.linux }}
       macos: ${{ steps.filter.outputs.macos }}
       tauri: ${{ steps.filter.outputs.tauri }}
-      web: ${{ steps.filter.outputs.web }}
+      website: ${{ steps.filter.outputs.website }}
       packages: ${{ steps.filter.outputs.packages }}
     steps:
       - name: Detect affected scopes
@@ -78,7 +78,7 @@ jobs:
           echo "linux=$(has_match '^(desktop/linux/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "macos=$(has_match '^(desktop/macos/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "tauri=$(has_match '^(desktop/tauri/|packages/(languages|ui)/|scripts/resolve-version\.sh$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "web=$(has_match '^(web/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-web)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "website=$(has_match '^(website/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-website)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
 
   core-scan:
@@ -247,9 +247,9 @@ jobs:
       - name: Check Rust crate
         run: cargo check --locked --manifest-path desktop/tauri/src-tauri/Cargo.toml
 
-  web:
+  website:
     needs: changes
-    if: needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -266,9 +266,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Typecheck
-        run: bun --filter @typo/web typecheck
+        run: bun --filter @typo/website typecheck
       - name: Build
-        run: bun --filter @typo/web build
+        run: bun --filter @typo/website build
 
   packages:
     needs: changes

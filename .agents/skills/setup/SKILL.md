@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Sets up the typo monorepo development environment via mise. Installs Bun and Ruby from `.mise.toml`, runs `mise run setup` for workspace and Rails deps, and optionally installs the Rust toolchain for the Tauri desktop app. Use when the user asks to set up the project, bootstrap a fresh clone, install dependencies, or resolves environment errors running `bun`, `cargo`, `tauri`, or `bin/rails` commands.
+description: Sets up the typo monorepo development environment via mise. Installs Bun and Ruby from `mise.toml`, runs `mise run setup` for workspace and Rails deps, and optionally installs the Rust toolchain for the Tauri desktop app. Use when the user asks to set up the project, bootstrap a fresh clone, install dependencies, or resolves environment errors running `bun`, `cargo`, `tauri`, or `bin/rails` commands.
 ---
 
 # setup
@@ -24,7 +24,7 @@ Do not use this skill for:
 
 ## Source of truth
 
-- Tool versions and setup tasks: `.mise.toml` at the repo root.
+- Tool versions and setup tasks: `mise.toml` at the repo root.
   - Bun: from `packageManager` in root `package.json` (for example `bun@1.4.5`).
   - Ruby: from `core/.ruby-version` (read the file; do not invent a version).
 - Rust: stable toolchain from [`rustup`](https://rustup.rs) (not managed by mise).
@@ -36,14 +36,14 @@ Never hardcode versions in the skill output. Read them from the files above when
 1. **Detect current state**
    - Confirm [mise](https://mise.jdx.dev) is installed (`mise --version`). If missing, install it and ask the user to activate it in their shell before continuing.
    - Run `bun --version`, `ruby -v`, `rustc --version`, `cargo --version` and note what is missing or mismatched.
-   - Read `.mise.toml` and `package.json` to know the expected versions.
+   - Read `mise.toml` and `package.json` to know the expected versions.
 
 2. **Install toolchains with mise**
    - From the repo root:
      ```bash
      mise install
      ```
-   - This installs Bun and Ruby as declared in `.mise.toml`.
+   - This installs Bun and Ruby as declared in `mise.toml`.
    - Verify: `bun --version` and `ruby -v` match the pinned files.
 
 3. **Install project dependencies**
@@ -78,8 +78,8 @@ Never hardcode versions in the skill output. Read them from the files above when
 
 ## Rules
 
-- Prefer mise over standalone installers; `.mise.toml` is the single entry point.
-- Always derive versions from `.mise.toml` / `package.json` / `core/.ruby-version`; do not invent versions.
+- Prefer mise over standalone installers; `mise.toml` is the single entry point.
+- Always derive versions from `mise.toml` / `package.json` / `core/.ruby-version`; do not invent versions.
 - Do not install Rust unless the user is touching `desktop/tauri/`, `cli/`, or Tauri build output.
 - Do not skip `mise run setup` when the user needs Rails/`core/` — it prepares gems and the database.
 - Do not attempt to install OS-level Tauri prerequisites automatically — point the user to the official prerequisites page.
@@ -90,7 +90,7 @@ Never hardcode versions in the skill output. Read them from the files above when
 ```bash
 # Install mise: https://mise.jdx.dev
 
-# Toolchains from .mise.toml (Bun, Ruby)
+# Toolchains from mise.toml (Bun, Ruby)
 mise install
 
 # Workspace + Rails deps
