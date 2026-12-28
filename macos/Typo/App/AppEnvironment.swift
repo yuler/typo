@@ -14,6 +14,16 @@ enum AppEnvironment {
     version == "0.0.0"
   }
 
+  /// The side-by-side "Typo Dev" variant (bundle ID `cc.yuler.typo.macos.dev`, see macos/Dev.xcconfig).
+  static var isDevVariant: Bool {
+    Bundle.main.bundleIdentifier?.hasSuffix(".dev") ?? false
+  }
+
+  /// "Typo" or "Typo Dev".
+  static var appName: String {
+    Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "Typo"
+  }
+
   static var sparklePublicEDKey: String {
     (Bundle.main.infoDictionary?["SUPublicEDKey"] as? String ?? "")
       .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -21,7 +31,7 @@ enum AppEnvironment {
 
   static var logsDirectory: URL {
     let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-    return library.appendingPathComponent("Logs/Typo", isDirectory: true)
+    return library.appendingPathComponent(isDevVariant ? "Logs/Typo-dev" : "Logs/Typo", isDirectory: true)
   }
 
   static let webURL = URL(string: "https://typo.yuler.cc")!

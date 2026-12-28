@@ -31,11 +31,30 @@ macos/
 Needs Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen), and a local CLI (`mise run cli:build` then symlink, or point Settings at `cli/target/debug/typo`).
 
 ```sh
-mise run macos:gen     # generate Typo.xcodeproj
-mise run macos:dev     # build Debug and launch
-mise run macos:build   # build Debug
-mise run macos:test    # TypoKit unit tests
+mise run macos:gen           # generate Typo.xcodeproj
+mise run macos:dev           # build Typo Dev (Debug) and launch it from macos/build
+mise run macos:build         # build Typo Dev (Debug)
+mise run macos:install       # build Typo Dev (Release) into /Applications/Typo Dev.app and launch
+mise run macos:install:prod  # install the latest signed Typo.app from GitHub Releases
+mise run macos:test          # TypoKit unit tests
+mise run macos:icon:dev      # regenerate the DEV icon from AppIcon (ImageMagick)
 ```
+
+### Typo Dev vs Typo
+
+Local builds use the **Typo Dev** variant so they can be installed and run next to the released app (Chrome Canary style). `project.yml` holds the prod identity; [`Dev.xcconfig`](Dev.xcconfig) overrides only the `TYPO_*` variables:
+
+| What                 | Typo (prod, `macos:package` / `macos:install:prod`) | Typo Dev (`macos:dev` / `macos:install`)        |
+| -------------------- | --------------------------------------------------- | ----------------------------------------------- |
+| App                  | `/Applications/Typo.app`                            | `/Applications/Typo Dev.app` (or `macos/build`) |
+| Bundle ID / defaults | `cc.yuler.typo.macos`                               | `cc.yuler.typo.macos.dev`                       |
+| Icon                 | `AppIcon`                                           | `AppIconDev` (amber + DEV banner), menu bar dot |
+| Logs                 | `~/Library/Logs/Typo/`                              | `~/Library/Logs/Typo-dev/`                      |
+| Default shortcuts    | ⇧⌘X, ⇧⌘/                                            | ⌥⇧⌘X, ⌥⇧⌘/                                      |
+| Sparkle updates      | Signed release builds only                          | Off (version `0.0.0`)                           |
+| `typo` CLI           | Bundled in `Contents/Helpers/typo`                  | `typo` on `PATH` (`mise run cli:install`)       |
+
+Both apps share the CLI's `~/.config/typo` (auth, prompts, settings): the GUI is a shell over the CLI, so there is no separate dev data store. Accessibility is granted per bundle ID, so grant it to Typo Dev separately. The app has no URL scheme or keychain items to isolate.
 
 Point the CLI at a local `mise run core:dev` with whatever env/`typo config` the CLI already supports — this app no longer talks to the HTTP API directly.
 
@@ -48,9 +67,9 @@ Debug builds are ad-hoc signed. Grant Accessibility to both **Typo** (overlay an
 | Access token, prompts, settings                                               | CLI: `~/.config/typo/` (`auth.json`, `settings.json`)                                                         |
 | History                                                                       | Typo Cloud via `typo history` (signed in)                                                                     |
 | Flashcards                                                                    | Typo Cloud via `typo flashcards` (signed in)                                                                  |
-| GUI-only prefs (indicator, launch at login, skipped sign-in, custom CLI path) | `UserDefaults` (`cc.yuler.typo.macos`)                                                                        |
+| GUI-only prefs (indicator, launch at login, skipped sign-in, custom CLI path) | `UserDefaults` (`cc.yuler.typo.macos`; Typo Dev: `cc.yuler.typo.macos.dev`)                                   |
 | Notch preview (hidden; non-notched displays only)                             | `defaults write cc.yuler.typo.macos forceNotchPreview -bool true`, or Option-click **Indicator:** in Settings |
-| Logs                                                                          | `~/Library/Logs/Typo/typo.log`                                                                                |
+| Logs                                                                          | `~/Library/Logs/Typo/typo.log` (Typo Dev: `~/Library/Logs/Typo-dev/typo.log`)                                 |
 
 ## Release package
 

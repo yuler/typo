@@ -83,6 +83,7 @@ Run `mise tasks` to see all available tasks. Common entry points:
 ```bash
 mise run desktop:dev   # Tauri desktop app
 mise run linux:dev     # typo-gui, the Qt Linux window
+mise run macos:dev     # "Typo Dev" macOS app (Debug); macos:install / macos:install:prod for /Applications
 mise run website:dev   # React + Base UI website
 mise run core:dev      # Rails API backend
 mise run cli:run -- --help

@@ -74,6 +74,18 @@ struct MenuBarIcon: View {
         NSGraphicsContext.current?.compositingOperation = .destinationOut
       }
       text.draw(in: textRect)
+
+      if AppEnvironment.isDevVariant {
+        // Typo Dev: a dot badge on the top-right corner, cut out from the tile so it reads in both states.
+        let center = NSPoint(x: rect.maxX - 3, y: rect.maxY - 3)
+        func circle(_ radius: CGFloat) -> NSBezierPath {
+          NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        }
+        NSGraphicsContext.current?.compositingOperation = .destinationOut
+        circle(4).fill()
+        NSGraphicsContext.current?.compositingOperation = .sourceOver
+        circle(2.5).fill()
+      }
       return true
     }
     image.isTemplate = true

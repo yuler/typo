@@ -30,6 +30,8 @@ New native clients live at the repo root (`windows/`, `ios/`) when implementatio
 
 Desktop clients are UI shells over the `cli/` engine (**CLI-forward**): selection capture, rewriting, paste, auth, config, prompts and history go through `typo … --json` (NDJSON events for long-running commands). Clients must not call `core/` HTTP directly or keep a parallel auth/data store. Add missing capabilities to the CLI instead of reimplementing them in a client. GUIs show an install entry for the CLI (primary: GitHub Releases) when it is missing from `PATH`.
 
+Local GUI builds run side by side with prod (Canary style): `macos:dev` / `macos:install` build **Typo Dev** (`cc.yuler.typo.macos.dev`, DEV icon, `-dev` logs) from [`macos/Dev.xcconfig`](macos/Dev.xcconfig); `macos:install:prod` installs the released `Typo.app`. Prod identity stays in `macos/project.yml`.
+
 ### Setup & tasks
 
 - Bootstrap via [`.agents/skills/setup/SKILL.md`](.agents/skills/setup/SKILL.md) (`mise install` + `mise run setup`).
