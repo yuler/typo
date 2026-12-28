@@ -149,6 +149,11 @@ jobs:
           KEYCHAIN_PATH="$RUNNER_TEMP/typo-ios-signing.keychain-db"
           ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
 
+          PREV_DEFAULT_KEYCHAIN="$(security default-keychain -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' || true)"
+          if [[ -n "$PREV_DEFAULT_KEYCHAIN" ]]; then
+            echo "PREV_DEFAULT_KEYCHAIN=$PREV_DEFAULT_KEYCHAIN" >> "$GITHUB_ENV"
+          fi
+
           security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
@@ -174,24 +179,163 @@ jobs:
             fi
           done < <(security list-keychains -d user)
           security list-keychains -d user -s "$KEYCHAIN_PATH" ${existing_keychains[@]+"${existing_keychains[@]}"}
+          security default-keychain -d user -s "$KEYCHAIN_PATH"
 
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | awk -F'"' '/Apple Distribution/{print $2; exit}')"
+          if [[ -z "$IDENTITY" ]]; then
+            echo "No Apple Distribution identity found in keychain" >&2
+            security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
+            exit 1
+          fi
+          echo "Using signing identity: $IDENTITY"
 
           printf '%s' "$APP_STORE_CONNECT_API_KEY_BASE64" | tr -d '\r\n' | base64 --decode > "$ASC_KEY_PATH"
           chmod 600 "$ASC_KEY_PATH"
 
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
           echo "SIGN_KEYCHAIN=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
           echo "ASC_KEY_PATH=$ASC_KEY_PATH" >> "$GITHUB_ENV"
 
-      - name: Generate Xcode project
-        working-directory: ios
-        run: xcodegen generate
-
-      - name: Archive iOS app
+      - name: Install App Store provisioning profiles
         env:
-          IOS_DEVELOPMENT_TEAM: ${{ secrets.IOS_DEVELOPMENT_TEAM }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, json, os, pathlib, subprocess, time, urllib.request
+
+          def b64u(b: bytes) -> str:
+              return base64.urlsafe_b64encode(b).rstrip(b"=").decode("ascii")
+
+          def der_to_raw_es256(der: bytes) -> bytes:
+              assert der[0] == 0x30
+              idx = 2 if der[1] < 0x80 else 2 + (der[1] & 0x7f)
+              assert der[idx] == 0x02
+              r_len = der[idx + 1]
+              r = der[idx + 2 : idx + 2 + r_len]
+              idx = idx + 2 + r_len
+              assert der[idx] == 0x02
+              s_len = der[idx + 1]
+              s = der[idx + 2 : idx + 2 + s_len]
+              return r[-32:].rjust(32, b"\x00") + s[-32:].rjust(32, b"\x00")
+
+          key_id = os.environ["APP_STORE_CONNECT_KEY_ID"]
+          issuer_id = os.environ["APP_STORE_CONNECT_ISSUER_ID"]
+          key_path = os.environ["ASC_KEY_PATH"]
+
+          now = int(time.time())
+          header = b64u(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}, separators=(",", ":")).encode())
+          payload = b64u(json.dumps({"iss": issuer_id, "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+          signing_input = f"{header}.{payload}".encode("ascii")
+          der_sig = subprocess.run(
+              ["openssl", "dgst", "-sha256", "-sign", key_path],
+              input=signing_input,
+              capture_output=True,
+              check=True,
+          ).stdout
+          token = f"{header}.{payload}.{b64u(der_to_raw_es256(der_sig))}"
+
+          url = "https://api.appstoreconnect.apple.com/v1/profiles?filter[profileType]=IOS_APP_STORE&filter[profileState]=ACTIVE&include=bundleId&limit=200"
+          req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              data = json.loads(resp.read())
+
+          bundle_map = {
+              item["id"]: item["attributes"]["identifier"]
+              for item in data.get("included", [])
+              if item.get("type") == "bundleIds"
+          }
+
+          wanted = {
+              "cc.yuler.typo.ios": "TYPO_PROFILE_NAME",
+              "cc.yuler.typo.ios.widgets": "TYPO_WIDGETS_PROFILE_NAME",
+          }
+
+          profile_dirs = [
+              pathlib.Path.home() / "Library/MobileDevice/Provisioning Profiles",
+              pathlib.Path.home() / "Library/Developer/Xcode/UserData/Provisioning Profiles",
+          ]
+          for d in profile_dirs:
+              d.mkdir(parents=True, exist_ok=True)
+
+          found = {}
+          for prof in data.get("data", []):
+              bid_id = prof.get("relationships", {}).get("bundleId", {}).get("data", {}).get("id")
+              bid = bundle_map.get(bid_id)
+              if bid not in wanted:
+                  continue
+              attrs = prof["attributes"]
+              name = attrs["name"]
+              uuid = attrs["uuid"]
+              raw = base64.b64decode(attrs["profileContent"])
+              for d in profile_dirs:
+                  (d / f"{uuid}.mobileprovision").write_bytes(raw)
+              found[bid] = name
+              print(f"Installed profile for {bid}: {name} ({uuid})")
+
+          missing = [bid for bid in wanted if bid not in found]
+          if missing:
+              raise SystemExit(f"Missing active IOS_APP_STORE provisioning profiles for: {missing}")
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              for bid, env_var in wanted.items():
+                  env_file.write(f"{env_var}={found[bid]}\n")
+          PY
+
+      - name: Configure manual Release signing and generate Xcode project
+        working-directory: ios
+        env:
+          IOS_DEVELOPMENT_TEAM: ${{ secrets.IOS_DEVELOPMENT_TEAM }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib
+
+          project_yml = pathlib.Path("project.yml")
+          text = project_yml.read_text(encoding="utf-8")
+
+          team = os.environ["IOS_DEVELOPMENT_TEAM"]
+          identity = os.environ["SIGN_IDENTITY"]
+          app_profile = os.environ["TYPO_PROFILE_NAME"]
+          widgets_profile = os.environ["TYPO_WIDGETS_PROFILE_NAME"]
+
+          app_target = """      base:
+        PRODUCT_NAME: Typo
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic"""
+          app_replacement = f"""      base:
+        PRODUCT_NAME: Typo
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "{identity}"
+        DEVELOPMENT_TEAM: "{team}"
+        PROVISIONING_PROFILE_SPECIFIER: "{app_profile}" """.rstrip()
+
+          widgets_target = """      base:
+        PRODUCT_NAME: TypoWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.ios.widgets
+        CODE_SIGN_STYLE: Automatic"""
+          widgets_replacement = f"""      base:
+        PRODUCT_NAME: TypoWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.ios.widgets
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "{identity}"
+        DEVELOPMENT_TEAM: "{team}"
+        PROVISIONING_PROFILE_SPECIFIER: "{widgets_profile}" """.rstrip()
+
+          assert app_target in text, "Could not find Typo target settings in ios/project.yml"
+          assert widgets_target in text, "Could not find TypoWidgets target settings in ios/project.yml"
+          text = text.replace(app_target, app_replacement, 1).replace(widgets_target, widgets_replacement, 1)
+          project_yml.write_text(text, encoding="utf-8")
+          PY
+          xcodegen generate
+
+      - name: Archive iOS app
         run: |
           set -euo pipefail
           xcodebuild archive \
@@ -202,12 +346,7 @@ jobs:
             -archivePath "$RUNNER_TEMP/Typo.xcarchive" \
             -skipPackagePluginValidation \
             -skipMacroValidation \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
-            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$IOS_DEVELOPMENT_TEAM" \
-            CODE_SIGN_STYLE=Automatic \
+            OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
@@ -229,7 +368,16 @@ jobs:
             <key>teamID</key>
             <string>${IOS_DEVELOPMENT_TEAM}</string>
             <key>signingStyle</key>
-            <string>automatic</string>
+            <string>manual</string>
+            <key>signingCertificate</key>
+            <string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>cc.yuler.typo.ios</key>
+              <string>${TYPO_PROFILE_NAME}</string>
+              <key>cc.yuler.typo.ios.widgets</key>
+              <string>${TYPO_WIDGETS_PROFILE_NAME}</string>
+            </dict>
             <key>uploadSymbols</key>
             <true/>
             <key>destination</key>
@@ -242,7 +390,6 @@ jobs:
             -archivePath "$RUNNER_TEMP/Typo.xcarchive" \
             -exportOptionsPlist "$EXPORT_PLIST" \
             -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
@@ -251,6 +398,9 @@ jobs:
         if: always()
         shell: bash
         run: |
+          if [[ -n "${PREV_DEFAULT_KEYCHAIN:-}" && -f "$PREV_DEFAULT_KEYCHAIN" ]]; then
+            security default-keychain -d user -s "$PREV_DEFAULT_KEYCHAIN" 2>/dev/null || true
+          fi
           if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
             security delete-keychain "$SIGN_KEYCHAIN" 2>/dev/null || true
           fi
