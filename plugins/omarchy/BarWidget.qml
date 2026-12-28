@@ -86,6 +86,12 @@ BarWidget {
       managementOverlay.toggle("history")
     }
 
+    function flashcards(): void {
+      root.menuOpen = false
+      quickPickOverlay.close()
+      managementOverlay.toggle("flashcards")
+    }
+
     function prompts(): void {
       root.menuOpen = false
       quickPickOverlay.close()
@@ -312,6 +318,16 @@ BarWidget {
           root.menuOpen = false
           quickPickOverlay.close()
           managementOverlay.open("history")
+        }
+      }
+
+      MenuRow {
+        iconText: "\uf02d"
+        title: "Flashcards"
+        onTriggered: {
+          root.menuOpen = false
+          quickPickOverlay.close()
+          managementOverlay.open("flashcards")
         }
       }
 
