@@ -42,10 +42,9 @@ Rails.application.routes.draw do
           resources :records, only: :create, module: :completions
         end
       end
-      resources :review_cards, only: %i[ index show create destroy ] do
+      resources :flashcards, only: %i[ index show destroy ] do
         collection do
           get :daily
-          post :distill
         end
         member do
           post :review

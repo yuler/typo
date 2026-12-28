@@ -1,5 +1,6 @@
-json.extract! review_card,
+json.extract! flashcard,
   :id,
+  :language,
   :category,
   :front,
   :back,

@@ -5,6 +5,7 @@ class User < ApplicationRecord
   belongs_to :identity, optional: true
 
   has_many :completions
+  has_many :flashcards, dependent: :destroy
 
   validates :name, presence: true
   validates :role, presence: true

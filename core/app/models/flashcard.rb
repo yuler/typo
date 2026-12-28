@@ -1,21 +1,26 @@
 require "digest"
 
-class ReviewCard < ApplicationRecord
+class Flashcard < ApplicationRecord
   CATEGORIES = %w[ grammar expression spelling vocabulary ].freeze
   STATUSES = %w[ active mastered dismissed ].freeze
   REVIEW_ACTIONS = %w[ master again dismiss ].freeze
   DAILY_LIMIT = 5
   MAX_WIDGET_SNIPPET_LENGTH = 120
+  LANGUAGE_FORMAT = /\A[a-z]{2,3}(-[a-z0-9]{2,8})?\z/
 
   belongs_to :account
-  belongs_to :user, optional: true
+  belongs_to :user
 
   validates :category, presence: true, inclusion: { in: CATEGORIES }
   validates :status, presence: true, inclusion: { in: STATUSES }
+  validates :language, presence: true, format: { with: LANGUAGE_FORMAT }
   validates :front, presence: true
   validates :back, presence: true
-  validates :fingerprint, presence: true, uniqueness: { scope: :account_id }
+  validates :fingerprint, presence: true, uniqueness: { scope: %i[ user_id language ] }
 
+  normalizes :language, with: ->(value) { value.to_s.strip.downcase.tr("_", "-") }
+
+  before_validation :assign_account_from_user
   before_validation :assign_default_fingerprint
   before_validation :assign_default_widget_snippet
 
@@ -24,6 +29,7 @@ class ReviewCard < ApplicationRecord
   scope :mastered, -> { where(status: "mastered") }
   scope :dismissed, -> { where(status: "dismissed") }
   scope :for_category, ->(category) { category.present? ? where(category: category) : all }
+  scope :for_language, ->(language) { language.present? ? where(language: language.to_s.downcase) : all }
   scope :reviewed_today, -> { where(last_reviewed_at: Time.current.all_day) }
   scope :daily_deck, ->(limit: DAILY_LIMIT) {
     active
@@ -40,26 +46,25 @@ class ReviewCard < ApplicationRecord
     def normalize_fingerprint(category, raw)
       cleaned = raw.to_s.strip.downcase.delete_prefix("#{category}:")
       slug = cleaned.gsub(/[^a-z0-9]+/, "_").gsub(/\A_|_\z/, "").first(80)
-      slug = Digest::SHA256.hexdigest(raw.to_s).first(12) if slug.blank?
+      slug = Digest::SHA256.hexdigest(cleaned).first(12) if slug.blank?
       "#{category}:#{slug}"
     end
 
-    def record_distilled!(account:, user: nil, attributes:, completion_ids: [])
+    # Creates a card or merges a repeated occurrence into the existing one.
+    # Returns nil when the user has dismissed the concept.
+    def record_distilled!(user:, attributes:, completion_ids: [])
       attrs = attributes.symbolize_keys
       category = attrs[:category].to_s
+      language = attrs[:language].to_s.strip.downcase
       fingerprint = normalize_fingerprint(category, attrs[:fingerprint].presence || attrs[:back].presence || attrs[:front])
-      ids = Array(completion_ids).map(&:to_s).reject(&:blank?).uniq
+      ids = Array(completion_ids).map(&:to_s).compact_blank.uniq
 
-      existing = find_by(account: account, fingerprint: fingerprint)
-      if existing
-        return nil if existing.dismissed?
-
-        existing.merge_occurrence!(attributes: attrs, completion_ids: ids)
-        existing
+      if existing = find_by(user: user, language: language, fingerprint: fingerprint)
+        existing.merge_occurrence!(attributes: attrs, completion_ids: ids) unless existing.dismissed?
       else
         create!(
-          account: account,
           user: user,
+          language: language,
           category: category,
           front: attrs[:front],
           back: attrs[:back],
@@ -103,10 +108,10 @@ class ReviewCard < ApplicationRecord
     self
   end
 
+  # A repeated mistake reactivates a mastered card.
   def merge_occurrence!(attributes:, completion_ids: [])
     attrs = attributes.symbolize_keys
-    merged_ids = (Array(source_completion_ids) + Array(completion_ids).map(&:to_s)).uniq
-    added_count = [ (Array(completion_ids).map(&:to_s) - Array(source_completion_ids)).size, 1 ].max
+    new_ids = Array(completion_ids).map(&:to_s) - Array(source_completion_ids)
 
     update!(
       front: attrs[:front].presence || front,
@@ -114,13 +119,17 @@ class ReviewCard < ApplicationRecord
       explanation: attrs[:explanation].presence || explanation,
       widget_snippet: attrs[:widget_snippet].presence || widget_snippet,
       status: "active",
-      occurrences_count: occurrences_count + added_count,
-      source_completion_ids: merged_ids
+      occurrences_count: occurrences_count + [ new_ids.size, 1 ].max,
+      source_completion_ids: Array(source_completion_ids) + new_ids
     )
     self
   end
 
   private
+    def assign_account_from_user
+      self.account ||= user&.account
+    end
+
     def assign_default_fingerprint
       return if fingerprint.present? || category.blank?
 

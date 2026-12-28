@@ -2,7 +2,7 @@ class Account < ApplicationRecord
   has_many :users
   has_many :identities, through: :users
   has_many :completions, through: :users
-  has_many :review_cards, dependent: :destroy
+  has_many :flashcards, dependent: :destroy
   has_many :slash_prompts, dependent: :destroy
   has_one :default_prompt, dependent: :destroy
 
