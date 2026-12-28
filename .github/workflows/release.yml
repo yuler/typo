@@ -192,11 +192,28 @@ jobs:
           Get-ChildItem dist/
 
       - name: Upload CLI artifacts
-        uses: actions/upload-artifact@v4
+        id: upload_cli_1
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.name }}
           path: dist/*
           if-no-files-found: error
+          overwrite: true
+
+      - name: Wait before retrying CLI artifact upload
+        if: steps.upload_cli_1.outcome == 'failure'
+        shell: bash
+        run: sleep 10
+
+      - name: Retry upload CLI artifacts
+        if: steps.upload_cli_1.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
 
   desktop-linux:
     name: desktop-linux (Qt 6.4)
@@ -245,7 +262,7 @@ jobs:
           ls -lh
 
       - name: Upload typo-gui packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-gui
           path: linux-dist/*
@@ -345,8 +362,22 @@ jobs:
           echo "Using identity: $IDENTITY"
 
       - name: Download built macOS CLI archives
+        id: download_cli_1
         if: needs.plan.outputs.run_cli == 'true'
-        uses: actions/download-artifact@v4
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: cli-macos
+          path: ${{ runner.temp }}/cli-macos
+
+      - name: Wait before retrying macOS CLI download
+        if: needs.plan.outputs.run_cli == 'true' && steps.download_cli_1.outcome == 'failure'
+        shell: bash
+        run: sleep 10
+
+      - name: Retry download built macOS CLI archives
+        if: needs.plan.outputs.run_cli == 'true' && steps.download_cli_1.outcome == 'failure'
+        uses: actions/download-artifact@v8
         with:
           name: cli-macos
           path: ${{ runner.temp }}/cli-macos
@@ -423,7 +454,9 @@ jobs:
           ./desktop/macos/bin/package
 
       - name: Upload macOS DMG
-        uses: actions/upload-artifact@v4
+        id: upload_dmg_1
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
         with:
           name: macos-universal
           path: |
@@ -431,6 +464,24 @@ jobs:
             desktop/macos/dist/*.sha256
             desktop/macos/dist/*.ed25519
           if-no-files-found: error
+          overwrite: true
+
+      - name: Wait before retrying macOS DMG upload
+        if: steps.upload_dmg_1.outcome == 'failure'
+        shell: bash
+        run: sleep 10
+
+      - name: Retry upload macOS DMG
+        if: steps.upload_dmg_1.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-universal
+          path: |
+            desktop/macos/dist/*.dmg
+            desktop/macos/dist/*.sha256
+            desktop/macos/dist/*.ed25519
+          if-no-files-found: error
+          overwrite: true
 
       - name: Clean up signing keychain
         if: always()
@@ -516,7 +567,7 @@ jobs:
           ls -lh desktop-dist/
 
       - name: Upload Desktop artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-windows-x86_64
           path: desktop-dist/*
@@ -545,7 +596,7 @@ jobs:
           bun-version-file: package.json
 
       - name: Download all build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
