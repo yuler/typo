@@ -94,3 +94,22 @@ module ActiveSupport
     # Add more helper methods to be used by all tests here...
   end
 end
+
+# Signs in through the website JSON endpoints, leaving the `session_token` cookie in the jar.
+module ApiCookieSessionTestHelper
+  # What the website's fetch wrapper sends on every request.
+  WEBSITE_HEADERS = { "Content-Type" => "application/json", "X-Requested-With" => "XMLHttpRequest" }.freeze
+
+  def sign_in_with_cookie(identity)
+    post api_v1_session_url, params: { email: identity.email }, headers: WEBSITE_HEADERS, as: :json
+    post api_v1_session_magic_link_url, params: { code: identity.magic_links.last.code }, headers: WEBSITE_HEADERS, as: :json
+    identity.sessions.order(:created_at).last
+  end
+end
+
+class ActionDispatch::IntegrationTest
+  include ApiCookieSessionTestHelper
+
+  # Rate limits live in the (memory) cache; don't let sign-ins from earlier tests trip them.
+  setup { Rails.cache.clear }
+end

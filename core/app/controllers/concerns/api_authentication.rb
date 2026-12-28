@@ -9,6 +9,7 @@ module ApiAuthentication
     etag { Current.identity.id if authenticated? }
 
     include ActionController::HttpAuthentication::Token::ControllerMethods
+    include Authentication::SessionCookie
   end
 
   class_methods do
@@ -31,6 +32,12 @@ module ApiAuthentication
       skip_before_action :require_authentication, **options
       allow_unauthorized_access(**options)
     end
+
+    # For unauthenticated browser actions that set cookies (e.g. signing in), which
+    # need the same CSRF guard as cookie-authenticated requests.
+    def require_same_origin_request(**options)
+      before_action :verify_same_origin_request, **options
+    end
   end
 
   private
@@ -39,7 +46,30 @@ module ApiAuthentication
     end
 
     def require_authentication
-      authenticate_by_bearer_token || authenticate_by_query_token || json_request_unauthorized
+      authenticate_by_bearer_token || authenticate_by_query_token || authenticate_by_session_cookie || json_request_unauthorized
+    end
+
+    # Browser (website) requests authenticate with the signed `session_token` cookie.
+    # Cookies ride along on cross-site requests, so state-changing cookie requests
+    # must prove they came from our own JavaScript (see #verify_same_origin_request).
+    def authenticate_by_session_cookie
+      if session = find_session_by_cookie
+        Current.session = session
+        verify_same_origin_request
+        true
+      end
+    end
+
+    # CSRF guard for cookie-based requests: a cross-site form can't send a JSON body,
+    # and a cross-site fetch can't add a custom header without a CORS preflight (no CORS here).
+    def verify_same_origin_request
+      unless request.get? || request.head? || same_origin_request?
+        json_request_forbidden
+      end
+    end
+
+    def same_origin_request?
+      request.media_type == "application/json" && request.xhr?
     end
 
     def authenticate_by_bearer_token
