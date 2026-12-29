@@ -5,7 +5,7 @@ class WebsiteRedirectsTest < ActionDispatch::IntegrationTest
   WEBSITE = "https://typo.example.com"
 
   {
-    "/" => "/",
+    "/" => "/login",
     "/session" => "/login",
     "/session/new" => "/login",
     "/session/magic_link" => "/login",

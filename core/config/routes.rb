@@ -72,7 +72,8 @@ Rails.application.routes.draw do
 
   # Core serves no pages: the website owns all UI. Old Rails page URLs (bookmarks, emails,
   # older CLIs) permanently redirect there. Only GETs; anything else 404s as before.
-  get "/", to: redirect("#{website_url}/")
+  # "/" was the dashboard entry (the macOS app's "Manage on the web" opens it); /login forwards to the account.
+  get "/", to: redirect("#{website_url}/login")
   get "session", to: redirect("#{website_url}/login")
   get "session/new", to: redirect("#{website_url}/login")
   get "session/magic_link", to: redirect("#{website_url}/login")

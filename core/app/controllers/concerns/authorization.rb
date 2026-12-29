@@ -25,6 +25,6 @@ module Authorization
     end
 
     def ensure_can_access_account
-      head :forbidden unless Current.account.active? && Current.user&.active?
+      json_request_forbidden unless Current.account.active? && Current.user&.active?
     end
 end

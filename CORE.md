@@ -15,17 +15,16 @@ The app is not `config.api_only` (Mission Control needs the full middleware stac
 
 Former Rails page URLs (bookmarks, old emails, older CLIs) answer `GET` with `301` to `WEBSITE_URL`. Other methods `404`.
 
-| Old path                                       | Website target                              |
-| ---------------------------------------------- | ------------------------------------------- |
-| `/`                                            | `/`                                         |
-| `/session`, `/session/new`                     | `/login`                                    |
-| `/session/magic_link`, `/session/menu`         | `/login`                                    |
-| `/dashboard`, `/my/sessions`                   | `/login`                                    |
-| `/onboarding/new`                              | `/onboarding`                               |
-| `/admin`, `/admin/stats`                       | `/admin` (`/admin/jobs` stays on core)      |
-| `/device/authorization(/:user_code)`           | `/device?code=:user_code` (or `/device`)    |
-| `/:slug`, `/:slug/*`                           | `/:slug`                                    |
-| `/:slug/my/sessions`                           | `/:slug/sessions`                           |
+| Old path                               | Website target                           |
+| -------------------------------------- | ---------------------------------------- |
+| `/`, `/session`, `/session/new`        | `/login`                                 |
+| `/session/magic_link`, `/session/menu` | `/login`                                 |
+| `/dashboard`, `/my/sessions`           | `/login`                                 |
+| `/onboarding/new`                      | `/onboarding`                            |
+| `/admin`, `/admin/stats`               | `/admin` (`/admin/jobs` stays on core)   |
+| `/device/authorization(/:user_code)`   | `/device?code=:user_code` (or `/device`) |
+| `/:slug`, `/:slug/*`                   | `/:slug`                                 |
+| `/:slug/my/sessions`                   | `/:slug/sessions`                        |
 
 ## Infrastructure
 
