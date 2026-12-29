@@ -113,8 +113,8 @@
         "typescript": "~5.6.2",
       },
     },
-    "web": {
-      "name": "@typo/web",
+    "website": {
+      "name": "@typo/website",
       "version": "0.0.0",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
@@ -829,7 +829,7 @@
 
     "@typo/ui": ["@typo/ui@workspace:packages/ui"],
 
-    "@typo/web": ["@typo/web@workspace:web"],
+    "@typo/website": ["@typo/website@workspace:website"],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 
@@ -1955,7 +1955,7 @@
 
     "@typo/ui/lucide-vue-next": ["lucide-vue-next@0.477.0", "", { "peerDependencies": { "vue": ">=3.0.1" } }, "sha512-C7azIKO7aJKf5MD7OIzV7NRDtnjXH3KSXfyJgGqRIMemuMzW/9esuMxDXIXDhBZcJgRtXMUN0FcJwOJZQ8SywA=="],
 
-    "@typo/web/typescript": ["typescript@5.6.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-hjcS1mhfuyi4WW8IWtjP7brDrG2cuDZukyrYrSauoXGNgx0S7zceP07adYkJycEr56BOUTNPzbInooiN3fn1qw=="],
+    "@typo/website/typescript": ["typescript@5.6.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-hjcS1mhfuyi4WW8IWtjP7brDrG2cuDZukyrYrSauoXGNgx0S7zceP07adYkJycEr56BOUTNPzbInooiN3fn1qw=="],
 
     "@vue/compiler-sfc/magic-string": ["magic-string@0.30.21", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.5" } }, "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ=="],
 

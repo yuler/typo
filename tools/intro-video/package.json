@@ -8,8 +8,8 @@
     "voice": "bash audio/voice.sh",
     "typecheck": "tsc",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Intro ../../web/public/intro.mp4 --codec h264 --crf 23 --audio-bitrate 128k",
-    "poster": "remotion still src/index.ts Intro ../../web/public/intro-poster.jpg --frame 560 --jpeg-quality 90"
+    "render": "remotion render src/index.ts Intro ../../website/public/intro.mp4 --codec h264 --crf 23 --audio-bitrate 128k",
+    "poster": "remotion still src/index.ts Intro ../../website/public/intro-poster.jpg --frame 560 --jpeg-quality 90"
   },
   "dependencies": {
     "@remotion/cli": "4.0.532",

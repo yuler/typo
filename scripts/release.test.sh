@@ -36,7 +36,7 @@ git init -q -b main
 git config user.name "Test"
 git config user.email "test@example.com"
 
-mkdir -p cli desktop/macos desktop/linux desktop/tauri packages/ui packages/releases web .github/workflows scripts
+mkdir -p cli desktop/macos desktop/linux desktop/tauri packages/ui packages/releases website .github/workflows scripts
 touch README.md
 git add . && git commit -qm "chore: init"
 git tag -a v1.0.0 -m "Release v1.0.0"
@@ -112,10 +112,10 @@ pass
 
 git tag -a v1.1.3 -m "Release v1.1.3"
 
-# 1e. Workflow / release script / web / packages/releases changes do not auto-release
+# 1e. Workflow / release script / website / packages/releases changes do not auto-release
 echo "yml" > .github/workflows/release.yml
 echo "sh" > scripts/release-plan.sh
-echo "web" > web/index.html
+echo "website" > website/index.html
 echo "rel" > packages/releases/v1.json
 git add . && git commit -qm "ci(release): tweak workflow"
 plan="$(run_plan env EVENT_NAME=push)"

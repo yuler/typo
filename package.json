@@ -6,7 +6,7 @@
   "packageManager": "bun@1.4.5",
   "workspaces": [
     "desktop/tauri",
-    "web",
+    "website",
     "tools/intro-video",
     "packages/*"
   ],
