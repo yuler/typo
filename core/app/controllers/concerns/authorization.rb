@@ -9,11 +9,6 @@ module Authorization
     def allow_unauthorized_access(**options)
       skip_before_action :ensure_can_access_account, **options
     end
-
-    def require_access_without_a_user(**options)
-      skip_before_action :ensure_can_access_account, **options
-      before_action :redirect_existing_user, **options
-    end
   end
 
   private
@@ -30,15 +25,6 @@ module Authorization
     end
 
     def ensure_can_access_account
-      unless Current.account.active? && Current.user&.active?
-        respond_to do |format|
-          format.html { redirect_to session_menu_path(script_name: nil) }
-          format.json { head :forbidden }
-        end
-      end
-    end
-
-    def redirect_existing_user
-      redirect_to root_path if Current.user
+      json_request_forbidden unless Current.account.active? && Current.user&.active?
     end
 end

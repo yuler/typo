@@ -16,7 +16,13 @@ The CLI keeps talking to `app.typo.yuler.cc`; nothing changes for existing insta
 
 [`deploy-core.yml`](.github/workflows/deploy-core.yml) builds `ghcr.io/yuler/typo` (context `core/`) on pushes to `main` touching `core/**`, then triggers the Dokploy web and job applications.
 
-Production env on the core apps: `WEBSITE_URL=https://typo.yuler.cc` (device-flow `verification_uri` and links back to the website; this is also the default).
+Production env on the core apps:
+
+| Variable                   | Purpose                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `WEBSITE_URL`              | Website origin (default `https://typo.yuler.cc`): device-flow `verification_uri`, 301s of old page URLs |
+| `MISSION_CONTROL_USER`     | HTTP Basic user for Mission Control Jobs (`/admin/jobs`). Without both values it answers `401`          |
+| `MISSION_CONTROL_PASSWORD` | HTTP Basic password for Mission Control Jobs                                                            |
 
 ## website
 

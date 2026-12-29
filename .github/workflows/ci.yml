@@ -99,8 +99,6 @@ jobs:
           working-directory: core
       - name: Scan Rails security vulnerabilities (Brakeman)
         run: bin/brakeman --no-pager
-      - name: Audit JavaScript dependencies (importmap)
-        run: bin/importmap audit
 
   core-test:
     needs: changes

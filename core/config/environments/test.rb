@@ -41,6 +41,9 @@ Rails.application.configure do
 
   config.x.website_url = "https://typo.example.com"
 
+  config.mission_control.jobs.http_basic_auth_user = "jobs"
+  config.mission_control.jobs.http_basic_auth_password = "secret"
+
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr
 

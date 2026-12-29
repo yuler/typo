@@ -17,13 +17,11 @@ gem "sqlite3", ">= 2.8"
 # gem "trilogy", "~> 2.9"
 # gem "pg", "~> 1.6"
 
-# Assets
+# Mission Control Jobs dependencies: core itself serves no HTML (the website owns all UI).
+# importmap-rails, turbo-rails and stimulus-rails are runtime deps of mission_control-jobs;
+# propshaft serves its CSS/JS (its README requires an asset pipeline).
 gem "propshaft"
 gem "importmap-rails"
-# gem "jsbundling-rails"
-# gem "cssbundling-rails"
-
-# Hotwire
 gem "turbo-rails"
 gem "stimulus-rails"
 

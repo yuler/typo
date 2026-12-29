@@ -23,11 +23,6 @@ module ApiAuthentication
       skip_before_action :require_account, **options
     end
 
-    def require_unauthenticated_access(**options)
-      allow_unauthenticated_access(**options)
-      before_action :redirect_authenticated_user, **options
-    end
-
     def allow_unauthenticated_access(**options)
       skip_before_action :require_authentication, **options
       allow_unauthorized_access(**options)
