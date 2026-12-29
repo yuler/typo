@@ -15,8 +15,12 @@
 	route {
 		# Revalidate everything by default (HTML, install scripts, favicons)...
 		header Cache-Control "no-cache"
-		# ...except Vite's content-hashed bundles.
-		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		# ...except Vite's content-hashed bundles (only existing files, so a 404 is never cached for a year).
+		@hashed {
+			path /assets/*
+			file
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 		# Render install scripts in the browser instead of downloading them.
 		@scripts path *.sh *.bash *.zsh *.ps1

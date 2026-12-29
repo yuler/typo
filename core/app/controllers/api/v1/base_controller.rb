@@ -22,6 +22,11 @@ class Api::V1::BaseController < ActionController::API
   end
 
   private
+    # Authorization#ensure_can_access_account relies on `respond_to`, which API controllers lack.
+    def ensure_can_access_account
+      json_request_forbidden unless Current.account.active? && Current.user&.active?
+    end
+
     def require_supported_desktop_version
       version = desktop_client_version
       return if version.blank?

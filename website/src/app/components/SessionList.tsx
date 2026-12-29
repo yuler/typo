@@ -35,6 +35,7 @@ function SessionRow({ session, action }: { session: Session, action: string }) {
           method="delete"
           action={action}
           onSubmit={(event) => {
+            // eslint-disable-next-line no-alert -- keeps the native confirm of the Rails page
             if (!window.confirm(t('sessions.confirm_revoke')))
               event.preventDefault()
           }}
