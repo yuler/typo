@@ -96,4 +96,4 @@ mise run menu          # Interactive task picker (gum)
 
 - `mise run bump` — bump version and tag a release.
 - `mise run releases:gen -- <version>` — generate release notes in `packages/releases/data/`.
-- `mise run website:deploy` — build and deploy the `website/` app.
+- Website deploys automatically: pushes to `main` touching `website/` build a Caddy image and roll it out on Dokploy (see [`DEPLOYMENT.md`](DEPLOYMENT.md)). `mise run website:docker` runs the same image locally.

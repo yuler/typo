@@ -5,64 +5,187 @@ on:
     branches: [main]
     paths:
       - 'website/**'
-      - 'packages/releases/**'
+      - 'packages/**'
+      - 'tools/intro-video/src/**'
+      - 'tools/intro-video/public/**'
+      - bun.lock
+      - package.json
       - .github/workflows/deploy-website.yml
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref (tag or commit SHA) to build
+        required: true
+        type: string
+        default: main
+
+concurrency:
+  group: deploy-website-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
+  packages: write
+  id-token: write
+  attestations: write
 
-concurrency:
-  group: deploy-website
-  cancel-in-progress: true
+env:
+  REGISTRY: ghcr.io
+  IMAGE_DESCRIPTION: 'typo website: static marketing pages and account app served by Caddy.'
+  SOURCE_URL: https://github.com/${{ github.repository }}
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  build:
+    name: Build and push image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            platform: linux/amd64
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            arch: arm64
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.ref || github.sha }}
           fetch-tags: true
 
-      - uses: oven-sh/setup-bun@v2
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
         with:
-          bun-version-file: package.json
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-linux-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-linux-
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Build website
-        run: bun --filter @typo/website build
-
-      - name: Deploy via SSH rsync
-        env:
-          WWW_SERVER_HOST: ${{ secrets.WWW_SERVER_HOST }}
-          WWW_SERVER_HOST_USERNAME: ${{ secrets.WWW_SERVER_HOST_USERNAME }}
-          WWW_SERVER_HOST_TARGET: ${{ secrets.WWW_SERVER_HOST_TARGET }}
-          WWW_SERVER_SSH_KEY: ${{ secrets.WWW_SERVER_SSH_KEY }}
-          WWW_SERVER_PORT: ${{ secrets.WWW_SERVER_PORT }}
+      - name: Compute canonical image name and version
+        id: vars
+        shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${WWW_SERVER_HOST}" || -z "${WWW_SERVER_HOST_USERNAME}" || -z "${WWW_SERVER_HOST_TARGET}" || -z "${WWW_SERVER_SSH_KEY}" ]]; then
-            echo "Missing required WWW_SERVER_* secrets. Configure WWW_SERVER_HOST, WWW_SERVER_HOST_USERNAME, WWW_SERVER_HOST_TARGET, and WWW_SERVER_SSH_KEY." >&2
-            exit 1
-          fi
+          echo "canonical=${REGISTRY}/${GITHUB_REPOSITORY,,}-website" >> "$GITHUB_OUTPUT"
+          echo "version=$(./scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
 
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "${WWW_SERVER_SSH_KEY}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+      - name: Extract Docker metadata (tags, labels) with arch suffix
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.vars.outputs.canonical }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short,prefix=sha-
+          flavor: |
+            latest=false
+            suffix=-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=${{ env.SOURCE_URL }}
 
-          PORT_OPT=""
-          if [[ -n "${WWW_SERVER_PORT:-}" ]]; then
-            PORT_OPT="-p ${WWW_SERVER_PORT}"
-          fi
+      - name: Build and push (${{ matrix.platform }})
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: website/Dockerfile
+          build-args: |
+            OCI_SOURCE=${{ env.SOURCE_URL }}
+            OCI_DESCRIPTION=${{ env.IMAGE_DESCRIPTION }}
+            TYPO_VERSION=${{ steps.vars.outputs.version }}
+            GIT_REVISION=${{ github.sha }}
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=website-${{ matrix.platform }}
+          cache-to: type=gha,scope=website-${{ matrix.platform }},mode=max
+          sbom: false
+          provenance: false
 
-          rsync -az --delete website/dist/ "${WWW_SERVER_HOST_USERNAME}@${WWW_SERVER_HOST}:${WWW_SERVER_HOST_TARGET}/" \
-            -e "ssh ${PORT_OPT} -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+      - name: Attest image provenance (per-arch)
+        uses: actions/attest-build-provenance@v4.1.0
+        with:
+          subject-name: ${{ steps.vars.outputs.canonical }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: false
+
+  manifest:
+    name: Create multi-arch manifest and sign
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Set up Docker Buildx (for imagetools)
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute canonical image name
+        id: vars
+        shell: bash
+        run: echo "canonical=${REGISTRY}/${GITHUB_REPOSITORY,,}-website" >> "$GITHUB_OUTPUT"
+
+      - name: Compute base tags (no suffix)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.vars.outputs.canonical }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short,prefix=sha-
+          flavor: |
+            latest=false
+          labels: |
+            org.opencontainers.image.source=${{ env.SOURCE_URL }}
+
+      - name: Create multi-arch manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            echo "Creating manifest for $tag"
+            docker buildx imagetools create \
+              --tag "$tag" \
+              --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
+              "${tag}-amd64" \
+              "${tag}-arm64"
+          done <<< "${{ steps.meta.outputs.tags }}"
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.1.0
+
+      - name: Cosign sign all tags (keyless OIDC)
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            echo "Signing $tag"
+            cosign sign --yes "$tag"
+          done <<< "${{ steps.meta.outputs.tags }}"
+
+  deploy:
+    name: Trigger Dokploy deployment
+    needs: manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dokploy Website Deployment
+        uses: benbristow/dokploy-deploy-action@0.2.2
+        with:
+          api_token: ${{ secrets.DOKPLOY_API_KEY }}
+          application_id: ${{ secrets.DOKPLOY_WEBSITE_APPLICATION_ID }}
+          dokploy_url: ${{ secrets.DOKPLOY_URL }}
+          service_type: application
