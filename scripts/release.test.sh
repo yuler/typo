@@ -36,13 +36,13 @@ git init -q -b main
 git config user.name "Test"
 git config user.email "test@example.com"
 
-mkdir -p cli desktop/macos desktop/linux desktop/tauri packages/ui packages/releases website .github/workflows scripts
+mkdir -p cli macos linux desktop/tauri packages/ui packages/releases website .github/workflows scripts
 touch README.md
 git add . && git commit -qm "chore: init"
 git tag -a v1.0.0 -m "Release v1.0.0"
 
 # 1a. Pure macOS change
-echo "swift" > desktop/macos/App.swift
+echo "swift" > macos/App.swift
 git add . && git commit -qm "feat(macos): update indicator"
 plan="$(run_plan env EVENT_NAME=push)"
 assert_kv "$plan" skip false
@@ -85,7 +85,7 @@ pass
 git tag -a v1.1.1 -m "Release v1.1.1"
 
 # 1c. Pure Linux change
-echo "cpp" > desktop/linux/main.cpp
+echo "cpp" > linux/main.cpp
 git add . && git commit -qm "fix(linux): tray icon"
 plan="$(run_plan env EVENT_NAME=push)"
 assert_kv "$plan" skip false
@@ -123,7 +123,7 @@ assert_kv "$plan" skip true
 pass
 
 # 1f. [skip] and [SKIP RELEASE] block push release, and skipped commits are excluded from scope routing
-echo "linux2" > desktop/linux/win.cpp
+echo "linux2" > linux/win.cpp
 git add . && git commit -qm "chore(linux): wip [SKIP RELEASE]"
 plan="$(run_plan env EVENT_NAME=push)"
 assert_kv "$plan" skip true
@@ -136,7 +136,7 @@ assert_kv "$plan" skip true
 pass
 
 # Subsequent normal macOS commit should ONLY trigger macOS, not skipped linux/cli commits
-echo "swift2" > desktop/macos/Menu.swift
+echo "swift2" > macos/Menu.swift
 git add . && git commit -qm "fix(macos): menu alignment"
 plan="$(run_plan env EVENT_NAME=push)"
 assert_kv "$plan" skip false

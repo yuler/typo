@@ -14,7 +14,7 @@ Release packages embed the universal `typo` CLI at `Typo.app/Contents/Helpers/ty
 ## Layout
 
 ```
-desktop/macos/
+macos/
 ├── project.yml       # XcodeGen spec; Typo.xcodeproj is generated, not committed
 ├── TypoKit/          # SwiftPM: CLI process bridge, slash prompts, history helpers, diff
 └── Typo/

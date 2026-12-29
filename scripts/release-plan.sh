@@ -192,10 +192,10 @@ while IFS= read -r file; do
       # macOS bundles the typo CLI inside Typo.app, so CLI changes also cut a macOS release.
       RUN_MACOS=true
       ;;
-    desktop/macos/*|scripts/generate-macos-appcast.mjs)
+    macos/*|scripts/generate-macos-appcast.mjs)
       RUN_MACOS=true
       ;;
-    desktop/linux/*)
+    linux/*)
       RUN_LINUX=true
       ;;
     desktop/tauri/*|packages/languages/*|packages/ui/*|scripts/generate-tauri-latest-json.mjs|bun.lock|bunfig.toml|package.json)

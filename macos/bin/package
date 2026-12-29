@@ -12,11 +12,11 @@
 #   SPARKLE_EDDSA_PRIVATE_KEY Sparkle EdDSA private key for signing the DMG (optional)
 #   CLI_BINARY       Path to universal `typo` CLI binary to bundle into Typo.app/Contents/Helpers/typo (optional)
 #   REQUIRE_CLI      If "1", abort when CLI_BINARY is unset (used by release CI)
-#   DIST_DIR         Output directory (default: desktop/macos/dist)
+#   DIST_DIR         Output directory (default: macos/dist)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-repo_root="$(cd "$root/../.." && pwd)"
+repo_root="$(cd "$root/.." && pwd)"
 
 VERSION="${VERSION:-${TYPO_VERSION:-$("$repo_root/scripts/resolve-version.sh")}}"
 VERSION="${VERSION#v}"
