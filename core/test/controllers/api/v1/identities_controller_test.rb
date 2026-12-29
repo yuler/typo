@@ -49,4 +49,12 @@ class Api::V1::IdentitiesControllerTest < ActionDispatch::IntegrationTest
     get "/api/v1/accounts/#{other.slug}/stats"
     assert_response :forbidden
   end
+
+  test "account-scoped endpoints reject inactive members" do
+    @identity.users.find_by!(account: @team).update!(active: false)
+    sign_in_with_cookie(@identity)
+
+    get "/api/v1/accounts/#{@team.slug}/stats"
+    assert_response :forbidden
+  end
 end
