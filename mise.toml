@@ -220,8 +220,16 @@ run = "bun --filter @typo/website build && ./scripts/website-deploy.sh"
 
 # Plugins (Omarchy)
 [tasks."omarchy:install"]
-description = "Link the Omarchy topbar plugin and register it in shell.json"
+description = "Link the checkout's Omarchy topbar plugin and register it in shell.json"
 run = "./scripts/omarchy-plugin.sh"
+
+[tasks."omarchy:install:prod"]
+description = "Install the Omarchy plugin from the latest GitHub release and reload the shell"
+run = "./scripts/omarchy-install-prod.sh"
+
+[tasks."omarchy:status"]
+description = "Show whether the Omarchy plugin points at the checkout or the prod install"
+run = "./scripts/omarchy-plugin.sh --status"
 
 [tasks."omarchy:plugin:reload"]
 description = "Force hot-reload of the Omarchy topbar plugin code"
