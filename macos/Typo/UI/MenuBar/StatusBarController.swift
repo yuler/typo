@@ -50,7 +50,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
   private func configureStatusButton() {
     guard let button = statusItem.button else { return }
     button.image = MenuBarIcon.image(active: model.refiner.isWorking)
-    button.toolTip = "Typo"
+    button.toolTip = AppEnvironment.appName
     button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     button.target = self
     button.action = #selector(handleStatusBarClick(_:))

@@ -1,11 +1,12 @@
 import Foundation
 import os
 
-/// Writes to the unified log and to `~/Library/Logs/Typo/typo.log`, which Settings → General opens.
+/// Writes to the unified log and to `~/Library/Logs/Typo/typo.log` (`Typo-dev` for Typo Dev), which Settings → General opens.
 /// Never log selected text, results or tokens.
 enum Log {
-  private static let logger = Logger(subsystem: "cc.yuler.typo.macos", category: "app")
-  private static let queue = DispatchQueue(label: "cc.yuler.typo.macos.log")
+  private static let subsystem = Bundle.main.bundleIdentifier ?? "cc.yuler.typo.macos"
+  private static let logger = Logger(subsystem: subsystem, category: "app")
+  private static let queue = DispatchQueue(label: "\(subsystem).log")
   private static let maxFileSize = 2 * 1024 * 1024
 
   static var fileURL: URL { AppEnvironment.logsDirectory.appendingPathComponent("typo.log") }

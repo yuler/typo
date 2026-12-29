@@ -1,0 +1,6 @@
+// "Typo Dev" variant: installs and runs next to the prod Typo.app (Chrome Canary style).
+// Used by `mise run macos:dev` / `macos:build` / `macos:install` via `xcodebuild -xcconfig macos/Dev.xcconfig`.
+// Only TYPO_* variables live here; they are read by the Typo target settings in project.yml.
+TYPO_APP_NAME = Typo Dev
+TYPO_BUNDLE_ID_SUFFIX = .dev
+TYPO_APP_ICON = AppIconDev

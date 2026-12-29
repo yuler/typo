@@ -14,6 +14,10 @@ settings:
     SPARKLE_PUBLIC_ED_KEY: ''
     SWIFT_VERSION: '5.0'
     MACOSX_DEPLOYMENT_TARGET: '14.0'
+    # App identity. Prod values here; `-xcconfig Dev.xcconfig` swaps in the side-by-side "Typo Dev" variant.
+    TYPO_APP_NAME: Typo
+    TYPO_BUNDLE_ID_SUFFIX: ''
+    TYPO_APP_ICON: AppIcon
 
 packages:
   KeyboardShortcuts:
@@ -38,8 +42,8 @@ targets:
     info:
       path: Typo/Info.plist
       properties:
-        CFBundleDisplayName: Typo
-        CFBundleName: Typo
+        CFBundleDisplayName: $(TYPO_APP_NAME)
+        CFBundleName: $(TYPO_APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, zh-Hans]
@@ -61,9 +65,11 @@ targets:
         com.apple.security.app-sandbox: false
     settings:
       base:
-        PRODUCT_NAME: Typo
-        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.macos
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_NAME: $(TYPO_APP_NAME)
+        # Keep the Swift module name stable when PRODUCT_NAME is "Typo Dev".
+        PRODUCT_MODULE_NAME: Typo
+        PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.typo.macos$(TYPO_BUNDLE_ID_SUFFIX)
+        ASSETCATALOG_COMPILER_APPICON_NAME: $(TYPO_APP_ICON)
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: '-'
