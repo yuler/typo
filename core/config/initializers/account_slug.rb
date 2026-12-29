@@ -3,7 +3,7 @@ module AccountSlug
   FORMAT = /\A[a-z0-9\-_]+\z/
   LENGTH = 4..16
   PATH_INFO_MATCH = /\A(\/#{AccountSlug::PATTERN})/
-  RESERVED_SLUGS = %w[session dashboard onboarding dev admin api assets billing help jobs login logout magic_link rails settings setup static support typo device cable]
+  RESERVED_SLUGS = %w[session dashboard onboarding dev admin api assets billing help jobs login logout magic_link rails settings setup static support typo device cable downloads releases docs blog sessions install]
 
   class Extractor
     def initialize(app)
@@ -15,9 +15,9 @@ module AccountSlug
     def call(env)
       request = ActionDispatch::Request.new(env)
 
-      # Match standard API path patterns, e.g.: /api/v1/accounts/:account_slug/xxx
-      # $1 = api prefix (/api/v1/accounts), $2 = :account_slug, $' = remaining path (/test/private)
-      if request.path_info =~ %r{\A(/api/v\d+/accounts)/(#{AccountSlug::PATTERN})} && !$2.in?(RESERVED_SLUGS)
+      # Match standard API path patterns, e.g.: /api/v1/accounts/:account_slug/xxx -> /api/v1/xxx
+      # $1 = api prefix (/api/v1), $2 = :account_slug, $' = remaining path (/test/private)
+      if request.path_info =~ %r{\A(/api/v\d+)/accounts/(#{AccountSlug::PATTERN})} && !$2.in?(RESERVED_SLUGS)
         env["typo.account_slug"] = AccountSlug.decode($2)
         request.path_info = "#{$1}#{$'}"
       # Skip further slug extraction for other API paths (e.g., /api/v1/completions) to prevent treating path segments as account slugs

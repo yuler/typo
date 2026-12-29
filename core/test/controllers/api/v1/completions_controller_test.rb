@@ -107,6 +107,57 @@ class Api::V1::CompletionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "success", completion.status
   end
 
+  test "create under an account-scoped path stores the completion in that account" do
+    _, token = authenticated_account_and_token
+    team = Account.create!(name: "Team", slug: "team-#{rand(1000..9999)}")
+    user = Identity.find_by_permissable_access_token(token, method: "POST").users.create!(account: team, role: :owner, name: "Test User")
+
+    post "/api/v1/accounts/#{team.slug}/completions", params: { text: "team text" }, headers: bearer_headers(token), as: :json
+    assert_response :success
+
+    completion = Completion.last
+    assert_equal team, completion.account
+    assert_equal user, completion.user
+  end
+
+  test "create under an account-scoped path rejects non-members" do
+    _, token = authenticated_account_and_token
+    other = Account.create!(name: "Other", slug: "other-#{rand(1000..9999)}")
+
+    assert_no_difference "Completion.count" do
+      post "/api/v1/accounts/#{other.slug}/completions", params: { text: "intruder" }, headers: bearer_headers(token), as: :json
+    end
+    assert_response :forbidden
+  end
+
+  test "create under an account-scoped path rejects inactive members" do
+    account, token = authenticated_account_and_token
+    account.users.first.update!(active: false)
+
+    assert_no_difference "Completion.count" do
+      post "/api/v1/accounts/#{account.slug}/completions", params: { text: "inactive" }, headers: bearer_headers(token), as: :json
+    end
+    assert_response :forbidden
+  end
+
+  test "create under an account-scoped path returns 404 for unknown accounts" do
+    _, token = authenticated_account_and_token
+
+    assert_no_difference "Completion.count" do
+      post "/api/v1/accounts/no-such-account/completions", params: { text: "lost" }, headers: bearer_headers(token), as: :json
+    end
+    assert_response :not_found
+  end
+
+  test "create under an account-scoped path requires authentication" do
+    account, _ = authenticated_account_and_token
+
+    assert_no_difference "Completion.count" do
+      post "/api/v1/accounts/#{account.slug}/completions", params: { text: "anonymous" }, as: :json
+    end
+    assert_response :unauthorized
+  end
+
   test "index unauthenticated should return unauthorized" do
     get api_v1_completions_url, as: :json
     assert_response :unauthorized

@@ -1,6 +1,8 @@
 module Authentication::ViaMagicLink
   extend ActiveSupport::Concern
 
+  include Authentication::PendingAuthentication
+
   included do
     after_action :ensure_development_magic_link_not_leaked
   end
@@ -28,30 +30,5 @@ module Authentication::ViaMagicLink
         flash[:magic_link_code] = magic_link.code
         response.set_header("X-Magic-Link-Code", magic_link.code)
       end
-    end
-
-    def set_pending_authentication_token(magic_link)
-      cookies[:pending_authentication_token] = {
-        value: pending_authentication_token_verifier.generate(magic_link.identity.email, expires_at: magic_link.expires_at),
-        httponly: true,
-        same_site: :lax,
-        expires: magic_link.expires_at
-      }
-    end
-
-    def email_pending_authentication
-      pending_authentication_token_verifier.verified(pending_authentication_token)
-    end
-
-    def pending_authentication_token_verifier
-      Rails.application.message_verifier(:pending_authentication)
-    end
-
-    def pending_authentication_token
-      cookies[:pending_authentication_token]
-    end
-
-    def clear_pending_authentication_token
-      cookies.delete(:pending_authentication_token)
     end
 end
