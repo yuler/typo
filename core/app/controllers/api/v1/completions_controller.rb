@@ -2,6 +2,7 @@ class Api::V1::CompletionsController < Api::V1::BaseController
   allow_unauthenticated_access only: :create
   skip_account_scope only: :create
 
+  before_action :require_scoped_account, only: :create, if: -> { request.env["typo.account_slug"].present? }
   before_action :validate_params!, only: :create
   before_action :check_rate_limit, only: :create
 
@@ -51,6 +52,16 @@ class Api::V1::CompletionsController < Api::V1::BaseController
   end
 
   private
+    # `create` stays open on /api/v1/completions, but an account-scoped path
+    # (/api/v1/accounts/:slug/completions) needs an active member of that account.
+    def require_scoped_account
+      authenticate_by_bearer_token || authenticate_by_query_token || json_request_unauthorized
+      return if performed?
+
+      require_account
+      ensure_can_access_account unless performed?
+    end
+
     def validate_params!
       @ai_completion = Ai::Completion.new(text: params[:text], prompt: params[:prompt])
       if @ai_completion.invalid?

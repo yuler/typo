@@ -20,7 +20,10 @@ run = [
 
 [tasks.dev]
 description = "Run core (Rails) and the website (Vite, proxies /api to core) together"
-depends = [ "core:dev", "website:dev" ]
+depends = [
+  "core:dev",
+  "website:dev"
+]
 
 # Core (Rails API)
 [tasks."core:dev"]

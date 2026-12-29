@@ -31,4 +31,12 @@ export default antfu({
     'react-refresh/only-export-components': 'off',
     'react/no-array-index-key': 'off',
   },
+},
+// The account app co-locates React Router loaders/actions and hooks with components,
+// and the generated shadcn/ui components export their cva variants alongside them.
+{
+  files: ['website/src/app/**/*.tsx', 'website/src/components/ui/**/*.tsx'],
+  rules: {
+    'react-refresh/only-export-components': 'off',
+  },
 })
