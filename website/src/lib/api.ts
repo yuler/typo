@@ -59,7 +59,7 @@ export interface AdminStats {
   personal_accounts: { name: string, slug: string, total_completions: number, today_completions: number, cost_cny: number }[]
 }
 
-export type DeviceAuthorizationStatus = 'pending' | 'approved' | 'denied' | 'expired'
+export type DeviceAuthorizationStatus = 'pending' | 'approved' | 'consumed' | 'denied' | 'expired'
 
 export interface DeviceAuthorization {
   user_code: string

@@ -72,6 +72,8 @@ export function DevicePage() {
   if (authorization && authorization.status !== 'pending') {
     const message = {
       approved: t('device.approved'),
+      // The device already exchanged the approved code for a token.
+      consumed: t('device.approved'),
       denied: t('device.denied'),
       expired: t('device.expired'),
     }[authorization.status]
