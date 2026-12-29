@@ -36,13 +36,13 @@ Run the image locally with `mise run website:docker` (http://localhost:8080).
 
 ## GitHub secrets
 
-| Secret                            | Used by                          | Notes                                    |
-| --------------------------------- | -------------------------------- | ---------------------------------------- |
-| `DOKPLOY_URL`                     | deploy-core, deploy-website      | Existing.                                |
-| `DOKPLOY_API_KEY`                 | deploy-core, deploy-website      | Existing.                                |
-| `DOKPLOY_CORE_WEB_APPLICATION_ID` | deploy-core                      | Existing.                                |
-| `DOKPLOY_CORE_JOB_APPLICATION_ID` | deploy-core                      | Existing.                                |
-| `DOKPLOY_WEBSITE_APPLICATION_ID`  | deploy-website                   | New: ID of the Dokploy `website` app.    |
+| Secret                            | Used by                     | Notes                                 |
+| --------------------------------- | --------------------------- | ------------------------------------- |
+| `DOKPLOY_URL`                     | deploy-core, deploy-website | Existing.                             |
+| `DOKPLOY_API_KEY`                 | deploy-core, deploy-website | Existing.                             |
+| `DOKPLOY_CORE_WEB_APPLICATION_ID` | deploy-core                 | Existing.                             |
+| `DOKPLOY_CORE_JOB_APPLICATION_ID` | deploy-core                 | Existing.                             |
+| `DOKPLOY_WEBSITE_APPLICATION_ID`  | deploy-website              | New: ID of the Dokploy `website` app. |
 
 The `WWW_SERVER_*` secrets (old rsync deploy) are no longer used; delete them after the cutover.
 
