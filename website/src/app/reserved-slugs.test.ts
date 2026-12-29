@@ -1,9 +1,9 @@
 // Website top-level paths share the URL space with account slugs (`/:slug`), so each one
 // must be reserved in core (or be too short to ever be a slug).
 
+import { describe, expect, it } from 'bun:test'
 import fs from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'bun:test'
 import { MARKETING_LOCALE_PREFIXES, MARKETING_SECTIONS } from '@/lib/marketing-routes'
 import { APP_PATHS } from './paths'
 
