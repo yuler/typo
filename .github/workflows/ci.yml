@@ -80,7 +80,7 @@ jobs:
           echo "macos=$(has_match '^(macos/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "ios=$(has_match '^(ios/|scripts/resolve-version\.sh$|\.github/workflows/(ci|testflight)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "tauri=$(has_match '^(desktop/tauri/|packages/(languages|ui)/|scripts/resolve-version\.sh$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "website=$(has_match '^(website/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-website)\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "website=$(has_match '^(website/|core/config/initializers/account_slug\.rb$|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-website)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
 
   core-scan:
@@ -311,6 +311,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Typecheck
         run: bun --filter @typo/website typecheck
+      - name: Test
+        run: bun --filter @typo/website test
       - name: Build
         run: bun --filter @typo/website build
 

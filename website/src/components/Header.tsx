@@ -87,6 +87,13 @@ export function Header({ locale }: { locale: Locale }) {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Plain <a>: /login is served by the account app (app.html), not the marketing router. */}
+            <a
+              href="/login"
+              className="hidden rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 sm:inline-flex dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+            >
+              {tr('header.nav.sign_in')}
+            </a>
             <LanguageDropdown items={languageItems} ariaLabel={tr('header.switcher_aria')} />
             <ThemeToggle />
             <button
@@ -141,6 +148,12 @@ export function Header({ locale }: { locale: Locale }) {
             >
               <span>{tr('header.nav.github')}</span>
               <span aria-hidden="true" className="text-xs opacity-70">↗</span>
+            </a>
+            <a
+              href="/login"
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 sm:hidden dark:text-zinc-300 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+            >
+              {tr('header.nav.sign_in')}
             </a>
           </div>
         </nav>

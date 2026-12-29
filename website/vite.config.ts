@@ -11,6 +11,7 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 import { defineConfig } from 'vite'
+import { isMarketingPath } from './src/lib/marketing-routes'
 import { isPlainTextScriptPath } from './src/lib/plain-text-scripts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -54,6 +55,28 @@ function resolvePublicScript(urlPath: string): string | null {
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
     return null
   return filePath
+}
+
+/**
+ * Mimic the production fallback in dev and preview: marketing routes and files are
+ * served as usual, every other path renders the account app (`app.html`).
+ */
+function accountAppFallback(): Plugin {
+  function attach(server: ViteDevServer | PreviewServer) {
+    server.middlewares.use((req, _res, next) => {
+      const [pathname = '/', search = ''] = (req.url || '/').split(/\?(.*)/s)
+      const isFile = /\.[^/]+$/.test(pathname) || /^\/(?:@|api\/|src\/|node_modules\/)/.test(pathname)
+      if ((req.method === 'GET' || req.method === 'HEAD') && !isFile && !isMarketingPath(pathname))
+        req.url = `/app.html${search ? `?${search}` : ''}`
+      next()
+    })
+  }
+
+  return {
+    name: 'account-app-fallback',
+    configureServer: attach,
+    configurePreviewServer: attach,
+  }
 }
 
 /** Serve public shell scripts as text/plain so browsers render them instead of downloading. */
@@ -102,10 +125,29 @@ export default defineConfig({
     react(),
     tailwindcss(),
     publicScriptsPlainText(),
+    accountAppFallback(),
   ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
+    },
+  },
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
+  preview: {
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        app: path.resolve(__dirname, 'app.html'),
+      },
     },
   },
   define: {

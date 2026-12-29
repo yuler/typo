@@ -32,6 +32,34 @@ export function getLocale(currentLocale?: string): Locale {
   return localeMap[currentLocale || ''] || defaultLocale
 }
 
+/** localStorage key for the language the user picked (marketing switcher or account app). */
+export const LOCALE_STORAGE_KEY = 'locale'
+
+export function saveLocalePreference(locale: string) {
+  try {
+    localStorage.setItem(LOCALE_STORAGE_KEY, getLocale(locale))
+  }
+  catch {}
+}
+
+/** Account app locale (no URL prefix): saved preference -> browser language -> en. */
+export function detectLocale(): Locale {
+  try {
+    const stored = localStorage.getItem(LOCALE_STORAGE_KEY)
+    if (stored && localeMap[stored])
+      return localeMap[stored]
+  }
+  catch {}
+
+  const languages = typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language]
+  for (const language of languages) {
+    const base = language?.toLowerCase().split('-')[0]
+    if (base && localeMap[base])
+      return localeMap[base]
+  }
+  return defaultLocale
+}
+
 export function $t(currentLocale?: string) {
   return createGenericTranslator<WebMessageKey>(getLocale(currentLocale), mergedMessages as Record<Locale, Record<WebMessageKey, string>>)
 }
