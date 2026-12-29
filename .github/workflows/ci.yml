@@ -50,6 +50,7 @@ jobs:
       cli: ${{ steps.filter.outputs.cli }}
       linux: ${{ steps.filter.outputs.linux }}
       macos: ${{ steps.filter.outputs.macos }}
+      ios: ${{ steps.filter.outputs.ios }}
       tauri: ${{ steps.filter.outputs.tauri }}
       website: ${{ steps.filter.outputs.website }}
       packages: ${{ steps.filter.outputs.packages }}
@@ -77,6 +78,7 @@ jobs:
           echo "cli=$(has_match '^(cli/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "linux=$(has_match '^(linux/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "macos=$(has_match '^(macos/|scripts/resolve-version\.sh$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "ios=$(has_match '^(ios/|scripts/resolve-version\.sh$|\.github/workflows/(ci|testflight)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "tauri=$(has_match '^(desktop/tauri/|packages/(languages|ui)/|scripts/resolve-version\.sh$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "website=$(has_match '^(website/|packages/|scripts/resolve-version\.sh$|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/(ci|deploy-website)\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "packages=$(has_match '^(packages/|bun\.lock$|bunfig\.toml$|package\.json$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
@@ -212,6 +214,48 @@ jobs:
           -scheme Typo
           -configuration Debug
           -derivedDataPath macos/build
+          -skipPackagePluginValidation
+          -skipMacroValidation
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+  ios:
+    name: ios (SwiftUI + WidgetKit)
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","typo"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if xcodegen --version >/dev/null 2>&1; then
+            echo "Using preinstalled xcodegen: $(command -v xcodegen)"
+            exit 0
+          fi
+          XCODEGEN_VERSION="2.48.0"
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/xcodegen/$XCODEGEN_VERSION"
+          if [[ ! -x "$CACHE_DIR/xcodegen/bin/xcodegen" ]]; then
+            mkdir -p "$CACHE_DIR"
+            curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+            unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$CACHE_DIR"
+          fi
+          echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: TypoCore tests
+        run: swift test --package-path ios/TypoCore
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build app (Simulator)
+        run: >
+          xcodebuild
+          -project ios/Typo.xcodeproj
+          -scheme Typo
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath ios/build
           -skipPackagePluginValidation
           -skipMacroValidation
           CODE_SIGNING_ALLOWED=NO
