@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
-import { useAppShell } from './AppShell'
 import { useT } from '../i18n'
+import { useAppShell } from './AppShell'
 
 export function PageHeader({
   title,
