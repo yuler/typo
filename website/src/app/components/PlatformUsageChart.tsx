@@ -147,65 +147,71 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
 
       <div className="rounded-xl border bg-card p-4">
         <div className="mb-3 flex min-h-6 flex-wrap items-center justify-end text-xs text-muted-foreground">
-          {hovered ? (
-            <span className="inline-flex flex-wrap items-center gap-2 rounded-md bg-muted/70 px-2.5 py-1 text-foreground">
-              <span className="font-medium">{hovered.date}</span>
-              <span>{t('admin.chart_completions', { count: formatNumber(hovered.completions) })}</span>
-              <span>
-                {t('admin.token_breakdown', {
-                  input: formatNumber(hovered.input_tokens),
-                  output: formatNumber(hovered.output_tokens),
-                  cached: formatNumber(hovered.cached_tokens),
-                })}
-              </span>
-              <span className="font-medium text-primary">{formatCny(hovered.cost_cny)}</span>
-            </span>
-          ) : totalCompletions > 0 ? (
-            <span>{t('admin.chart_hover_hint')}</span>
-          ) : (
-            <span>{t('admin.chart_empty')}</span>
-          )}
+          {hovered
+            ? (
+                <span className="inline-flex flex-wrap items-center gap-2 rounded-md bg-muted/70 px-2.5 py-1 text-foreground">
+                  <span className="font-medium">{hovered.date}</span>
+                  <span>{t('admin.chart_completions', { count: formatNumber(hovered.completions) })}</span>
+                  <span>
+                    {t('admin.token_breakdown', {
+                      input: formatNumber(hovered.input_tokens),
+                      output: formatNumber(hovered.output_tokens),
+                      cached: formatNumber(hovered.cached_tokens),
+                    })}
+                  </span>
+                  <span className="font-medium text-primary">{formatCny(hovered.cost_cny)}</span>
+                </span>
+              )
+            : totalCompletions > 0
+              ? (
+                  <span>{t('admin.chart_hover_hint')}</span>
+                )
+              : (
+                  <span>{t('admin.chart_empty')}</span>
+                )}
         </div>
 
-        {buckets.length > 0 ? (
-          <div className="flex h-32 items-end gap-1 pt-2">
-            {buckets.map((bucket, idx) => {
-              const val = metricValue(bucket, metric)
-              const heightPct = val > 0 && maxVal > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 2
-              const isHovered = hoveredDate === bucket.date
-              const showTick = idx === 0 || idx === buckets.length - 1 || idx % showLabelEvery === 0
+        {buckets.length > 0
+          ? (
+              <div className="flex h-32 items-end gap-1 pt-2">
+                {buckets.map((bucket, idx) => {
+                  const val = metricValue(bucket, metric)
+                  const heightPct = val > 0 && maxVal > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 2
+                  const isHovered = hoveredDate === bucket.date
+                  const showTick = idx === 0 || idx === buckets.length - 1 || idx % showLabelEvery === 0
 
-              return (
-                <div
-                  key={bucket.date}
-                  className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
-                  onMouseEnter={() => setHoveredDate(bucket.date)}
-                  onMouseLeave={() => setHoveredDate(null)}
-                >
-                  <div className="flex h-24 w-full items-end justify-center px-0.5">
+                  return (
                     <div
-                      className={`w-full max-w-7 rounded-t transition-colors ${
-                        val === 0
-                          ? 'bg-muted/70'
-                          : isHovered
-                            ? 'bg-primary'
-                            : 'bg-primary/70 group-hover:bg-primary'
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </div>
-                  <span className="mt-1.5 h-4 truncate text-[10px] text-muted-foreground">
-                    {showTick ? bucket.date.slice(5) : ''}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <div className="flex h-32 items-center justify-center text-xs text-muted-foreground">
-            {t('admin.chart_empty')}
-          </div>
-        )}
+                      key={bucket.date}
+                      className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+                      onMouseEnter={() => setHoveredDate(bucket.date)}
+                      onMouseLeave={() => setHoveredDate(null)}
+                    >
+                      <div className="flex h-24 w-full items-end justify-center px-0.5">
+                        <div
+                          className={`w-full max-w-7 rounded-t transition-colors ${
+                            val === 0
+                              ? 'bg-muted/70'
+                              : isHovered
+                                ? 'bg-primary'
+                                : 'bg-primary/70 group-hover:bg-primary'
+                          }`}
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      </div>
+                      <span className="mt-1.5 h-4 truncate text-[10px] text-muted-foreground">
+                        {showTick ? bucket.date.slice(5) : ''}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          : (
+              <div className="flex h-32 items-center justify-center text-xs text-muted-foreground">
+                {t('admin.chart_empty')}
+              </div>
+            )}
       </div>
     </section>
   )
