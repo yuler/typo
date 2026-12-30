@@ -73,7 +73,7 @@ private slots:
         QCOMPARE(cards.index(), 1);
         QVERIFY(!cards.flipped());
         QCOMPARE(cards.masteredCount(), 5);
-        QVERIFY(called({"flashcards", "review", "f1", "master"}));
+        QVERIFY(called({"flashcard", "review", "f1", "master"}));
 
         cards.flip();
         cards.review("again");
@@ -86,7 +86,7 @@ private slots:
         QVERIFY(cards.current().isEmpty());
         QCOMPARE(cards.masteredCount(), 5);
         QCOMPARE(cards.activeCount(), 1);
-        QVERIFY(called({"flashcards", "review", "f3", "dismiss"}));
+        QVERIFY(called({"flashcard", "review", "f3", "dismiss"}));
 
         // A finished deck stays finished when the tab is shown again.
         cards.refreshIfStale();
@@ -139,7 +139,7 @@ private slots:
         QCOMPARE(cards.current().value("language").toString(), QStringLiteral("ja"));
         // Filtered decks don't shrink the language options.
         QCOMPARE(cards.languages(), QStringList({"en", "ja"}));
-        QVERIFY(called({"flashcards", "daily", "--language", "ja"}));
+        QVERIFY(called({"flashcard", "daily", "--language", "ja"}));
         cards.setLanguage(QString());
         QTRY_COMPARE(cards.total(), 3);
     }

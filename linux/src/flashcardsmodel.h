@@ -31,8 +31,8 @@ struct FlashcardDeck {
     int pendingCount = 0;
 };
 
-// Today's review deck from `typo flashcards daily`, shown one card at a time.
-// Each decision goes through `typo flashcards review <id> <decision>`.
+// Today's review deck from `typo flashcard daily`, shown one card at a time.
+// Each decision goes through `typo flashcard review <id> <decision>`.
 class FlashcardsModel : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool loaded READ loaded NOTIFY stateChanged)

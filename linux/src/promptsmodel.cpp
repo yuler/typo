@@ -124,7 +124,7 @@ void PromptsModel::run(const QStringList &args, std::function<void()> onSuccess)
 
 void PromptsModel::save(const QString &target, const QString &key, const QString &aliases,
                         const QString &value) {
-    QStringList args{QStringLiteral("prompts")};
+    QStringList args{QStringLiteral("prompt")};
     const QStringList aliasList = parseAliases(aliases);
     if (target.isEmpty()) {
         args << QStringLiteral("add") << QStringLiteral("--key") << key.trimmed()
@@ -147,12 +147,12 @@ void PromptsModel::save(const QString &target, const QString &key, const QString
 }
 
 void PromptsModel::remove(const QString &target) {
-    run({QStringLiteral("prompts"), QStringLiteral("delete"), target},
+    run({QStringLiteral("prompt"), QStringLiteral("delete"), target},
         [this, target]() { emit removed(target); });
 }
 
 void PromptsModel::saveDefault(const QString &value) {
-    run({QStringLiteral("prompts"), QStringLiteral("default"), value},
+    run({QStringLiteral("prompt"), QStringLiteral("default"), value},
         [this]() { emit saved(QString()); });
 }
 
@@ -162,9 +162,9 @@ QString PromptsModel::cliPreview(const QString &target, const QString &key, cons
     if (shown.size() > 60)
         shown = shown.left(57) + QStringLiteral("…");
     if (isDefault)
-        return QStringLiteral("$ typo prompts default %1").arg(shellQuote(shown));
+        return QStringLiteral("$ typo prompt default %1").arg(shellQuote(shown));
 
-    QStringList parts{QStringLiteral("$ typo prompts")};
+    QStringList parts{QStringLiteral("$ typo prompt")};
     if (target.isEmpty())
         parts << QStringLiteral("add --key") << shellQuote(key.trimmed().isEmpty() ? QStringLiteral("/key") : key.trimmed());
     else {

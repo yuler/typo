@@ -39,7 +39,7 @@ struct FlashcardTests {
     let engine = CliEngine(runner: runner, executableURL: URL(fileURLWithPath: "/usr/bin/true"))
     let card = try await engine.flashcardsReview(id: "0195", decision: .master)
     #expect(card.isMastered)
-    #expect(runner.runArguments == [["flashcards", "review", "0195", "master", "--json"]])
+    #expect(runner.runArguments == [["flashcard", "review", "0195", "master", "--json"]])
   }
 
   @Test func dailyPassesLanguageFilter() async throws {
@@ -49,6 +49,6 @@ struct FlashcardTests {
     let engine = CliEngine(runner: runner, executableURL: URL(fileURLWithPath: "/usr/bin/true"))
     let deck = try await engine.flashcardsDaily(language: "ja")
     #expect(deck.meta.pendingCompletionsCount == 2)
-    #expect(runner.runArguments == [["flashcards", "daily", "--language", "ja", "--json"]])
+    #expect(runner.runArguments == [["flashcard", "daily", "--language", "ja", "--json"]])
   }
 }

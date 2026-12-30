@@ -66,7 +66,7 @@ Debug builds are ad-hoc signed. Grant Accessibility to both **Typo** (overlay an
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Access token, prompts, settings                                               | CLI: `~/.config/typo/` (`auth.json`, `settings.json`)                                                         |
 | History                                                                       | Typo Cloud via `typo history` (signed in)                                                                     |
-| Flashcards                                                                    | Typo Cloud via `typo flashcards` (signed in)                                                                  |
+| Flashcards                                                                    | Typo Cloud via `typo flashcard` (signed in)                                                                   |
 | GUI-only prefs (indicator, launch at login, skipped sign-in, custom CLI path) | `UserDefaults` (`cc.yuler.typo.macos`; Typo Dev: `cc.yuler.typo.macos.dev`)                                   |
 | Notch preview (hidden; non-notched displays only)                             | `defaults write cc.yuler.typo.macos forceNotchPreview -bool true`, or Option-click **Indicator:** in Settings |
 | Logs                                                                          | `~/Library/Logs/Typo/typo.log` (Typo Dev: `~/Library/Logs/Typo-dev/typo.log`)                                 |

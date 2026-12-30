@@ -96,7 +96,7 @@ private slots:
     void jsonArrayData() {
         FakeCli fake;
         CliRunner cli;
-        const CliResult r = runSync(cli, {QStringLiteral("prompts"), QStringLiteral("list")});
+        const CliResult r = runSync(cli, {QStringLiteral("prompt"), QStringLiteral("list")});
         QVERIFY(r.ok);
         QCOMPARE(r.data.toArray().size(), 2);
     }
@@ -267,7 +267,7 @@ private slots:
         prompts.save(QString(), QStringLiteral("new"), QStringLiteral("/n, nn"), QStringLiteral("Do it"));
         QVERIFY(saved.wait());
         QCOMPARE(saved.first().first().toString(), QStringLiteral("/new"));
-        QVERIFY(fake.called({"prompts", "add", "--key", "new", "--value", "Do it", "--alias", "/n", "--alias", "nn"}));
+        QVERIFY(fake.called({"prompt", "add", "--key", "new", "--value", "Do it", "--alias", "/n", "--alias", "nn"}));
     }
 
     void updateCanClearAliases() {
@@ -278,7 +278,7 @@ private slots:
         QSignalSpy saved(&prompts, &PromptsModel::saved);
         prompts.save(QStringLiteral("/fix"), QStringLiteral("/fix"), QString(), QStringLiteral("Fix it"));
         QVERIFY(saved.wait());
-        QVERIFY(fake.called({"prompts", "update", "/fix", "--key", "/fix", "--value", "Fix it", "--alias", ""}));
+        QVERIFY(fake.called({"prompt", "update", "/fix", "--key", "/fix", "--value", "Fix it", "--alias", ""}));
     }
 
     void deleteAndDefault() {
@@ -292,8 +292,8 @@ private slots:
         QSignalSpy saved(&prompts, &PromptsModel::saved);
         prompts.saveDefault(QStringLiteral("Be nice"));
         QVERIFY(saved.wait());
-        QVERIFY(fake.called({"prompts", "delete", "/short"}));
-        QVERIFY(fake.called({"prompts", "default", "Be nice"}));
+        QVERIFY(fake.called({"prompt", "delete", "/short"}));
+        QVERIFY(fake.called({"prompt", "default", "Be nice"}));
     }
 
     void cliPreview() {
@@ -301,13 +301,13 @@ private slots:
         SettingsModel settings(&cli);
         PromptsModel prompts(&cli, &settings);
         QCOMPARE(prompts.cliPreview("/t", "/t", "", "Translate to English", false),
-                 QStringLiteral("$ typo prompts update /t --value 'Translate to English'"));
+                 QStringLiteral("$ typo prompt update /t --value 'Translate to English'"));
         QCOMPARE(prompts.cliPreview("/t", "/tr", "a, b", "x", false),
-                 QStringLiteral("$ typo prompts update /t --key /tr --alias a --alias b --value x"));
+                 QStringLiteral("$ typo prompt update /t --key /tr --alias a --alias b --value x"));
         QCOMPARE(prompts.cliPreview("", "", "", "Don't", false),
-                 QStringLiteral("$ typo prompts add --key /key --value 'Don'\\''t'"));
+                 QStringLiteral("$ typo prompt add --key /key --value 'Don'\\''t'"));
         QCOMPARE(prompts.cliPreview("", "", "", "Be brief", true),
-                 QStringLiteral("$ typo prompts default 'Be brief'"));
+                 QStringLiteral("$ typo prompt default 'Be brief'"));
     }
 
     void parsesAliases() {

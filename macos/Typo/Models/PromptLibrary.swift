@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import TypoKit
 
-/// Default and slash prompts via `typo config` / `typo prompts`.
+/// Default and slash prompts via `typo config` / `typo prompt`.
 @MainActor
 @Observable
 final class PromptLibrary {

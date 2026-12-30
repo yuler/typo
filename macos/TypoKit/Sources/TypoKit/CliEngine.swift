@@ -218,7 +218,7 @@ public final class CliEngine: @unchecked Sendable {
   }
 
   public func promptsAdd(key: String, value: String, aliases: [String]) async throws {
-    var args = ["prompts", "add", "--key", key, "--value", value]
+    var args = ["prompt", "add", "--key", key, "--value", value]
     for alias in aliases {
       args.append(contentsOf: ["--alias", alias])
     }
@@ -226,7 +226,7 @@ public final class CliEngine: @unchecked Sendable {
   }
 
   public func promptsUpdate(target: String, key: String?, value: String?, aliases: [String]?) async throws {
-    var args = ["prompts", "update", target]
+    var args = ["prompt", "update", target]
     if let key { args.append(contentsOf: ["--key", key]) }
     if let value { args.append(contentsOf: ["--value", value]) }
     if let aliases {
@@ -243,19 +243,19 @@ public final class CliEngine: @unchecked Sendable {
   }
 
   public func promptsDelete(target: String) async throws {
-    _ = try await runRaw(["prompts", "delete", target])
+    _ = try await runRaw(["prompt", "delete", target])
   }
 
   public func promptsSync() async throws {
-    _ = try await runRaw(["prompts", "sync"])
+    _ = try await runRaw(["prompt", "sync"])
   }
 
   public func promptsDefault(_ value: String?) async throws {
     if let value {
-      _ = try await runRaw(["prompts", "default", value])
+      _ = try await runRaw(["prompt", "default", value])
     }
     else {
-      _ = try await runRaw(["prompts", "default"])
+      _ = try await runRaw(["prompt", "default"])
     }
   }
 
@@ -268,7 +268,7 @@ public final class CliEngine: @unchecked Sendable {
   }
 
   public func flashcardsDaily(language: String? = nil, limit: Int? = nil) async throws -> FlashcardDeck {
-    var args = ["flashcards", "daily"]
+    var args = ["flashcard", "daily"]
     if let language, !language.isEmpty {
       args.append(contentsOf: ["--language", language])
     }
@@ -279,7 +279,7 @@ public final class CliEngine: @unchecked Sendable {
   }
 
   public func flashcardsReview(id: String, decision: FlashcardDecision) async throws -> Flashcard {
-    try await run(["flashcards", "review", id, decision.rawValue], as: Flashcard.self)
+    try await run(["flashcard", "review", id, decision.rawValue], as: Flashcard.self)
   }
 
   public func updateCheck(from: String? = nil, to: String? = nil) async throws -> UpdateCheckResult {

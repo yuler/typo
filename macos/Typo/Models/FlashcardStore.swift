@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import TypoKit
 
-/// Today's review deck via `typo flashcards daily`, reviewed one card at a time. Empty when signed out.
+/// Today's review deck via `typo flashcard daily`, reviewed one card at a time. Empty when signed out.
 @MainActor
 @Observable
 final class FlashcardStore {
