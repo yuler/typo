@@ -5,8 +5,8 @@ import { formatCny, formatNumber } from '../format'
 import { useT } from '../i18n'
 import { withAuth } from '../loaders'
 
-/** Mission Control Jobs stays on core (HTTP Basic auth), not behind the website. */
-const JOBS_URL = `${import.meta.env.VITE_CORE_URL || (import.meta.env.DEV ? 'http://localhost:3000' : 'https://app.typo.yuler.cc')}/admin/jobs`
+/** Mission Control Jobs is served by core (HTTP Basic auth) and proxied at /admin/jobs. */
+const JOBS_URL = '/admin/jobs'
 
 /** Staff only: core answers 403 for everyone else, which renders the not-found page. */
 export function adminLoader({ request }: { request: Request }) {

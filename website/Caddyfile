@@ -1,6 +1,6 @@
 # Serves the built website (`dist/`, copied to /srv) on :80. Traefik (Dokploy) terminates TLS.
 #
-# /api/* is NOT handled here: Traefik routes `Host(typo.yuler.cc) && PathPrefix(/api)` to core
+# /api/* and /admin/jobs* are NOT handled here: Traefik routes them on `typo.yuler.cc` to core
 # with a higher priority, so those requests never reach this container. See DEPLOYMENT.md.
 
 {
