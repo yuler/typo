@@ -64,4 +64,4 @@ The website (`website/`) is same-origin with core in production: Traefik routes 
 | GET    | `/api/v1/device/authorization/:user_code` | Cookie or bearer                 | Look up a code: `{user_code, status, expires_at}` (`status` may be `expired`)                                        |
 | PATCH  | `/api/v1/device/authorization/:user_code` | Cookie or bearer                 | `{decision: "approve" \| "deny"}`; `422` unless pending                                                              |
 | GET    | `/api/v1/accounts/:slug/stats`            | Cookie or bearer, member         | Dashboard stats for the account (any endpoint works under `/accounts/:slug/`)                                        |
-| GET    | `/api/v1/admin/stats`                     | Cookie or bearer, staff          | Platform usage, providers, personal accounts. `403` for non-staff                                                    |
+| GET    | `/api/v1/admin/stats`                     | Cookie or bearer, staff          | Platform usage, daily platform usage, personal accounts. `403` for non-staff                                         |

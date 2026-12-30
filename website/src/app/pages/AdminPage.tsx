@@ -1,5 +1,6 @@
 import type { AdminStats } from '@/lib/api'
 import { useLoaderData } from 'react-router'
+import { PlatformUsageChart } from '../components/PlatformUsageChart'
 import { StatCard } from '../components/SessionList'
 import { formatCny, formatNumber } from '../format'
 import { useT } from '../i18n'
@@ -43,7 +44,7 @@ export function AdminPage() {
         <StatCard
           label={t('admin.platform_ai_cost')}
           value={formatCny(stats.platform.cost_cny)}
-          hint={`${t('admin.today_cost', { amount: formatCny(stats.platform_today.cost_cny) })} · ${t('admin.byok_estimated_cost', { amount: formatCny(stats.byok.cost_cny) })}`}
+          hint={t('admin.today_cost', { amount: formatCny(stats.platform_today.cost_cny) })}
         />
         <StatCard
           label={t('admin.platform_tokens')}
@@ -56,26 +57,7 @@ export function AdminPage() {
         />
       </div>
 
-      <section className="mt-8">
-        <h2 className="mb-4 text-xl font-bold tracking-tight">{t('admin.providers')}</h2>
-        <div className="overflow-x-auto rounded-xl border">
-          <TableHead columns={[t('admin.provider'), t('admin.total'), t('admin.today'), t('admin.tokens'), t('admin.cost_cny')]} />
-          {stats.providers.map(provider => (
-            <div key={provider.name} className="grid grid-cols-5 items-center gap-4 border-t p-4">
-              <div className="flex items-center gap-2 font-medium">
-                <span>{provider.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {provider.platform ? t('admin.provider_type_platform') : t('admin.provider_type_byok')}
-                </span>
-              </div>
-              <div className="text-right">{formatNumber(provider.total_completions)}</div>
-              <div className="text-right">{formatNumber(provider.today_completions)}</div>
-              <div className="text-right">{formatNumber(provider.total_tokens)}</div>
-              <div className="text-right">{formatCny(provider.cost_cny)}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <PlatformUsageChart daily={stats.platform_daily} />
 
       <section className="mt-8">
         <h2 className="mb-4 text-xl font-bold tracking-tight">{t('admin.personal_accounts')}</h2>
