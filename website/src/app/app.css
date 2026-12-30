@@ -1,10 +1,13 @@
-/* Account app styles: marketing base + shadcn/ui theme tokens (zinc, per DESIGN.md). */
+/* Account app styles: marketing base + zinc monochrome console tokens (per DESIGN.md & Airways). */
 @import '../index.css';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
 @theme inline {
   --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -20,6 +23,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -31,43 +35,51 @@
 
 :root {
   --radius: 0.5rem;
-  --background: #fafafa;
-  --foreground: #18181b;
+  --background: #ffffff;
+  --panel: #fafafa;
+  --subtle: #f4f4f5;
+  --hover: #ececef;
+  --foreground: #09090b;
   --card: #ffffff;
-  --card-foreground: #18181b;
+  --card-foreground: #09090b;
   --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
+  --popover-foreground: #09090b;
+  --primary: #09090b;
+  --primary-foreground: #ffffff;
   --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
+  --secondary-foreground: #09090b;
   --muted: #f4f4f5;
   --muted-foreground: #71717a;
   --accent: #f4f4f5;
-  --accent-foreground: #18181b;
+  --accent-foreground: #09090b;
   --destructive: #ef4444;
   --border: #e4e4e7;
+  --border-strong: #d4d4d8;
   --input: #e4e4e7;
   --ring: #a1a1aa;
 }
 
 .dark {
   --background: #09090b;
+  --panel: #111113;
+  --subtle: #18181b;
+  --hover: #1f1f23;
   --foreground: #fafafa;
-  --card: #18181b;
+  --card: #111113;
   --card-foreground: #fafafa;
-  --popover: #18181b;
+  --popover: #111113;
   --popover-foreground: #fafafa;
   --primary: #fafafa;
-  --primary-foreground: #18181b;
-  --secondary: #27272a;
+  --primary-foreground: #09090b;
+  --secondary: #18181b;
   --secondary-foreground: #fafafa;
-  --muted: #27272a;
+  --muted: #18181b;
   --muted-foreground: #a1a1aa;
-  --accent: #27272a;
+  --accent: #1f1f23;
   --accent-foreground: #fafafa;
   --destructive: #f87171;
   --border: #27272a;
+  --border-strong: #3f3f46;
   --input: #27272a;
   --ring: #71717a;
 }
@@ -78,5 +90,49 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+.font-mono-tabular {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes typo-topbar-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.typo-topbar-loader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  z-index: 40;
+  pointer-events: none;
+  background: transparent;
+}
+
+.typo-topbar-loader::after {
+  content: '';
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--primary);
+  opacity: 0.75;
+  animation: typo-topbar-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typo-topbar-loader::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
   }
 }

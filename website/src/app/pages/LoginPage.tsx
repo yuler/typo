@@ -5,6 +5,7 @@ import { redirect, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, ApiError, quietApi } from '@/lib/api'
+import { writeAuthSummary } from '@/lib/auth-cache'
 import { CenteredCard, FormError } from '../components/CenteredCard'
 import { useT } from '../i18n'
 import { afterSignInPath, safeReturnTo } from '../paths'
@@ -14,6 +15,7 @@ export async function loginLoader({ request }: { request: Request }) {
   const returnTo = safeReturnTo(new URL(request.url).searchParams.get('return_to'))
   try {
     const identity = await quietApi.identity()
+    writeAuthSummary(identity)
     return redirect(afterSignInPath(identity, returnTo))
   }
   catch (error) {
@@ -69,6 +71,7 @@ export function LoginPage() {
     setError(null)
     try {
       const identity = await api.verifyCode(code.trim())
+      writeAuthSummary(identity)
       navigate(afterSignInPath(identity, returnTo), { replace: true })
     }
     catch (err) {

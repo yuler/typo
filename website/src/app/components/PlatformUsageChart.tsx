@@ -221,23 +221,23 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
   ]
 
   return (
-    <section className="mt-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <section className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">{t('admin.daily_usage')}</h2>
+          <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('admin.daily_usage')}</h2>
           <p className="text-xs text-muted-foreground">{t('admin.daily_usage_subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border bg-card p-0.5">
+          <div className="inline-flex rounded-md border border-border bg-panel p-0.5">
             {metricOptions.map(opt => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setMetric(opt.value)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   metric === opt.value
-                    ? 'bg-accent text-accent-foreground'
+                    ? 'bg-background text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -246,13 +246,13 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
             ))}
           </div>
 
-          <div className="inline-flex rounded-lg border bg-card p-0.5">
+          <div className="inline-flex rounded-md border border-border bg-panel p-0.5">
             {rangeOptions.map(opt => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setRange(opt.value)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   range === opt.value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -265,11 +265,11 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card p-4">
+      <div className="overflow-hidden rounded-lg border border-border bg-panel p-4">
         <div className="mb-3 flex min-h-6 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <div>
             {granularity !== 'day' && (
-              <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                 {t(granularity === 'week' ? 'admin.chart_granularity_week' : 'admin.chart_granularity_month')}
               </span>
             )}
@@ -278,7 +278,7 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
           <div className="ml-auto">
             {hovered
               ? (
-                  <span className="inline-flex flex-wrap items-center gap-2 rounded-md bg-muted/70 px-2.5 py-1 text-foreground">
+                  <span className="font-mono-tabular inline-flex flex-wrap items-center gap-2 rounded border border-border bg-background px-2.5 py-1 text-[11px] text-foreground">
                     <span className="font-medium">{formatBucketHoverLabel(hovered, granularity)}</span>
                     <span>{t('admin.chart_completions', { count: formatNumber(hovered.completions) })}</span>
                     <span>
@@ -288,7 +288,7 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
                         cached: formatNumber(hovered.cached_tokens),
                       })}
                     </span>
-                    <span className="font-medium text-primary">{formatCny(hovered.cost_cny)}</span>
+                    <span className="font-semibold">{formatCny(hovered.cost_cny)}</span>
                   </span>
                 )
               : totalCompletions > 0
@@ -304,7 +304,7 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
         {buckets.length > 0
           ? (
               <div>
-                <div className={`flex h-24 w-full items-end pt-2 ${barGapClass}`}>
+                <div className={`flex h-28 w-full items-end pt-2 ${barGapClass}`}>
                   {buckets.map((bucket) => {
                     const val = metricValue(bucket, metric)
                     const heightPct = val > 0 && maxVal > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 2
@@ -318,9 +318,9 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
                         onMouseLeave={() => setHoveredKey(null)}
                       >
                         <div
-                          className={`w-full max-w-7 rounded-t transition-colors ${
+                          className={`w-full max-w-7 rounded-t-xs transition-colors ${
                             val === 0
-                              ? 'bg-muted/70'
+                              ? 'bg-subtle'
                               : isHovered
                                 ? 'bg-primary'
                                 : 'bg-primary/70 group-hover:bg-primary'
@@ -333,12 +333,12 @@ export function PlatformUsageChart({ daily }: { daily: PlatformDailyUsage[] }) {
                 </div>
 
                 <div
-                  className={`mt-1.5 flex items-center gap-2 text-[10px] text-muted-foreground ${
+                  className={`font-mono-tabular mt-2 flex items-center gap-2 text-[10px] text-muted-foreground ${
                     axisTicks.length === 1 ? 'justify-center' : 'justify-between'
                   }`}
                 >
                   {axisTicks.map(tick => (
-                    <span key={tick.key} className="shrink-0 whitespace-nowrap tabular-nums">
+                    <span key={tick.key} className="shrink-0 whitespace-nowrap">
                       {tick.label}
                     </span>
                   ))}

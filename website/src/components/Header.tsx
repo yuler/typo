@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { BrandLogo } from '@/components/BrandLogo'
 import { LanguageDropdown } from '@/components/LanguageDropdown'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { useMarketingAuth } from '@/lib/auth-cache'
 import { $t, getLocalizedPath, localeFlags, localeNames, locales } from '@/lib/i18n'
 import { Link } from '@/lib/router'
 import { useRouter } from '@/lib/router-context'
@@ -13,6 +14,7 @@ export function Header({ locale }: { locale: Locale }) {
   const { pathname } = useRouter()
   const tr = $t(locale)
   const [menuOpen, setMenuOpen] = useState(false)
+  const auth = useMarketingAuth()
 
   useEffect(() => {
     setMenuOpen(false)
@@ -87,13 +89,38 @@ export function Header({ locale }: { locale: Locale }) {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Plain <a>: /login is served by the account app (app.html), not the marketing router. */}
-            <a
-              href="/login"
-              className="hidden rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 sm:inline-flex dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
-            >
-              {tr('header.nav.sign_in')}
-            </a>
+            {/* Plain <a>: /login and /:slug are served by the account app (app.html), not the marketing router. */}
+            {auth
+              ? (
+                  <a
+                    href={auth.href}
+                    title={auth.name}
+                    className="hidden items-center gap-2 rounded-full border border-zinc-200 bg-white/80 py-1 pr-3 pl-1 text-sm font-medium text-zinc-900 shadow-xs transition-colors hover:border-zinc-300 hover:bg-white sm:inline-flex dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+                  >
+                    {auth.avatarUrl
+                      ? (
+                          <img
+                            src={auth.avatarUrl}
+                            alt=""
+                            className="size-6 rounded-full object-cover"
+                          />
+                        )
+                      : (
+                          <span className="flex size-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+                            {auth.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                    <span>{tr('header.nav.dashboard')}</span>
+                  </a>
+                )
+              : (
+                  <a
+                    href="/login"
+                    className="hidden rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 sm:inline-flex dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+                  >
+                    {tr('header.nav.sign_in')}
+                  </a>
+                )}
             <LanguageDropdown items={languageItems} ariaLabel={tr('header.switcher_aria')} />
             <ThemeToggle />
             <button
@@ -149,12 +176,36 @@ export function Header({ locale }: { locale: Locale }) {
               <span>{tr('header.nav.github')}</span>
               <span aria-hidden="true" className="text-xs opacity-70">↗</span>
             </a>
-            <a
-              href="/login"
-              className="rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 sm:hidden dark:text-zinc-300 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
-            >
-              {tr('header.nav.sign_in')}
-            </a>
+            {auth
+              ? (
+                  <a
+                    href={auth.href}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200/60 sm:hidden dark:text-zinc-100 dark:hover:bg-zinc-800/60"
+                  >
+                    {auth.avatarUrl
+                      ? (
+                          <img
+                            src={auth.avatarUrl}
+                            alt=""
+                            className="size-6 rounded-full object-cover"
+                          />
+                        )
+                      : (
+                          <span className="flex size-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+                            {auth.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                    <span>{tr('header.nav.dashboard')}</span>
+                  </a>
+                )
+              : (
+                  <a
+                    href="/login"
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 sm:hidden dark:text-zinc-300 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+                  >
+                    {tr('header.nav.sign_in')}
+                  </a>
+                )}
           </div>
         </nav>
       )}
