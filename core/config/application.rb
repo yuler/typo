@@ -31,10 +31,5 @@ module Typo
     # Mission Control Jobs (/admin/jobs) is the only Propshaft user in core. Scoping its
     # assets under /admin/jobs/assets avoids colliding with website's /assets/* on typo.yuler.cc.
     config.assets.prefix = "/admin/jobs/assets"
-
-    # Mission Control Jobs (/admin/jobs) uses its built-in HTTP Basic auth.
-    # Without both values it stays closed (401). Falls back to credentials `mission_control.http_basic_auth_*`.
-    config.mission_control.jobs.http_basic_auth_user = ENV["MISSION_CONTROL_USER"].presence
-    config.mission_control.jobs.http_basic_auth_password = ENV["MISSION_CONTROL_PASSWORD"].presence
   end
 end

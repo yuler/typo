@@ -19,11 +19,9 @@ The CLI keeps talking to `app.typo.yuler.cc`; nothing changes for existing insta
 
 Production env on the core apps:
 
-| Variable                   | Purpose                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `WEBSITE_URL`              | Website origin (default `https://typo.yuler.cc`): device-flow `verification_uri`, 301s of old page URLs |
-| `MISSION_CONTROL_USER`     | HTTP Basic user for Mission Control Jobs (`/admin/jobs`). Without both values it answers `401`          |
-| `MISSION_CONTROL_PASSWORD` | HTTP Basic password for Mission Control Jobs                                                            |
+| Variable      | Purpose                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `WEBSITE_URL` | Website origin (default `https://typo.yuler.cc`): device-flow `verification_uri`, 301s of old page URLs |
 
 ## website
 
@@ -65,6 +63,6 @@ The `WWW_SERVER_*` secrets (old rsync deploy) are no longer used; delete them af
    - `curl -s https://typo.yuler.cc/` → prerendered HTML; `/docs` likewise.
    - `https://typo.yuler.cc/login` → account app loads; sign in with a magic-link code.
    - `curl -si https://typo.yuler.cc/api/v1/session` → `401` JSON from core (not the Caddy `app.html`).
-   - `curl -sI https://typo.yuler.cc/admin/jobs` → `401` from core (HTTP Basic auth for Mission Control Jobs, not the Caddy `app.html`).
+   - `curl -sI https://typo.yuler.cc/admin/jobs` → `302` to `https://typo.yuler.cc/login` from core (not the Caddy `app.html`); signed-in staff open Mission Control Jobs directly.
    - `curl -fsSL https://typo.yuler.cc/install.sh | sh` still installs the CLI.
 7. After verification, decommission the ECS site: remove the OpenResty server block and web root for `typo.yuler.cc`, release the instance if nothing else runs there, and delete the `WWW_SERVER_*` GitHub secrets.

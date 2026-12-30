@@ -1,20 +1,24 @@
 require "test_helper"
 
-# Mission Control Jobs uses its built-in HTTP Basic auth (MISSION_CONTROL_USER / MISSION_CONTROL_PASSWORD;
-# test.rb sets jobs / secret).
+# Mission Control Jobs (/admin/jobs) is gated by the website's signed `session_token` cookie
+# (staff identities only).
 class MissionControlTest < ActionDispatch::IntegrationTest
-  test "requires HTTP Basic credentials" do
+  test "redirects unauthenticated requests to website login" do
     get "/admin/jobs"
-    assert_response :unauthorized
+    assert_redirected_to "https://typo.example.com/login"
   end
 
-  test "rejects wrong credentials" do
-    get "/admin/jobs", headers: basic_auth("jobs", "wrong")
-    assert_response :unauthorized
+  test "forbids non-staff identities" do
+    sign_in_with_cookie(Identity.create!(email: "user@#{SecureRandom.hex}.com"))
+
+    get "/admin/jobs"
+    assert_response :forbidden
   end
 
-  test "opens with the configured credentials and serves assets under /admin/jobs/assets" do
-    get "/admin/jobs", headers: basic_auth("jobs", "secret")
+  test "opens for staff identities and serves assets under /admin/jobs/assets" do
+    sign_in_with_cookie(Identity.create!(email: "staff@#{SecureRandom.hex}.com", staff: true))
+
+    get "/admin/jobs"
     follow_redirect! while response.redirect?
     assert_response :success
 
@@ -24,19 +28,4 @@ class MissionControlTest < ActionDispatch::IntegrationTest
     get asset_path
     assert_response :success
   end
-
-  test "stays closed when no credentials are configured" do
-    user, password = MissionControl::Jobs.http_basic_auth_user, MissionControl::Jobs.http_basic_auth_password
-    MissionControl::Jobs.http_basic_auth_user = MissionControl::Jobs.http_basic_auth_password = nil
-
-    get "/admin/jobs", headers: basic_auth("", "")
-    assert_response :unauthorized
-  ensure
-    MissionControl::Jobs.http_basic_auth_user, MissionControl::Jobs.http_basic_auth_password = user, password
-  end
-
-  private
-    def basic_auth(user, password)
-      { "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials(user, password) }
-    end
 end

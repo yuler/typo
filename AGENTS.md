@@ -55,7 +55,7 @@ Local GUI builds run side by side with prod (Canary style): `macos:dev` / `macos
 - **File size limit**: Keep each agent-authored file under 5,000 tokens (bytes ÷ 4). Lockfiles and generated code sit outside this limit. Split a file that would cross it by responsibility: one module per concern, helpers and types in a sibling file, and a one-line pointer in the original naming the new path.
 - **Prefer editing existing files** over creating new ones; avoid new top-level docs unless asked.
 - **Core (Rails)**: Follow [basecamp](https://github.com/basecamp) Rails style. Put logic in rich `models`; never create `services`.
-- **Core is API-only**: `website/` owns all UI. Core serves `/api/v1/*` (JSON), mailer templates, `/up`, Mission Control Jobs (`/admin/jobs`, HTTP Basic auth) and dev LetterOpener; old page URLs 301 to the website. Don't add HTML controllers or views to core.
+- **Core is API-only**: `website/` owns all UI. Core serves `/api/v1/*` (JSON), mailer templates, `/up`, Mission Control Jobs (`/admin/jobs`, staff session cookie auth) and dev LetterOpener; old page URLs 301 to the website. Don't add HTML controllers or views to core.
 
 ### Agent Behavior & Formatting
 

@@ -42,7 +42,8 @@ class WebsiteRedirectsTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
 
     get "/admin/jobs"
-    assert_response :unauthorized
+    assert_response :found
+    assert_equal "#{WEBSITE}/login", response.location
   end
 
   test "non-GET requests to old page URLs are not redirected" do

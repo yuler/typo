@@ -6,7 +6,7 @@ What core serves besides `/api/v1/*`:
 
 - Mailer templates (magic-link sign-in code).
 - `/up` health check.
-- Mission Control Jobs at `/admin/jobs`, behind its built-in HTTP Basic auth (`MISSION_CONTROL_USER` / `MISSION_CONTROL_PASSWORD`; closed with `401` when unset). It is the only reason for `propshaft`, `importmap-rails`, `turbo-rails` and `stimulus-rails` in the Gemfile.
+- Mission Control Jobs at `/admin/jobs`, authenticated by the website's signed `session_token` cookie (staff identities only; unauthenticated redirects to `<WEBSITE_URL>/login`, non-staff gets `403`). It is the only reason for `propshaft`, `importmap-rails`, `turbo-rails` and `stimulus-rails` in the Gemfile.
 - Dev only: LetterOpener at `/letter_opener`.
 
 The app is not `config.api_only` (Mission Control needs the full middleware stack). There is no `ApplicationController`; API controllers inherit `Api::V1::BaseController < ActionController::API`.

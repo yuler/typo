@@ -5,7 +5,7 @@ import { formatCny, formatNumber } from '../format'
 import { useT } from '../i18n'
 import { withAuth } from '../loaders'
 
-/** Mission Control Jobs is served by core (HTTP Basic auth) and proxied at /admin/jobs. */
+/** Mission Control Jobs is served by core (staff session cookie auth) and proxied at /admin/jobs. */
 const JOBS_URL = '/admin/jobs'
 
 /** Staff only: core answers 403 for everyone else, which renders the not-found page. */
