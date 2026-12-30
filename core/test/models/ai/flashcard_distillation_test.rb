@@ -31,7 +31,9 @@ class Ai::FlashcardDistillationTest < ActiveSupport::TestCase
 
   test "distinguishes failure from nothing worth learning" do
     distillation = Ai::FlashcardDistillation.new
-    assert_nil distillation.send(:parse_cards, "not json at all", valid_ids: [])
+    assert_raises(JSON::ParserError) { distillation.send(:parse_cards, "not json at all", valid_ids: []) }
+    assert_raises(Ai::FlashcardDistillation::InvalidResponseError) { distillation.send(:parse_cards, "", valid_ids: []) }
+    assert_raises(Ai::FlashcardDistillation::InvalidResponseError) { distillation.send(:parse_cards, "{}", valid_ids: []) }
     assert_equal [], distillation.send(:parse_cards, "[]", valid_ids: [])
   end
 end

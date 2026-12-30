@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Flashcard::DistillationTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @account = Account.create!(name: "Personal", personal: true)
     @user = @account.users.create!(name: "Owner", role: :owner)
@@ -57,11 +59,13 @@ class Flashcard::DistillationTest < ActiveSupport::TestCase
     assert_equal [ new.id, old.id ], order
   end
 
-  test "LLM failure leaves completions pending and stops retrying after max attempts" do
+  test "LLM failure raises, leaves completions pending, and stops after max attempts" do
     completion = create_completion(input: "for furture", output: "in the future")
-    Ai::FlashcardDistillation.define_method(:perform) { nil }
+    Ai::FlashcardDistillation.define_method(:perform) { raise StandardError, "missing API key" }
 
-    Completion::MAX_DISTILLATION_ATTEMPTS.times { Flashcard::Distillation.new(@user).distill! }
+    Completion::MAX_DISTILLATION_ATTEMPTS.times do
+      assert_raises(StandardError) { Flashcard::Distillation.new(@user).distill! }
+    end
 
     completion.reload
     assert_nil completion.distilled_at
@@ -86,7 +90,7 @@ class Flashcard::DistillationTest < ActiveSupport::TestCase
     assert_equal 2, @user.flashcards.first.occurrences_count
   end
 
-  test "FlashcardDistillationJob distills every user with pending completions" do
+  test "FlashcardDistillationJob fans out one job per user with pending completions" do
     other = Account.create!(name: "Other", personal: true).users.create!(name: "Other", role: :owner)
     create_completion(input: "for furture", output: "in the future")
     create_completion(user: other, input: "stitched", output: "stitched adj.")
@@ -95,7 +99,11 @@ class Flashcard::DistillationTest < ActiveSupport::TestCase
       [ { language: "en", category: "expression", fingerprint: "in_the_future", front: "___ future", back: "in the future", source_completion_ids: completions.map(&:id) } ]
     end
 
-    FlashcardDistillationJob.perform_now
+    assert_enqueued_jobs 2, only: FlashcardDistillationJob do
+      FlashcardDistillationJob.perform_now
+    end
+
+    perform_enqueued_jobs only: FlashcardDistillationJob
 
     assert_equal 1, @user.flashcards.count
     assert_equal 1, other.flashcards.count

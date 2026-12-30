@@ -1,8 +1,10 @@
 module Ai
   # One LLM call per batch: decides what is worth learning, tags each card's language,
   # and reuses known fingerprints so repeated mistakes merge instead of duplicating.
-  # #perform returns nil on failure (so callers can retry) and [] when nothing is worth learning.
+  # #perform raises on LLM or response-parsing failures and returns [] when nothing is worth learning.
   class FlashcardDistillation
+    class InvalidResponseError < StandardError; end
+
     include ActiveModel::Model
     include ActiveModel::Attributes
 
@@ -60,9 +62,6 @@ module Ai
       response = chat.with_instructions(SYSTEM_PROMPT).ask(build_payload(records))
 
       parse_cards(response.content, valid_ids: records.map { |c| c.id.to_s })
-    rescue StandardError => e
-      Rails.logger.warn({ tag: "Ai::FlashcardDistillation", error: e.class.name, message: e.message }.to_json)
-      nil
     end
 
     private
@@ -88,16 +87,13 @@ module Ai
 
       def parse_cards(raw_content, valid_ids:)
         json_text = extract_json(raw_content)
-        return nil if json_text.blank?
+        raise InvalidResponseError, "Empty response from LLM" if json_text.blank?
 
         parsed = JSON.parse(json_text)
         parsed = parsed["cards"] if parsed.is_a?(Hash) && parsed["cards"].is_a?(Array)
-        return nil unless parsed.is_a?(Array)
+        raise InvalidResponseError, "Expected JSON array from LLM" unless parsed.is_a?(Array)
 
         parsed.filter_map { |item| sanitize_card(item, valid_ids: valid_ids) }.first(card_limit)
-      rescue JSON::ParserError => e
-        Rails.logger.warn({ tag: "Ai::FlashcardDistillation", error: "JSON::ParserError", message: e.message }.to_json)
-        nil
       end
 
       def extract_json(content)
