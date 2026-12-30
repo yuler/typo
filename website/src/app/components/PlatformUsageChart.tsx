@@ -12,9 +12,10 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-function localTodayIso(): string {
+/** Buckets are grouped by UTC date on the server, so "today" must be the UTC date too. */
+function utcTodayIso(): string {
   const now = new Date()
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
+  return `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())}`
 }
 
 function parseUtcDate(iso: string): number {
@@ -29,7 +30,7 @@ function formatUtcDate(ms: number): string {
 
 function buildDailyBuckets(daily: PlatformDailyUsage[], range: ChartRange): PlatformDailyUsage[] {
   const byDate = new Map(daily.map(item => [item.date, item]))
-  const today = localTodayIso()
+  const today = utcTodayIso()
   const lastDataDate = daily.length > 0 ? daily[daily.length - 1].date : today
   const endIso = lastDataDate > today ? lastDataDate : today
   const endMs = parseUtcDate(endIso)
