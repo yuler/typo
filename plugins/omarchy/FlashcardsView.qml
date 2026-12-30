@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Ui as Ui
 
-// Daily review: one card at a time from `typo flashcards daily`; each decision
-// goes through `typo flashcards review <id> <master|again|dismiss>`.
+// Daily review: one card at a time from `typo flashcard daily`; each decision
+// goes through `typo flashcard review <id> <master|again|dismiss>`.
 Item {
   id: root
 
@@ -56,7 +56,7 @@ Item {
     root.loading = true
     var session = root.session
     var filter = root.language
-    var args = ["flashcards", "daily"]
+    var args = ["flashcard", "daily"]
     if (filter) args = args.concat(["--language", filter])
     root.backend.runCli(args, function(err, data) {
       if (session !== root.session) return
@@ -106,7 +106,7 @@ Item {
     if (!card || !root.flipped || root.reviewing || root.loading) return
     root.reviewing = true
     var session = root.session
-    root.backend.runCli(["flashcards", "review", String(card.id), decision], function(err, data) {
+    root.backend.runCli(["flashcard", "review", String(card.id), decision], function(err, data) {
       if (session !== root.session) return
       root.reviewing = false
       if (err) {

@@ -101,7 +101,7 @@ void FlashcardsModel::refresh() {
         return;
     if (m_job)
         m_job->cancel();
-    QStringList args{QStringLiteral("flashcards"), QStringLiteral("daily")};
+    QStringList args{QStringLiteral("flashcard"), QStringLiteral("daily")};
     const QString filter = m_language;
     if (!filter.isEmpty())
         args << QStringLiteral("--language") << filter;
@@ -185,7 +185,7 @@ void FlashcardsModel::review(const QString &decision) {
     if (!hasCard() || !m_flipped || reviewing() || loading() || !isDecision(decision))
         return;
     const QString id = m_deck.cards.at(m_index).id;
-    CliJob *job = m_cli->start({QStringLiteral("flashcards"), QStringLiteral("review"), id, decision});
+    CliJob *job = m_cli->start({QStringLiteral("flashcard"), QStringLiteral("review"), id, decision});
     m_reviewJob = job;
     emit stateChanged();
     connect(job, &CliJob::finished, this, [this, job, id, decision](const CliResult &r) {

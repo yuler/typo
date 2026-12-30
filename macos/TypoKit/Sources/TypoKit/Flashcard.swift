@@ -1,6 +1,6 @@
 import Foundation
 
-/// One review card distilled from past refinements (`typo flashcards … --json`).
+/// One review card distilled from past refinements (`typo flashcard … --json`).
 /// Decodes only what the review window needs; unknown keys are ignored.
 public struct Flashcard: Decodable, Identifiable, Hashable, Sendable {
   public var id: String
@@ -59,7 +59,7 @@ public struct Flashcard: Decodable, Identifiable, Hashable, Sendable {
   public var isMastered: Bool { status == "mastered" }
 }
 
-/// What the user decided about a card: `typo flashcards review <id> <decision>`.
+/// What the user decided about a card: `typo flashcard review <id> <decision>`.
 public enum FlashcardDecision: String, CaseIterable, Sendable {
   case master, again, dismiss
 }
@@ -94,7 +94,7 @@ public struct FlashcardDeckMeta: Decodable, Equatable, Sendable {
   }
 }
 
-/// Today's cards from `typo flashcards daily`.
+/// Today's cards from `typo flashcard daily`.
 public struct FlashcardDeck: Decodable, Equatable, Sendable {
   public var cards: [Flashcard]
   public var meta: FlashcardDeckMeta

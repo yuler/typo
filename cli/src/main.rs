@@ -3,6 +3,7 @@ mod api;
 mod auth;
 mod capture;
 mod cli;
+mod completion;
 mod desktop;
 mod doctor;
 mod error;
@@ -24,8 +25,8 @@ use clap::Parser;
 
 use crate::api::ApiClient;
 use crate::cli::{
-    AuthCommands, Cli, Commands, ConfigCommands, FlashcardsCommands, HistoryCommands, OllamaCommands,
-    PromptsCommands,
+    AuthCommands, Cli, Commands, CompletionCommands, ConfigCommands, FlashcardsCommands,
+    HistoryCommands, OllamaCommands, PromptsCommands,
 };
 use crate::error::Result;
 use crate::output::{emit_error, emit_json, emit_local_banner};
@@ -38,7 +39,15 @@ async fn main() {
     let cli = Cli::parse();
     let json = cli.json;
 
-    emit_local_banner(json);
+    let suppress_banner = matches!(
+        cli.command,
+        Commands::Completion {
+            command: CompletionCommands::Generate { .. }
+        }
+    );
+    if !suppress_banner {
+        emit_local_banner(json);
+    }
 
     if let Err(err) = run(cli).await {
         emit_error(&err, json);
@@ -47,9 +56,18 @@ async fn main() {
 }
 
 async fn run(cli: Cli) -> Result<()> {
+    let json = cli.json;
+
+    if let Commands::Completion { command } = cli.command {
+        return match command {
+            CompletionCommands::Generate { shell } => completion::generate(shell),
+            CompletionCommands::Install { shell } => completion::install(shell, json),
+            CompletionCommands::Uninstall { shell } => completion::uninstall(shell, json),
+        };
+    }
+
     let storage = Storage::open()?;
     let api = ApiClient::new()?;
-    let json = cli.json;
 
     match cli.command {
         Commands::Refine(args) => refine::run(&storage, &api, args, json).await,
@@ -66,7 +84,7 @@ async fn run(cli: Cli) -> Result<()> {
 
         Commands::Config { command } => handle_config(&storage, &api, command, json).await,
 
-        Commands::Prompts { command } => match command {
+        Commands::Prompt { command } => match command {
             PromptsCommands::List { plain } => prompts::list(&storage, plain, json),
             PromptsCommands::Add {
                 key,
@@ -91,7 +109,7 @@ async fn run(cli: Cli) -> Result<()> {
             HistoryCommands::Delete { id } => history::delete(&storage, &api, &id, json).await,
         },
 
-        Commands::Flashcards { command } => match command {
+        Commands::Flashcard { command } => match command {
             FlashcardsCommands::Daily { language, limit } => {
                 flashcards::daily(&storage, &api, language.as_deref(), limit, json).await
             }
@@ -112,6 +130,8 @@ async fn run(cli: Cli) -> Result<()> {
         },
 
         Commands::Update(args) => update::run(&api, args, json).await,
+
+        Commands::Completion { .. } => unreachable!("handled before storage/api init"),
     }
 }
 

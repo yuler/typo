@@ -46,7 +46,8 @@ pub enum Commands {
     },
 
     /// Manage slash prompts and default prompt (with optional server sync)
-    Prompts {
+    #[command(alias = "prompts")]
+    Prompt {
         #[command(subcommand)]
         command: PromptsCommands,
     },
@@ -58,7 +59,8 @@ pub enum Commands {
     },
 
     /// Review flashcards distilled nightly from your completion history
-    Flashcards {
+    #[command(alias = "flashcards")]
+    Flashcard {
         #[command(subcommand)]
         command: FlashcardsCommands,
     },
@@ -70,7 +72,15 @@ pub enum Commands {
     },
 
     /// Check for updates, view merged changelogs, or self-update the typo CLI
+    #[command(visible_alias = "upgrade")]
     Update(UpdateArgs),
+
+    /// Generate or install shell auto-completion scripts
+    #[command(alias = "completions")]
+    Completion {
+        #[command(subcommand)]
+        command: CompletionCommands,
+    },
 }
 
 #[derive(Debug, Args)]
@@ -369,4 +379,56 @@ pub struct UpdateArgs {
     /// Target version for changelog range or self-update (defaults to latest release)
     #[arg(long)]
     pub to: Option<String>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum CompletionCommands {
+    /// Print shell completion script to stdout
+    Generate {
+        /// Target shell
+        #[arg(value_enum)]
+        shell: CompletionShell,
+    },
+
+    /// Install shell completion into your shell configuration file
+    Install {
+        /// Target shell (auto-detected from $SHELL when omitted)
+        #[arg(value_enum)]
+        shell: Option<CompletionShell>,
+    },
+
+    /// Remove shell completion from your shell configuration file
+    Uninstall {
+        /// Target shell (auto-detected from $SHELL when omitted)
+        #[arg(value_enum)]
+        shell: Option<CompletionShell>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum CompletionShell {
+    Bash,
+    Zsh,
+    Fish,
+    Powershell,
+}
+
+impl CompletionShell {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CompletionShell::Bash => "bash",
+            CompletionShell::Zsh => "zsh",
+            CompletionShell::Fish => "fish",
+            CompletionShell::Powershell => "powershell",
+        }
+    }
+
+    pub fn to_clap_shell(self) -> clap_complete::Shell {
+        match self {
+            CompletionShell::Bash => clap_complete::Shell::Bash,
+            CompletionShell::Zsh => clap_complete::Shell::Zsh,
+            CompletionShell::Fish => clap_complete::Shell::Fish,
+            CompletionShell::Powershell => clap_complete::Shell::PowerShell,
+        }
+    }
 }

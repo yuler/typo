@@ -15,7 +15,7 @@ struct SlashPromptRow {
     QString value;
 };
 
-// Slash prompts as listed in the settings object; edits go through `typo prompts …`.
+// Slash prompts as listed in the settings object; edits go through `typo prompt …`.
 class PromptsModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
@@ -41,7 +41,7 @@ public:
     Q_INVOKABLE void remove(const QString &target);
     Q_INVOKABLE void saveDefault(const QString &value);
 
-    // The `typo prompts …` command equivalent to the editor state, for the CLI caption.
+    // The `typo prompt …` command equivalent to the editor state, for the CLI caption.
     Q_INVOKABLE QString cliPreview(const QString &target, const QString &key, const QString &aliases,
                                    const QString &value, bool isDefault) const;
 

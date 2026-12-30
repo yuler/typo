@@ -508,7 +508,7 @@ Item {
   // --- Prompts operations ---
 
   function saveDefaultPrompt(value, cb) {
-    runCli(["prompts", "default", String(value)], function(err, data) {
+    runCli(["prompt", "default", String(value)], function(err, data) {
       if (!err) {
         loadConfig(function() { if (cb) cb(null, data) })
       } else if (cb) {
@@ -518,7 +518,7 @@ Item {
   }
 
   function addPrompt(key, value, aliases, cb) {
-    var args = ["prompts", "add", "--key", String(key), "--value", String(value)]
+    var args = ["prompt", "add", "--key", String(key), "--value", String(value)]
     if (Array.isArray(aliases)) {
       for (var i = 0; i < aliases.length; i++) {
         var a = String(aliases[i] || "").trim()
@@ -538,7 +538,7 @@ Item {
   }
 
   function updatePrompt(target, key, value, aliases, cb) {
-    var args = ["prompts", "update", String(target), "--key", String(key), "--value", String(value)]
+    var args = ["prompt", "update", String(target), "--key", String(key), "--value", String(value)]
     if (Array.isArray(aliases)) {
       if (aliases.length === 0) {
         args.push("--alias")
@@ -563,7 +563,7 @@ Item {
   }
 
   function deletePrompt(target, cb) {
-    runCli(["prompts", "delete", String(target)], function(err, data) {
+    runCli(["prompt", "delete", String(target)], function(err, data) {
       if (!err) {
         loadConfig(function() { if (cb) cb(null, data) })
       } else if (cb) {
@@ -573,7 +573,7 @@ Item {
   }
 
   function syncPrompts(cb) {
-    runCli(["prompts", "sync"], function(err, data) {
+    runCli(["prompt", "sync"], function(err, data) {
       if (!err) {
         loadConfig(function() { if (cb) cb(null, data) })
       } else if (cb) {

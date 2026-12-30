@@ -72,19 +72,19 @@ case "${args[0]} ${args[1]}" in
     [[ "${args[2]}" == "missing" ]] && error api_error "API error (404): Not found" 1
     printf '{"deleted":"%s"}\n' "${args[2]}"
     ;;
-  "prompts list")
+  "prompt list" | "prompts list")
     echo '[{"id":"p1","key":"/fix","aliases":["/f"],"value":"Fix grammar"},{"id":"p2","key":"/short","value":"Make it shorter"}]'
     ;;
-  "prompts add" | "prompts update")
+  "prompt add" | "prompt update" | "prompts add" | "prompts update")
     echo '{"key":"/new","value":"ok"}'
     ;;
-  "prompts delete")
+  "prompt delete" | "prompts delete")
     printf '{"deleted":{"key":"%s","value":"x"}}\n' "${args[2]}"
     ;;
-  "prompts default")
+  "prompt default" | "prompts default")
     echo '{"default_prompt":"ok"}'
     ;;
-  "flashcards daily")
+  "flashcard daily" | "flashcards daily")
     [[ "$scenario" == "signed_out" ]] && error unauthorized "Not authenticated. Run \`typo auth login\` first." 2
     [[ "$scenario" == "network" ]] && error network_error "Network error: connection refused" 1
     card() { # id language category front back
@@ -107,7 +107,7 @@ case "${args[0]} ${args[1]}" in
     esac
     printf '{"cards":[%s],"meta":{"active_count":3,"mastered_count":4,"reviewed_today_count":0,"pending_completions_count":%s}}\n' "$cards" "$pending"
     ;;
-  "flashcards review")
+  "flashcard review" | "flashcards review")
     [[ "${args[2]}" == "missing" ]] && error api_error "API error (404): Not found" 1
     case "${args[3]}" in
       master) status=mastered ;;

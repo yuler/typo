@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Daily review: one card at a time from `typo flashcards daily`.
+// Daily review: one card at a time from `typo flashcard daily`.
 FocusScope {
     id: page
 
