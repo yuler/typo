@@ -60,7 +60,7 @@ Rails.application.routes.draw do
     end
   end
 
-  # Admin: Mission Control Jobs (HTTP Basic auth)
+  # Admin: Mission Control Jobs (staff session cookie auth)
   mount MissionControl::Jobs::Engine, at: "/admin/jobs"
 
   # Devs only
