@@ -1,19 +1,33 @@
 import type { Identity, IdentityAccount } from '@/lib/api'
-import { ChevronsUpDownIcon } from 'lucide-react'
-import { Link, Outlet, useParams, useRouteLoaderData } from 'react-router'
-import { BrandLogo } from '@/components/BrandLogo'
+import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
+import { Outlet, useNavigate, useNavigation, useParams, useRouteLoaderData } from 'react-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { useT } from '../i18n'
-import { UserMenu } from './UserMenu'
+import { api } from '@/lib/api'
+import { clearAuthSummary } from '@/lib/auth-cache'
+import { APP_PATHS } from '../paths'
+import { isEditableTarget, useAppTheme, useKeydown } from '../shortcuts'
+import { ShortcutHelpModal } from './ShortcutHelpModal'
+import { MobileBottomNav, Sidebar } from './Sidebar'
+
+const SIDEBAR_STORAGE_KEY = 'typo:sidebar-collapsed'
+
+interface AppShellContextValue {
+  collapsed: boolean
+  toggleCollapsed: () => void
+  openMobileNav: () => void
+  setSessionCount: (count: number) => void
+}
+
+const AppShellContext = createContext<AppShellContextValue>({
+  collapsed: false,
+  toggleCollapsed: () => {},
+  openMobileNav: () => {},
+  setSessionCount: () => {},
+})
+
+export function useAppShell() {
+  return use(AppShellContext)
+}
 
 export function useIdentity(): Identity {
   return useRouteLoaderData('identity') as Identity
@@ -36,70 +50,132 @@ export function AccountAvatar({ account, className }: { account: IdentityAccount
   )
 }
 
-function AccountSwitcher({ accounts, current }: { accounts: IdentityAccount[], current?: IdentityAccount }) {
-  const t = useT()
-  if (accounts.length === 0)
-    return null
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t('app.account_switcher_aria')}
-        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted"
-      >
-        <span className="max-w-40 truncate">{current?.name ?? accounts[0]!.name}</span>
-        <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t('app.nav.accounts')}</DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuRadioGroup value={current?.slug ?? ''}>
-          {accounts.map(account => (
-            <DropdownMenuRadioItem key={account.slug} value={account.slug} closeOnClick render={<Link to={`/${account.slug}`} />}>
-              <AccountAvatar account={account} className="size-6" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">{account.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  @
-                  {account.slug}
-                </span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** Signed-in layout: logo, account switcher and user menu (not the marketing Header/Footer). */
+/** Signed-in console shell: Airways-style collapsible sidebar + full-height main workspace. */
 export function AppShell() {
   const identity = useIdentity()
   const current = useCurrentAccount()
   const homeAccount = current ?? identity.accounts[0]
+  const navigate = useNavigate()
+  const navigation = useNavigation()
+  const { dark, toggleDark } = useAppTheme()
+
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined')
+      return false
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'
+    }
+    catch {
+      return false
+    }
+  })
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false)
+  const [sessionCount, setSessionCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '1' : '0')
+    }
+    catch {
+      // Ignore storage errors
+    }
+  }, [collapsed])
+
+  const toggleCollapsed = useCallback(() => setCollapsed(prev => !prev), [])
+  const openMobileNav = useCallback(() => setMobileOpen(true), [])
+
+  const handleSignOut = useCallback(async () => {
+    clearAuthSummary()
+    try {
+      await api.signOut()
+    }
+    finally {
+      navigate(APP_PATHS.login, { replace: true })
+    }
+  }, [navigate])
+
+  useKeydown((event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey)
+      return
+    if (isEditableTarget(event.target))
+      return
+
+    if (event.key === '?') {
+      event.preventDefault()
+      setShortcutHelpOpen(prev => !prev)
+      return
+    }
+    if (shortcutHelpOpen)
+      return
+
+    const slug = homeAccount?.slug
+    if (event.key === '1' && slug) {
+      event.preventDefault()
+      navigate(`/${slug}`)
+    }
+    else if (event.key === '2' && slug) {
+      event.preventDefault()
+      navigate(`/${slug}/sessions`)
+    }
+    else if (event.key === '3' && identity.staff) {
+      event.preventDefault()
+      navigate(APP_PATHS.admin)
+    }
+    else if (event.key === '[') {
+      event.preventDefault()
+      setCollapsed(prev => !prev)
+    }
+    else if (event.key === 't') {
+      event.preventDefault()
+      toggleDark()
+    }
+  })
+
+  const contextValue = useMemo<AppShellContextValue>(() => ({
+    collapsed,
+    toggleCollapsed,
+    openMobileNav,
+    setSessionCount,
+  }), [collapsed, toggleCollapsed, openMobileNav])
+
+  const isLoading = navigation.state !== 'idle'
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link
-              to={homeAccount ? `/${homeAccount.slug}` : '/'}
-              className="shrink-0 rounded-md outline-offset-4 transition-opacity hover:opacity-85"
-              aria-label="typo"
-            >
-              <BrandLogo className="h-5 w-auto" />
-            </Link>
-            <span className="text-muted-foreground/60" aria-hidden="true">/</span>
-            <AccountSwitcher accounts={identity.accounts} current={current} />
-          </div>
-          <UserMenu identity={identity} account={homeAccount} />
+    <AppShellContext value={contextValue}>
+      <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <Sidebar
+            identity={identity}
+            account={homeAccount}
+            collapsed={collapsed}
+            mobileOpen={mobileOpen}
+            dark={dark}
+            sessionCount={sessionCount}
+            onCloseMobile={() => setMobileOpen(false)}
+            onToggleDark={toggleDark}
+            onOpenShortcuts={() => setShortcutHelpOpen(true)}
+            onSignOut={handleSignOut}
+          />
+
+          <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-y-auto">
+            {isLoading && <div className="typo-topbar-loader" aria-hidden="true" />}
+            <Outlet />
+          </main>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-8">
-        <Outlet />
-      </main>
-    </div>
+
+        <MobileBottomNav
+          identity={identity}
+          account={homeAccount}
+          sessionCount={sessionCount}
+        />
+
+        <ShortcutHelpModal
+          open={shortcutHelpOpen}
+          staff={identity.staff}
+          onClose={() => setShortcutHelpOpen(false)}
+        />
+      </div>
+    </AppShellContext>
   )
 }
