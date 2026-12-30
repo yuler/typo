@@ -10,12 +10,8 @@ class Flashcard::Distillation
   attr_reader :user
 
   class << self
-    def distill_all!
-      User.where(id: Completion.pending_distillation.select(:user_id)).find_each do |user|
-        new(user).distill!
-      rescue StandardError => e
-        Rails.logger.error({ tag: "Flashcard::Distillation", user_id: user.id, error: e.class.name, message: e.message }.to_json)
-      end
+    def pending_users
+      User.where(id: Completion.pending_distillation.select(:user_id))
     end
 
     # Content-based rules only; prompt keys are user-defined and can't tell us what is learnable.
@@ -42,8 +38,6 @@ class Flashcard::Distillation
       break if batch.empty?
 
       extracted = distill_batch(batch, max_cards: budget)
-      break if extracted.nil?
-
       cards.concat(extracted)
     end
 
@@ -55,7 +49,6 @@ class Flashcard::Distillation
       user.completions.pending_distillation.order(created_at: :desc)
     end
 
-    # Returns the recorded cards, or nil when the LLM call failed and the run should stop.
     def distill_batch(batch, max_cards:)
       noise, candidates = batch.partition { |c| self.class.noise?(c) }
       mark_distilled(noise)
@@ -67,16 +60,14 @@ class Flashcard::Distillation
         max_cards: max_cards
       ).perform
 
-      if extracted.nil?
-        Completion.where(id: candidates.map(&:id)).update_all("distillation_attempts = distillation_attempts + 1")
-        return nil
-      end
-
       cards = extracted.filter_map do |attrs|
         Flashcard.record_distilled!(user: user, attributes: attrs, completion_ids: attrs[:source_completion_ids])
       end
       mark_distilled(candidates)
       cards
+    rescue StandardError
+      Completion.where(id: candidates.map(&:id)).update_all("distillation_attempts = distillation_attempts + 1") if candidates&.any?
+      raise
     end
 
     def mark_distilled(completions)
