@@ -13,9 +13,15 @@ class MissionControlTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "opens with the configured credentials" do
+  test "opens with the configured credentials and serves assets under /admin/jobs/assets" do
     get "/admin/jobs", headers: basic_auth("jobs", "secret")
     follow_redirect! while response.redirect?
+    assert_response :success
+
+    asset_path = response.body[%r{/admin/jobs/assets/mission_control/jobs/[^"']+}]
+    assert asset_path.present?, "expected Mission Control stylesheet under /admin/jobs/assets/"
+
+    get asset_path
     assert_response :success
   end
 

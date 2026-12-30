@@ -65,7 +65,7 @@ function accountAppFallback(): Plugin {
   function attach(server: ViteDevServer | PreviewServer) {
     server.middlewares.use((req, _res, next) => {
       const [pathname = '/', search = ''] = (req.url || '/').split(/\?(.*)/s)
-      const isFile = /\.[^/]+$/.test(pathname) || /^\/(?:@|api\/|src\/|node_modules\/)/.test(pathname)
+      const isFile = /\.[^/]+$/.test(pathname) || /^\/(?:@|api\/|admin\/jobs(?:\/|$)|src\/|node_modules\/)/.test(pathname)
       if ((req.method === 'GET' || req.method === 'HEAD') && !isFile && !isMarketingPath(pathname))
         req.url = `/app.html${search ? `?${search}` : ''}`
       next()
@@ -135,11 +135,13 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:3000',
+      '/admin/jobs': 'http://localhost:3000',
     },
   },
   preview: {
     proxy: {
       '/api': 'http://localhost:3000',
+      '/admin/jobs': 'http://localhost:3000',
     },
   },
   build: {
