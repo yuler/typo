@@ -1,5 +1,7 @@
 # Platform-wide completion usage for staff (admin stats page and API).
 class Completion::Report
+  DAY_GROUP_SQL = Arel.sql("date(created_at)")
+
   attr_reader :beginning_of_day
 
   def initialize(at: Time.current)
@@ -22,26 +24,34 @@ class Completion::Report
     Completion.platform.where("created_at >= ?", beginning_of_day).usage_summary
   end
 
-  def byok_usage
-    Completion.byok.usage_summary
-  end
+  def platform_daily
+    rows = Completion.platform
+      .group(DAY_GROUP_SQL)
+      .order(DAY_GROUP_SQL)
+      .pluck(
+        DAY_GROUP_SQL,
+        Arel.sql("COUNT(*)"),
+        Arel.sql("COALESCE(SUM(cost_usd), 0)"),
+        Arel.sql("COALESCE(SUM(input_tokens), 0)"),
+        Arel.sql("COALESCE(SUM(output_tokens), 0)"),
+        Arel.sql("COALESCE(SUM(cached_tokens), 0)")
+      )
 
-  def providers
-    totals = Completion.group(:provider).count
-    today = Completion.where("created_at >= ?", beginning_of_day).group(:provider).count
-    usage = Completion.usage_summary_by(:provider)
+    rows.map do |date, completions, cost_usd, input_tokens, output_tokens, cached_tokens|
+      input = input_tokens.to_i
+      output = output_tokens.to_i
+      cached = cached_tokens.to_i
 
-    Completion::PROVIDERS.map do |provider|
-      provider_usage = usage[provider] || Completion.empty_usage_summary
       {
-        name: provider,
-        platform: provider == Completion::PLATFORM_PROVIDER,
-        total_completions: totals[provider] || 0,
-        today_completions: today[provider] || 0,
-        total_tokens: provider_usage[:total_tokens],
-        cost_cny: provider_usage[:cost_cny]
+        date: date,
+        completions: completions.to_i,
+        input_tokens: input,
+        output_tokens: output,
+        cached_tokens: cached,
+        total_tokens: input + output + cached,
+        cost_cny: Completion.usd_to_cny(cost_usd)
       }
-    end.sort_by { |p| -p[:total_completions] }
+    end
   end
 
   def personal_accounts
@@ -71,8 +81,7 @@ class Completion::Report
       currency: "CNY",
       platform: platform_usage,
       platform_today: platform_today_usage,
-      byok: byok_usage,
-      providers: providers,
+      platform_daily: platform_daily,
       personal_accounts: personal_accounts
     }
   end

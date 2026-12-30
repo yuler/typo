@@ -48,14 +48,23 @@ export interface AccountStats {
   ai: { currency: string, exchange_rate: number, total: UsageSummary, platform: UsageSummary, byok: UsageSummary }
 }
 
+export interface PlatformDailyUsage {
+  date: string
+  completions: number
+  input_tokens: number
+  output_tokens: number
+  cached_tokens: number
+  total_tokens: number
+  cost_cny: number
+}
+
 export interface AdminStats {
   accounts_count: number
   completions_count: number
   currency: string
   platform: UsageSummary
   platform_today: UsageSummary
-  byok: UsageSummary
-  providers: { name: string, platform: boolean, total_completions: number, today_completions: number, total_tokens: number, cost_cny: number }[]
+  platform_daily: PlatformDailyUsage[]
   personal_accounts: { name: string, slug: string, total_completions: number, today_completions: number, cost_cny: number }[]
 }
 
