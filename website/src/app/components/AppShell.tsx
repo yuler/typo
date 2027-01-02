@@ -4,6 +4,7 @@ import { Outlet, useNavigate, useNavigation, useParams, useRouteLoaderData } fro
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { api } from '@/lib/api'
 import { clearAuthSummary } from '@/lib/auth-cache'
+import { avatarInitial } from '@/lib/utils'
 import { APP_PATHS } from '../paths'
 import { isEditableTarget, useAppTheme, useKeydown } from '../shortcuts'
 import { ShortcutHelpModal } from './ShortcutHelpModal'
@@ -41,11 +42,11 @@ export function useCurrentAccount(): IdentityAccount | undefined {
     ?? (slug ? undefined : identity.accounts.find(a => a.active) ?? identity.accounts[0])
 }
 
-export function AccountAvatar({ account, className }: { account: IdentityAccount, className?: string }) {
+export function AccountAvatar({ account, name, className }: { account: IdentityAccount, name?: string, className?: string }) {
   return (
     <Avatar className={className}>
       <AvatarImage src={account.user.avatar_url} alt="" />
-      <AvatarFallback>{account.name.charAt(0).toUpperCase()}</AvatarFallback>
+      <AvatarFallback>{avatarInitial(name ?? account.user.name)}</AvatarFallback>
     </Avatar>
   )
 }

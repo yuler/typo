@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { localeFlags, localeNames, locales } from '@/lib/i18n'
+import { avatarInitial } from '@/lib/utils'
 import { useLocale } from '../i18n'
 import { APP_PATHS } from '../paths'
 
@@ -48,7 +49,7 @@ function AccountAvatar({ account, name, className }: { account?: IdentityAccount
   return (
     <Avatar className={className}>
       {account && <AvatarImage src={account.user.avatar_url} alt="" />}
-      <AvatarFallback className="text-[11px] font-semibold">{name.charAt(0).toUpperCase()}</AvatarFallback>
+      <AvatarFallback className="text-[11px] font-semibold">{avatarInitial(name)}</AvatarFallback>
     </Avatar>
   )
 }

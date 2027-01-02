@@ -38,5 +38,5 @@ export async function gravatar(email: string): Promise<string> {
   const hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
   const hashArray = Array.from(new Uint8Array(hashBuffer))
   const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
-  return `https://www.gravatar.com/avatar/${hashHex}?d=mp`
+  return `https://www.gravatar.com/avatar/${hashHex}?d=404`
 }

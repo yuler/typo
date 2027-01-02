@@ -42,7 +42,7 @@ export function DashboardPage() {
       <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-panel px-4 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            {account && <AccountAvatar account={account} className="size-9 shrink-0" />}
+            {account && <AccountAvatar account={account} name={account.user.name || identity.name} className="size-9 shrink-0" />}
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold tracking-tight">
                 {account?.user.name ?? identity.name}

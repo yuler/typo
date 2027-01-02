@@ -14,6 +14,6 @@ class User < ApplicationRecord
 
   def avatar_url(size: 80)
     hash = identity&.email.present? ? Digest::MD5.hexdigest(identity.email.downcase.strip) : Digest::MD5.hexdigest(name.downcase.strip)
-    "https://secure.gravatar.com/avatar/#{hash}?s=#{size}&d=mp"
+    "https://secure.gravatar.com/avatar/#{hash}?s=#{size}&d=404"
   end
 end

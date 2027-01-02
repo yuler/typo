@@ -19,7 +19,7 @@ class Api::V1::IdentitiesControllerTest < ActionDispatch::IntegrationTest
     assert_equal true, json["staff"]
     assert_equal [ @personal.slug, @team.slug ].sort, json["accounts"].map { it["slug"] }.sort
     assert_equal "owner", json["accounts"].first.dig("user", "role")
-    assert json["accounts"].first.dig("user", "avatar_url").present?
+    assert_match %r{\Ahttps://secure\.gravatar\.com/avatar/[0-9a-f]{32}\?s=80&d=404\z}, json["accounts"].first.dig("user", "avatar_url")
   end
 
   test "accepts a bearer token" do

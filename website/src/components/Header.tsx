@@ -1,14 +1,28 @@
+import type { AuthSummary } from '@/lib/auth-cache'
 import type { Locale } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
 import { BrandLogo } from '@/components/BrandLogo'
 import { LanguageDropdown } from '@/components/LanguageDropdown'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useMarketingAuth } from '@/lib/auth-cache'
 import { $t, getLocalizedPath, localeFlags, localeNames, locales } from '@/lib/i18n'
 import { Link } from '@/lib/router'
 import { useRouter } from '@/lib/router-context'
+import { avatarInitial } from '@/lib/utils'
 
 const GITHUB_URL = 'https://github.com/yuler/typo'
+
+function HeaderAvatar({ auth }: { auth: AuthSummary }) {
+  return (
+    <Avatar size="sm" className="after:hidden">
+      {auth.avatarUrl && <AvatarImage src={auth.avatarUrl} alt="" />}
+      <AvatarFallback className="bg-zinc-900 text-xs font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+        {avatarInitial(auth.name)}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
 
 export function Header({ locale }: { locale: Locale }) {
   const { pathname } = useRouter()
@@ -97,19 +111,7 @@ export function Header({ locale }: { locale: Locale }) {
                     title={auth.name}
                     className="hidden items-center gap-2 rounded-full border border-zinc-200 bg-white/80 py-1 pr-3 pl-1 text-sm font-medium text-zinc-900 shadow-xs transition-colors hover:border-zinc-300 hover:bg-white sm:inline-flex dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
                   >
-                    {auth.avatarUrl
-                      ? (
-                          <img
-                            src={auth.avatarUrl}
-                            alt=""
-                            className="size-6 rounded-full object-cover"
-                          />
-                        )
-                      : (
-                          <span className="flex size-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
-                            {auth.name.charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                    <HeaderAvatar auth={auth} />
                     <span>{tr('header.nav.dashboard')}</span>
                   </a>
                 )
@@ -182,19 +184,7 @@ export function Header({ locale }: { locale: Locale }) {
                     href={auth.href}
                     className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200/60 sm:hidden dark:text-zinc-100 dark:hover:bg-zinc-800/60"
                   >
-                    {auth.avatarUrl
-                      ? (
-                          <img
-                            src={auth.avatarUrl}
-                            alt=""
-                            className="size-6 rounded-full object-cover"
-                          />
-                        )
-                      : (
-                          <span className="flex size-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
-                            {auth.name.charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                    <HeaderAvatar auth={auth} />
                     <span>{tr('header.nav.dashboard')}</span>
                   </a>
                 )
